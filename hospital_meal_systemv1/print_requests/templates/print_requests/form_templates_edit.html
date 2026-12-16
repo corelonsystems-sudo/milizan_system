@@ -1,0 +1,112 @@
+{% extends "meal_requests/base.html" %}
+
+{% block content %}
+  <h2>Edit Form Template</h2>
+
+  <div class="card">
+    <div class="card-body">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div class="mb-3">
+          <label for="title" class="form-label">Form Title</label>
+          <input type="text" class="form-control" id="title" name="title" required value="{{ form.title }}">
+        </div>
+
+        <div class="mb-3">
+          <label for="form_type" class="form-label">Form Type</label>
+          <input type="text" class="form-control" id="form_type" name="form_type" value="{{ form.form_type|default:'' }}" placeholder="e.g., Patient Admission, Discharge, Lab Request">
+          <small class="form-text text-muted">Optional form type/category</small>
+        </div>
+
+        <div class="mb-3">
+          <label for="max_copies" class="form-label">Minmum stock</label>
+          <input type="number" class="form-control" id="max_copies" name="max_copies" value="{{ form.max_copies|default:100 }}" min="1" required>
+          <small class="form-text text-muted">MMinimum copies to have in stock before request</small>
+        </div>
+
+        <div class="mb-3">
+          <label for="department" class="form-label">Department</label>
+          {% if is_dept_manager and manager_department_locked %}
+            <input type="text" class="form-control" value="{{ user_dept.name|default:"General (No Department)" }}" readonly>
+            <input type="hidden" name="department" value="{{ user_dept.id|default:'' }}">
+            <small class="form-text text-muted">Forms are assigned to your department: {{ user_dept.name|default:"General" }}</small>
+          {% elif is_dept_manager %}
+            <select class="form-select" id="department" name="department" required>
+              <option value="">-- Select Department --</option>
+              {% for dept in departments %}
+                <option value="{{ dept.id }}" {% if form.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+              {% endfor %}
+            </select>
+            <small class="form-text text-muted">Select one of the departments under your main department</small>
+          {% else %}
+            <select class="form-select" id="department" name="department">
+              <option value="">-- Select Department (Optional) --</option>
+              {% for dept in departments %}
+                <option value="{{ dept.id }}" {% if form.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+              {% endfor %}
+            </select>
+            <small class="form-text text-muted">Select the department this form belongs to</small>
+          {% endif %}
+        </div>
+
+        <div class="mb-3">
+          <label for="pdf" class="form-label">Document File</label>
+          {% if form.pdf %}
+            <div class="mb-2">
+              <strong>Current file:</strong>
+              <a href="{{ form.pdf.url }}" target="_blank">{{ form.pdf.name }}</a>
+            </div>
+          {% endif %}
+          <input type="file" class="form-control" id="pdf" name="pdf" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+          <small class="form-text text-muted">Leave blank to keep current file. Upload a new one to replace it (PDF, Word, Excel, PowerPoint).</small>
+        </div>
+
+        <div class="mb-3">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="active" name="active" {% if form.active %}checked{% endif %}>
+            <label class="form-check-label" for="active">
+              Active (available for requests)
+            </label>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="is_common" name="is_common" {% if form.is_common %}checked{% endif %}>
+            <label class="form-check-label" for="is_common">
+              Common Form (visible to all departments)
+            </label>
+            <small class="form-text text-muted d-block">If checked, this form will be visible to all departments regardless of department assignment</small>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Printable</label>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" id="printable_yes" name="printable" value="True" {% if form.printable %}checked{% endif %}>
+            <label class="form-check-label" for="printable_yes">
+              Yes - End users can print Form
+            </label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" id="printable_no" name="printable" value="False" {% if not form.printable %}checked{% endif %}>
+            <label class="form-check-label" for="printable_no">
+              No - End users cannot print form
+            </label>
+          </div>
+          <small class="form-text text-muted d-block">If set to No, this form will be visible but end users cannot request printing</small>
+        </div>
+
+        <div class="mb-3">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check-circle"></i> Update Form
+          </button>
+          <a href="{% url 'print_requests:form_templates_list' %}" class="btn btn-outline-secondary">
+            Cancel
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

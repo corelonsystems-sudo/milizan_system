@@ -1,0 +1,278 @@
+{% extends 'detail_base.html' %}
+{% load static humanize %}
+
+{% block title %}Sale {{ sale.sale_number }} - Milizan Investments{% endblock %}
+
+{% block caption %}Sales / Sale details{% endblock %}
+{% block icon %}bi-receipt{% endblock %}
+{% block record_name %}{{ sale.sale_number }}{% endblock %}
+{% block subtitle %}{{ sale.customer.name }}{% endblock %}
+
+{% block actions %}
+<a href="{% url 'sales:sale_list' %}" class="btn btn-sm btn-light">
+    <i class="bi bi-arrow-left"></i> Back
+</a>
+<button onclick="window.print()" class="btn btn-sm btn-outline-light">
+    <i class="bi bi-printer"></i> Print
+</button>
+{% if sale.invoice %}
+<a href="{% url 'billing:invoice_detail' sale.invoice.id %}" class="btn btn-sm btn-primary">
+    <i class="bi bi-file-text"></i> View Invoice
+</a>
+{% endif %}
+{% endblock %}
+
+{% block metrics %}
+<div><dt>Status</dt><dd>{{ sale.get_status_display }}</dd></div>
+<div><dt>Total</dt><dd>UGX {{ sale.total_amount|intcomma }}</dd></div>
+<div><dt>Sale date</dt><dd>{{ sale.sale_date|date:"d M Y" }}</dd></div>
+<div><dt>Invoice</dt><dd>{{ sale.invoice.invoice_number|default:"Not issued" }}</dd></div>
+{% endblock %}
+
+{% block tabs %}
+{% include 'includes/detail_tab.html' with key='activity' label='Activity' only %}
+{% endblock %}
+
+{% block overview %}
+<div class="row g-3">
+<div class="col-lg-7">
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center py-2">
+        <h6 class="mb-0"><i class="bi bi-receipt me-2"></i>Sale Information</h6>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-{% if sale.status == 'delivered' %}success{% elif sale.status == 'confirmed' %}info{% elif sale.status == 'cancelled' %}danger{% else %}warning{% endif %} px-3 py-2" id="statusBadge">
+                {{ sale.get_status_display }}
+            </span>
+            {% if sale.status != 'cancelled' %}
+            <div class="dropdown">
+                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-arrow-repeat"></i> Change
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    {% if sale.status == 'pending' %}
+                    <li><a class="dropdown-item" href="#" onclick="updateSaleStatus('confirmed')"><i class="bi bi-check-circle text-info me-2"></i>Confirm</a></li>
+                    <li><a class="dropdown-item" href="#" onclick="updateSaleStatus('delivered')"><i class="bi bi-truck text-success me-2"></i>Mark Delivered</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="#" onclick="updateSaleStatus('cancelled')"><i class="bi bi-x-circle me-2"></i>Cancel</a></li>
+                    {% elif sale.status == 'confirmed' %}
+                    <li><a class="dropdown-item" href="#" onclick="updateSaleStatus('pending')"><i class="bi bi-clock text-warning me-2"></i>Back to Pending</a></li>
+                    <li><a class="dropdown-item" href="#" onclick="updateSaleStatus('delivered')"><i class="bi bi-truck text-success me-2"></i>Mark Delivered</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="#" onclick="updateSaleStatus('cancelled')"><i class="bi bi-x-circle me-2"></i>Cancel</a></li>
+                    {% elif sale.status == 'delivered' %}
+                    <li><a class="dropdown-item text-danger" href="#" onclick="updateSaleStatus('cancelled')"><i class="bi bi-x-circle me-2"></i>Cancel Sale</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card-body py-3">
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <div class="info-rows">
+                    <div class="info-row"><span class="info-label">Customer</span><span class="info-value fw-bold">{{ sale.customer.name }}</span></div>
+                    <div class="info-row"><span class="info-label">Phone</span><span class="info-value"><i class="bi bi-telephone me-1 text-muted"></i>{{ sale.customer.phone }}</span></div>
+                    {% if sale.customer.email %}
+                    <div class="info-row"><span class="info-label">Email</span><span class="info-value"><i class="bi bi-envelope me-1 text-muted"></i>{{ sale.customer.email }}</span></div>
+                    {% endif %}
+                    {% if sale.delivery_address %}
+                    <div class="info-row"><span class="info-label">Delivery Address</span><span class="info-value text-end"><i class="bi bi-geo-alt me-1 text-muted"></i>{{ sale.delivery_address }}</span></div>
+                    {% elif sale.customer.address %}
+                    <div class="info-row"><span class="info-label">Address</span><span class="info-value text-end"><i class="bi bi-geo-alt me-1 text-muted"></i>{{ sale.customer.address }}</span></div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="info-rows">
+                    <div class="info-row"><span class="info-label">Sale Number</span><span class="info-value fw-bold">{{ sale.sale_number }}</span></div>
+                    <div class="info-row"><span class="info-label">Date</span><span class="info-value">{{ sale.sale_date|date:"d M Y" }}</span></div>
+                    <div class="info-row"><span class="info-label">Created By</span><span class="info-value">{{ sale.created_by.get_full_name|default:sale.created_by.username }}</span></div>
+                    {% if sale.delivery_date %}
+                    <div class="info-row"><span class="info-label">Delivery Date</span><span class="info-value"><span class="badge bg-info">{{ sale.delivery_date|date:"d M Y" }}</span></span></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:35%">Product</th>
+                        <th style="width:15%">Batch</th>
+                        <th class="text-center" style="width:10%">Qty</th>
+                        <th class="text-end" style="width:15%">Unit Price</th>
+                        <th class="text-center" style="width:8%">Disc</th>
+                        <th class="text-end" style="width:17%">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in sale.items.all %}
+                    <tr>
+                        <td>
+                            <div class="fw-bold small">{{ item.product.name }}</div>
+                            <div class="text-muted" style="font-size:0.75rem;">{{ item.product.description|truncatechars:40 }}</div>
+                        </td>
+                        <td>
+                            {% if item.batch %}
+                            <a href="{% url 'production:batch_detail' item.batch.pk %}" class="text-decoration-none small">
+                                <span class="badge bg-info">{{ item.batch.batch_number }}</span>
+                            </a>
+                            {% else %}
+                            <span class="text-muted small">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center"><span class="badge bg-secondary">{{ item.quantity }}</span></td>
+                        <td class="text-end small">{{ item.unit_price|intcomma }}</td>
+                        <td class="text-center small">{% if item.discount_percent > 0 %}<span class="badge bg-success">{{ item.discount_percent }}%</span>{% else %}-{% endif %}</td>
+                        <td class="text-end fw-bold">{{ item.total_price|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="5" class="text-end small">Subtotal:</td>
+                        <td class="text-end fw-bold">{{ sale.subtotal|intcomma }}</td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" class="text-end small">VAT (18%):</td>
+                        <td class="text-end fw-bold">{{ sale.tax_amount|intcomma }}</td>
+                    </tr>
+                    <tr class="table-primary">
+                        <td colspan="5" class="text-end"><strong>Total Amount:</strong></td>
+                        <td class="text-end"><strong class="h6 mb-0">UGX {{ sale.total_amount|intcomma }}</strong></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+<div class="col-lg-5">
+<div class="card mb-3">
+    <div class="card-header py-2">
+        <h6 class="mb-0"><i class="bi bi-credit-card me-2"></i>Payment Status</h6>
+    </div>
+    <div class="card-body py-3">
+        {% if sale.invoice %}
+            <div class="text-center mb-2">
+                <span class="badge bg-{% if sale.invoice.status == 'paid' %}success{% elif sale.invoice.status == 'overdue' %}danger{% else %}warning{% endif %} px-3 py-2">
+                    {{ sale.invoice.get_status_display }}
+                </span>
+            </div>
+            <div class="stock-hero">
+                <div>
+                    <div class="hero-value text-success">{{ sale.invoice.amount_paid|intcomma }}</div>
+                    <div class="hero-label">Amount Paid</div>
+                </div>
+                <div>
+                    <div class="hero-value text-danger">{{ sale.invoice.balance_due|intcomma }}</div>
+                    <div class="hero-label">Balance Due</div>
+                </div>
+            </div>
+            <div class="info-rows">
+                <div class="info-row"><span class="info-label">Invoice Total</span><span class="info-value fw-bold">UGX {{ sale.invoice.total_amount|intcomma }}</span></div>
+                <div class="info-row"><span class="info-label">Due Date</span><span class="info-value">{{ sale.invoice.due_date|date:"d M Y" }}</span></div>
+            </div>
+        {% else %}
+            <div class="alert alert-warning mb-0 small py-2">
+                <i class="bi bi-exclamation-circle"></i> No invoice generated yet.
+            </div>
+        {% endif %}
+    </div>
+</div>
+</div>
+</div>
+{% endblock %}
+
+{% block panels %}
+<div class="tab-pane" id="activity" role="tabpanel" aria-labelledby="activity-tab" tabindex="0">
+<div class="card">
+    <div class="card-header py-2">
+        <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>Activity</h6>
+    </div>
+    <div class="card-body py-2">
+        <div class="d-flex justify-content-between align-items-start py-2 border-bottom">
+            <div>
+                <div class="fw-bold small">Sale Created</div>
+                <small class="text-muted">{{ sale.created_by.get_full_name|default:sale.created_by.username }}</small>
+            </div>
+            <div class="text-end">
+                <small class="text-muted d-block">{{ sale.created_at|date:"d M Y" }}</small>
+                <small class="text-muted">{{ sale.created_at|date:"H:i" }}</small>
+            </div>
+        </div>
+        {% if sale.updated_at != sale.created_at %}
+        <div class="d-flex justify-content-between align-items-start py-2">
+            <div>
+                <div class="fw-bold small">Last Updated</div>
+            </div>
+            <div class="text-end">
+                <small class="text-muted d-block">{{ sale.updated_at|date:"d M Y" }}</small>
+                <small class="text-muted">{{ sale.updated_at|date:"H:i" }}</small>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block detail_extras %}
+<!-- Print Styles -->
+<style media="print">
+    @page { size: auto; margin: 20mm; }
+    body { background-color: white; }
+    .page-header, .btn, .breadcrumb, .card-header, .badge, .col-md-4 { display: none !important; }
+    .col-md-8 { width: 100% !important; max-width: 100% !important; flex: 0 0 100% !important; }
+    .card { border: none !important; box-shadow: none !important; }
+    .bg-light { background-color: #f8f9fa !important; -webkit-print-color-adjust: exact; }
+</style>
+
+<script>
+function updateSaleStatus(newStatus) {
+    const statusLabels = {
+        'pending': 'Pending',
+        'confirmed': 'Confirmed',
+        'delivered': 'Delivered',
+        'cancelled': 'Cancelled'
+    };
+    
+    let confirmMsg = `Are you sure you want to change the status to "${statusLabels[newStatus]}"?`;
+    
+    if (newStatus === 'delivered') {
+        confirmMsg += '\n\nThis will deduct stock from inventory.';
+    } else if (newStatus === 'cancelled') {
+        confirmMsg += '\n\nThis action may affect stock reservations.';
+    }
+    
+    if (!confirm(confirmMsg)) {
+        return;
+    }
+    
+    const csrftoken = document.cookie.split('; ').find(row => row.startsWith('csrftoken='))?.split('=')[1];
+    
+    fetch("{% url 'sales:update_sale_status' sale.pk %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrftoken
+        },
+        body: JSON.stringify({ status: newStatus })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ ' + data.message);
+            location.reload();
+        } else {
+            alert('❌ Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('❌ Error updating status: ' + error);
+    });
+}
+</script>
+{% endblock %}

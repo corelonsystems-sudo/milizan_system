@@ -1,0 +1,42 @@
+{% extends 'meal_requests/base.html' %}
+{% block title %}Supplier Quote Comparison{% endblock %}
+{% block content %}
+<style>
+    .quote-page { display:grid; gap:.8rem; }
+    .quote-hero { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; padding:1rem 1.2rem; color:#fff; border-radius:.65rem; background:linear-gradient(115deg,var(--primary-dark,#A01518),var(--primary-color,#D11E20)); }
+    .quote-hero h1 { margin:0; font-size:1.3rem; font-weight:750; }
+    .quote-hero p { margin:.2rem 0 0; color:#ffe6e6; font-size:.75rem; }
+    .quote-card { overflow:hidden; border:1px solid #e7e9ec; border-radius:.6rem; background:#fff; box-shadow:0 3px 10px rgba(0,0,0,.04); }
+    .quote-table { min-width:780px; margin:0; font-size:.75rem; }
+    .quote-table th { background:#f5f6f7; color:#707981; font-size:.62rem; text-transform:uppercase; white-space:nowrap; }
+    .quote-table td,.quote-table th { padding:.55rem .7rem; vertical-align:middle; }
+    .quote-best { background:#eef7ef; }
+</style>
+<main class="quote-page">
+    <header class="quote-hero">
+        <div><h1><i class="bi bi-list-check me-2"></i>Supplier Quote Comparison</h1><p>Compare preferred pricing and lead times; lowest-price markers only compare quotes in the same currency.</p></div>
+        <a href="{% url 'logistics_supplier_list' %}" class="btn btn-outline-light btn-sm">Supplier directory</a>
+    </header>
+    <section class="quote-card">
+        <form method="get" class="p-3 border-bottom row g-2 align-items-end">
+            <div class="col-md-5"><label class="form-label small">Search item or supplier</label><input class="form-control form-control-sm" name="q" value="{{ query }}"></div>
+            <div class="col-md-4"><label class="form-label small">Category</label><select class="form-select form-select-sm" name="category"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.code }}" {% if selected_category == c.code %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+            <div class="col-md-3 d-flex gap-2"><button class="btn btn-sm btn-primary">Filter</button><a href="{% url 'logistics_supplier_quotes' %}" class="btn btn-sm btn-outline-secondary">Reset</a></div>
+        </form>
+        <div class="table-responsive"><table class="table table-hover quote-table">
+            <thead><tr><th>Item</th><th>Category</th><th>Supplier</th><th>Quote</th><th>Lead time</th><th>Preference</th><th>Notes</th></tr></thead>
+            <tbody>{% for link in links %}
+                <tr {% if link.is_lowest_quote %}class="quote-best"{% endif %}>
+                    <td><a href="{% url 'logistics_item_ledger' link.inventory_item_id %}"><strong>{{ link.inventory_item.name }}</strong></a></td>
+                    <td>{{ link.inventory_item.category.name|default:"—" }}</td>
+                    <td><a href="{% url 'logistics_supplier_detail' link.supplier_id %}">{{ link.supplier.name }}</a></td>
+                    <td><strong>{{ link.currency }} {{ link.price|floatformat:2 }}</strong>{% if link.is_lowest_quote %}<span class="badge bg-success ms-1">Lowest in currency</span>{% endif %}</td>
+                    <td>{{ link.lead_time_days }} days</td>
+                    <td>{% if link.is_preferred %}<span class="badge bg-primary">Preferred</span>{% else %}—{% endif %}</td>
+                    <td class="text-muted">{{ link.notes|default:"—"|truncatechars:50 }}</td>
+                </tr>
+            {% empty %}<tr><td colspan="7" class="text-center text-muted py-5">No supplier quotes match the filter.</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </section>
+</main>
+{% endblock %}

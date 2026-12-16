@@ -1,0 +1,51 @@
+{% extends 'meal_requests/base.html' %}
+{% block title %}Lots & Expiry{% endblock %}
+{% block content %}
+<div class="container-fluid py-2">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div><h1 class="h4 mb-1"><i class="bi bi-upc-scan text-danger me-2"></i>Batch &amp; Expiry Control</h1><p class="small text-muted mb-0">Track received lots independently; receipts add stock and are posted to the ledger.</p></div>
+        <a href="{% url 'logistics_dashboard' %}" class="btn btn-outline-secondary btn-sm">Dashboard</a>
+    </div>
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-header bg-white fw-semibold">Receive a batch</div>
+        <div class="card-body">
+            <form method="post" class="row g-2 align-items-end">{% csrf_token %}
+                <div class="col-lg-3 col-md-6"><label class="form-label small">Item</label><select class="form-select form-select-sm" name="item" id="batchItem" required>{% for item in items %}<option value="{{ item.id }}" data-unit="{{ item.unit }}" data-unit2="{{ item.unit2 }}" data-factor="{{ item.unit2_conversion_rate }}">{{ item.name }} ({{ item.unit }})</option>{% endfor %}</select></div>
+                <div class="col-lg-1 col-md-3"><label class="form-label small">Quantity</label><input class="form-control form-control-sm" type="number" name="quantity" min="0.001" step="0.001" required></div>
+                <div class="col-lg-2 col-md-3"><label class="form-label small">Unit</label><select class="form-select form-select-sm" name="unit" id="batchUnit"></select></div>
+                <div class="col-lg-2 col-md-4"><label class="form-label small">Batch / lot no.</label><input class="form-control form-control-sm" name="batch_number" maxlength="100"></div>
+                <div class="col-lg-2 col-md-4"><label class="form-label small">Expiry</label><input class="form-control form-control-sm" type="date" name="expiry_date"></div>
+                <div class="col-lg-2 col-md-4"><label class="form-label small">Received</label><input class="form-control form-control-sm" type="date" name="received_date" value="{{ today|date:'Y-m-d' }}" required></div>
+                <div class="col-lg-3 col-md-5"><label class="form-label small">Supplier</label><select class="form-select form-select-sm" name="supplier"><option value="">—</option>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+                <div class="col-lg-2 col-md-3"><label class="form-label small">Unit cost</label><input class="form-control form-control-sm" type="number" name="unit_cost" min="0" step="0.0001"></div>
+                <div class="col-lg-2 col-md-2"><label class="form-label small">Currency</label><select class="form-select form-select-sm" name="currency"><option>UGX</option><option>USD</option><option>EUR</option><option>GBP</option></select></div>
+                <div class="col-lg-3 col-md-4"><label class="form-label small">Reference</label><input class="form-control form-control-sm" name="reference" placeholder="Invoice / delivery note"></div>
+                <div class="col-lg-2 col-md-4"><button class="btn btn-danger btn-sm w-100"><i class="bi bi-box-arrow-in-down me-1"></i>Receive &amp; post</button></div>
+                <div class="col-12"><input class="form-control form-control-sm" name="notes" placeholder="Optional notes"></div>
+            </form>
+        </div>
+    </div>
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between flex-wrap gap-2">
+            <strong>Available lots</strong>
+            <nav class="btn-group btn-group-sm">
+                <a class="btn btn-outline-secondary {% if not expiry_filter %}active{% endif %}" href="?">All</a>
+                <a class="btn btn-outline-secondary {% if expiry_filter == 'soon' %}active{% endif %}" href="?expiry=soon">Expiring in 30 days</a>
+                <a class="btn btn-outline-secondary {% if expiry_filter == 'expired' %}active{% endif %}" href="?expiry=expired">Expired</a>
+                <a class="btn btn-outline-secondary {% if expiry_filter == 'no_date' %}active{% endif %}" href="?expiry=no_date">No expiry date</a>
+            </nav>
+        </div>
+        <div class="table-responsive"><table class="table table-hover mb-0">
+            <thead class="table-light"><tr><th>Item</th><th>Batch</th><th>Supplier</th><th>Received</th><th>Expiry</th><th>Remaining</th><th>Unit cost</th></tr></thead>
+            <tbody>{% for b in batches %}
+                <tr {% if b.expired %}class="table-danger"{% elif b.expiring_soon %}class="table-warning"{% endif %}>
+                    <td><a href="{% url 'logistics_item_ledger' b.inventory_item_id %}">{{ b.inventory_item.name }}</a></td><td>{{ b.batch_number|default:"—" }}</td><td>{{ b.supplier|default:"—" }}</td><td>{{ b.received_date|date:"M d, Y" }}</td><td>{{ b.expiry_date|date:"M d, Y"|default:"No expiry" }}</td><td>{{ b.quantity_remaining|floatformat:2 }} {{ b.inventory_item.unit }}</td><td>{% if b.unit_cost %}{{ b.currency }} {{ b.unit_cost|floatformat:2 }}{% else %}—{% endif %}</td>
+                </tr>
+            {% empty %}<tr><td colspan="7" class="text-center text-muted py-5">No batches in this filter.</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+</div>
+<script>
+(function(){const item=document.getElementById('batchItem'),unit=document.getElementById('batchUnit');function sync(){const o=item.options[item.selectedIndex];unit.innerHTML='';[o.dataset.unit,o.dataset.unit2].filter(Boolean).forEach(v=>{const x=document.createElement('option');x.value=v;x.textContent=v;unit.appendChild(x);});}item.addEventListener('change',sync);sync();})();
+</script>
+{% endblock %}

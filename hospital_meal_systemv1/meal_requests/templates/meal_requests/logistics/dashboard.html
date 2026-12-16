@@ -1,0 +1,402 @@
+{% extends 'meal_requests/base.html' %}
+
+{% block title %}Logistics Control Room{% endblock %}
+
+{% block content %}
+<style>
+    .ops {
+        --pine:#183f36; --pine-2:#245d4d; --moss:#71927d; --orange:#e58c35;
+        --paper:#f5f4ef; --white:#fff; --ink:#23332e; --muted:#76827c;
+        --line:#e2e6df; --red:#bf3c35;
+        display:grid; gap:1rem; color:var(--ink); min-width:0;
+        font-family:inherit;
+    }
+    .ops * { box-sizing:border-box; }
+    .ops-topline { display:flex; justify-content:space-between; align-items:center; gap:.6rem; color:var(--muted); font-size:.66rem; font-weight:750; letter-spacing:.13em; text-transform:uppercase; }
+    .ops-live { display:inline-flex; align-items:center; gap:.4rem; padding:.3rem .55rem; background:#e9f2ec; border-radius:99px; color:var(--pine-2); letter-spacing:.06em; }
+    .ops-live::before { content:""; width:7px; height:7px; border-radius:50%; background:#4a9b68; box-shadow:0 0 0 3px #d4e8da; }
+    .ops-hero {
+        position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end;
+        gap:1.2rem; padding:1.45rem clamp(1rem,3vw,2.2rem); border-radius:.85rem;
+        color:#fff; background:
+            radial-gradient(ellipse at 82% 0%,rgba(234,177,104,.24),transparent 34%),
+            linear-gradient(118deg,#163c34 0%,#205748 63%,#2a6b54 100%);
+        box-shadow:0 12px 30px rgba(22,60,52,.18);
+    }
+    .ops-hero::after { content:""; position:absolute; width:280px; height:280px; right:15%; bottom:-230px; border:1px solid rgba(255,255,255,.14); border-radius:50%; box-shadow:0 0 0 35px rgba(255,255,255,.035),0 0 0 70px rgba(255,255,255,.025); pointer-events:none; }
+    .ops-kicker { color:#f2bd7d; font-size:.64rem; font-weight:800; letter-spacing:.15em; text-transform:uppercase; }
+    .ops-hero h1 { margin:.35rem 0 .35rem; font-family:inherit; font-size:clamp(1.8rem,3.4vw,3rem); font-weight:750; letter-spacing:-.035em; line-height:1.05; }
+    .ops-hero p { max-width:38rem; margin:0; color:rgba(255,255,255,.74); font-size:.84rem; }
+    .ops-actions { position:relative; z-index:1; display:flex; justify-content:flex-end; flex-wrap:wrap; gap:.45rem; }
+    .ops-actions .btn { border-radius:.4rem; padding:.52rem .75rem; font-size:.72rem; font-weight:700; }
+    .ops-actions .btn-primary { border-color:#f0a34b; background:#f0a34b; color:#2c352f; }
+    .ops-actions .btn-primary:hover { border-color:#ffc474; background:#ffc474; }
+    .ops-actions .btn-outline-light { border-color:rgba(255,255,255,.35); background:rgba(255,255,255,.07); }
+
+    .ops-section-label { display:flex; align-items:center; gap:.55rem; margin:0 0 -.45rem; color:#75847c; font-size:.64rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    .ops-section-label::after { content:""; height:1px; flex:1; background:var(--line); }
+    .ops-metrics { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.55rem; }
+    .ops-metric { position:relative; min-width:0; overflow:hidden; padding:.8rem .9rem; border:1px solid var(--line); border-radius:.65rem; background:#fff; box-shadow:0 3px 9px rgba(35,51,46,.035); }
+    .ops-metric::after { content:""; position:absolute; top:0; left:0; width:3px; height:100%; background:var(--metric,#4f806b); }
+    .ops-metric-top { display:flex; justify-content:space-between; align-items:center; gap:.4rem; color:var(--muted); font-size:.61rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+    .ops-metric-top i { color:var(--metric,#4f806b); font-size:1rem; }
+    .ops-metric-value { overflow:hidden; margin-top:.4rem; color:var(--ink); font-size:clamp(1.25rem,2vw,1.8rem); font-weight:750; line-height:1; text-overflow:ellipsis; white-space:nowrap; }
+    .ops-metric-note { margin-top:.25rem; color:#97a19b; font-size:.65rem; }
+    .ops-flow { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.6rem; }
+    .ops-flow-item { display:flex; align-items:center; gap:.65rem; min-width:0; padding:.65rem .75rem; border:1px solid var(--line); border-radius:.55rem; background:#eef2ed; }
+    .ops-flow-icon { display:grid; flex:0 0 30px; width:30px; height:30px; place-items:center; border-radius:.4rem; background:#fff; color:var(--pine-2); font-size:.9rem; }
+    .ops-flow-value { font-size:.94rem; font-weight:800; line-height:1.1; }
+    .ops-flow-label { margin-top:.15rem; color:var(--muted); font-size:.58rem; font-weight:750; letter-spacing:.06em; text-transform:uppercase; }
+
+    .ops-visuals { display:grid; grid-template-columns:minmax(0,1.15fr) repeat(2,minmax(250px,.85fr)); gap:.65rem; }
+    .ops-chart-body { position:relative; min-width:0; min-height:215px; padding:.65rem; }
+    .ops-chart-body canvas { width:100% !important; height:190px !important; }
+    .ops-chart-note { padding:0 .8rem .7rem; color:var(--muted); font-size:.64rem; }
+    .ops-lower { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(300px,.8fr); gap:.65rem; align-items:start; }
+
+    .ops-shortcuts { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:.5rem; }
+    .ops-shortcut { display:flex; align-items:center; gap:.55rem; min-width:0; padding:.65rem .7rem; border:1px solid var(--line); border-radius:.55rem; background:#fff; color:var(--ink); text-decoration:none; box-shadow:0 2px 7px rgba(35,51,46,.035); transition:transform .16s,border-color .16s,box-shadow .16s; }
+    .ops-shortcut:hover { transform:translateY(-2px); border-color:#a7c1b1; box-shadow:0 7px 15px rgba(35,51,46,.08); color:var(--pine); }
+    .ops-shortcut i { display:grid; flex:0 0 31px; width:31px; height:31px; place-items:center; border-radius:.4rem; background:#edf3ee; color:var(--pine-2); }
+    .ops-shortcut span { overflow:hidden; font-size:.68rem; font-weight:750; text-overflow:ellipsis; white-space:nowrap; }
+
+    .ops-workspace { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(300px,.85fr); gap:.7rem; align-items:start; }
+    .ops-stack { display:grid; min-width:0; gap:.7rem; }
+    .ops-panel { min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:.65rem; background:#fff; box-shadow:0 3px 10px rgba(35,51,46,.04); }
+    .ops-panel-head { display:flex; justify-content:space-between; align-items:center; gap:.6rem; min-height:48px; padding:.6rem .8rem; border-bottom:1px solid var(--line); background:#fbfcfa; }
+    .ops-panel-title { display:flex; align-items:center; gap:.5rem; margin:0; font-size:.78rem; font-weight:800; }
+    .ops-panel-title i { color:var(--pine-2); }
+    .ops-panel-sub { color:var(--muted); font-size:.65rem; font-weight:500; }
+    .ops-panel-head .btn { border-radius:.35rem; font-size:.65rem; font-weight:700; }
+    .ops-table-wrap { max-width:100%; overflow:auto; }
+    .ops-table { width:100%; margin:0; font-size:.72rem; }
+    .ops-table th { position:sticky; top:0; z-index:1; padding:.43rem .6rem; background:#f1f4f1; color:#718078; font-size:.58rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; white-space:nowrap; }
+    .ops-table td { padding:.43rem .6rem; border-color:#edf0ed; vertical-align:middle; }
+    .ops-table tbody tr:hover { background:#f5f8f5; }
+    .ops-table td strong { color:#284239; }
+    .ops-chip { display:inline-flex; align-items:center; padding:.18rem .42rem; border-radius:.25rem; font-size:.59rem; font-weight:800; white-space:nowrap; }
+    .ops-chip-in { background:#e4f2e8; color:#287145; }
+    .ops-chip-out { background:#fff0e7; color:#a65323; }
+    .ops-chip-adjust { background:#e8eef8; color:#425f91; }
+    .ops-stock-alert { display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding:.55rem .8rem; border-bottom:1px solid #f0eee8; background:#fffaf1; color:#805b2f; font-size:.67rem; }
+    .ops-stock-alert strong { color:#7b4d18; }
+    .ops-bd-row { display:grid; grid-template-columns:minmax(90px,.8fr) minmax(50px,1fr) auto; align-items:center; gap:.6rem; padding:.58rem .75rem; border-bottom:1px solid #f0f2ef; }
+    .ops-bd-row:last-child { border-bottom:0; }
+    .ops-bd-name { overflow:hidden; color:#43564d; font-size:.69rem; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
+    .ops-bd-track { height:7px; overflow:hidden; border-radius:10px; background:#edf1ed; }
+    .ops-bd-fill { height:100%; width:0; border-radius:inherit; background:linear-gradient(90deg,#8eac91,#2d7157); transition:width .45s ease; }
+    .ops-bd-count { color:#607067; font-size:.64rem; font-weight:800; white-space:nowrap; }
+    .ops-empty { padding:1.25rem .8rem; color:#8c9992; text-align:center; font-size:.73rem; }
+    .ops-empty i { display:block; margin-bottom:.3rem; color:#8eae98; font-size:1.35rem; }
+    .ops-tools { display:flex; justify-content:flex-end; gap:.45rem; flex-wrap:wrap; padding-top:.2rem; }
+    .ops-tools .btn { border-radius:.35rem; font-size:.68rem; font-weight:700; }
+    @keyframes ops-rise { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+    .ops-hero,.ops-metric,.ops-panel,.ops-shortcut { animation:ops-rise .35s ease both; }
+    .ops-metric:nth-child(2) { animation-delay:.03s; } .ops-metric:nth-child(3) { animation-delay:.06s; } .ops-metric:nth-child(4) { animation-delay:.09s; }
+    @media(max-width:960px) { .ops-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } .ops-visuals { grid-template-columns:repeat(2,minmax(0,1fr)); } .ops-visuals .ops-panel:first-child { grid-column:1/-1; } }
+    @media(max-width:850px) { .ops-hero { grid-template-columns:1fr; align-items:start; } .ops-actions { justify-content:flex-start; } .ops-workspace,.ops-visuals,.ops-lower { grid-template-columns:1fr; } .ops-visuals .ops-panel:first-child { grid-column:auto; } }
+    @media(max-width:620px) { .ops-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .ops-topline { font-size:.56rem; } .ops-panel-head { align-items:flex-start; } .ops-table { min-width:520px; } }
+    @media(prefers-reduced-motion:reduce) { .ops *, .ops *::before, .ops *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+    @media print { .ops-actions,.ops-shortcuts,.ops-tools { display:none !important; } .ops-lower { grid-template-columns:1fr 1fr; } .ops-hero { print-color-adjust:exact; } }
+
+    /* Match the hospital system's primary red and neutral theme. */
+    .ops { --pine:var(--primary-dark,#A01518); --pine-2:var(--primary-color,#D11E20); --ink:#2b2a2a; --muted:#5f6a64; --line:#e9e3e3; }
+    .ops-live { background:#fbe9e9; color:var(--primary-dark,#A01518); }
+    .ops-live::before { background:var(--primary-color,#D11E20); box-shadow:0 0 0 3px #f5d2d2; }
+    .ops-hero {
+        background:
+            radial-gradient(ellipse at 82% 0%,rgba(255,255,255,.16),transparent 34%),
+            linear-gradient(118deg,var(--primary-dark,#A01518) 0%,var(--primary-color,#D11E20) 68%,#e04445 100%);
+        box-shadow:0 12px 30px rgba(161,21,24,.18);
+    }
+    .ops-kicker { color:#ffe2df; }
+    .ops-actions .btn-primary { border-color:#fff; background:#fff; color:var(--primary-dark,#A01518); }
+    .ops-actions .btn-primary:hover { border-color:#fbe5e5; background:#fbe5e5; color:var(--primary-dark,#A01518); }
+    .ops-flow-item { background:#f8f3f3; }
+    .ops-flow-icon,.ops-shortcut i,.ops-panel-title i { color:var(--primary-color,#D11E20); }
+    .ops-shortcut i { background:#fbeeee; }
+    .ops-shortcut:hover { border-color:#e2a4a4; background:#fffafa; color:var(--primary-dark,#A01518); }
+    .ops-table tbody tr:hover { background:#fff6f6; }
+    .ops-bd-track { background:#f3eaea; }
+    .ops-bd-fill { background:linear-gradient(90deg,#e77979,var(--primary-dark,#A01518)); }
+    .ops-empty i { color:#cf7777; }
+
+    /* Match the app's standard type scale (0.8rem body) and card rhythm. */
+    .ops { gap:.9rem; }
+    .ops-topline { display:none; }
+    .ops-hero {
+        display:flex; align-items:center; justify-content:space-between; gap:1rem;
+        padding:0 0 .8rem; border:0; border-bottom:2px solid rgba(0,0,0,.05);
+        border-radius:0; background:transparent !important; color:var(--ink);
+        box-shadow:none; overflow:visible;
+    }
+    .ops-hero::after { display:none; }
+    .ops-kicker { color:var(--primary-color,#D11E20); font-size:.68rem; font-weight:750; letter-spacing:.12em; margin:0; }
+    .ops-hero h1 { color:var(--ink); font-size:1.6rem; font-weight:800; line-height:1.15; letter-spacing:-.02em; margin:.15rem 0; }
+    .ops-hero p { color:var(--muted); font-size:.8rem; }
+    .ops-actions { gap:.4rem; }
+    .ops-actions .btn { border-radius:.4rem; padding:.45rem .8rem; font-size:.75rem; }
+    .ops-actions .btn-outline-light { color:var(--primary-dark,#A01518); border-color:#e4dada; background:#fff; }
+    .ops-actions .btn-outline-light:hover { color:var(--primary-dark,#A01518); border-color:#d9a5a5; background:#fff7f7; }
+    .ops-actions .btn-primary { color:#fff; border-color:var(--primary-color,#D11E20); background:var(--primary-color,#D11E20); }
+    .ops-actions .btn-primary:hover { color:#fff; border-color:var(--primary-dark,#A01518); background:var(--primary-dark,#A01518); }
+    .ops-section-label { margin:.15rem 0 -.35rem; color:#55645d; font-size:.68rem; font-weight:800; letter-spacing:.1em; }
+    .ops-metrics { gap:.6rem; }
+    .ops-metric { min-height:82px; padding:.75rem .85rem; border-radius:.6rem; }
+    .ops-metric::after { width:3px; }
+    .ops-metric-top { color:#55645d; font-size:.64rem; letter-spacing:.06em; }
+    .ops-metric-top i { font-size:.95rem; }
+    .ops-metric-value { margin-top:.35rem; font-size:1.45rem; font-weight:800; line-height:1.05; font-variant-numeric:tabular-nums; }
+    .ops-metric-note { margin-top:.25rem; font-size:.68rem; }
+    .ops-visuals { gap:.65rem; }
+    .ops-chart-body { min-height:200px; padding:.55rem .7rem; }
+    .ops-chart-body canvas { height:165px !important; }
+    .ops-chart-note { padding:0 .8rem .65rem; font-size:.68rem; }
+    .ops-panel { border-radius:.6rem; }
+    .ops-panel-head { min-height:44px; padding:.55rem .8rem; }
+    .ops-panel-title { gap:.45rem; color:#2d3d37; font-size:.85rem; font-weight:800; }
+    .ops-panel-sub { font-size:.7rem; }
+    .ops-panel-head .btn { padding:.25rem .55rem; font-size:.7rem; }
+    .ops-table { font-size:.78rem; }
+    .ops-table th { padding:.5rem .65rem; color:#5c6862; font-size:.64rem; font-weight:800; }
+    .ops-table td { padding:.5rem .65rem; font-variant-numeric:tabular-nums; }
+    .ops-chip { font-size:.66rem; font-weight:800; padding:.22rem .5rem; }
+    .ops-stock-alert { padding:.55rem .8rem; font-size:.72rem; }
+    .ops-bd-row { padding:.6rem .8rem; }
+    .ops-bd-name { font-size:.75rem; }
+    .ops-bd-count { font-size:.72rem; font-weight:800; font-variant-numeric:tabular-nums; }
+    .ops-bd-track { height:8px; }
+    .ops-empty { padding:1.1rem .8rem; font-size:.78rem; }
+    .ops-empty i { margin-bottom:.3rem; font-size:1.3rem; }
+    .ops-shortcut { padding:.7rem .8rem; }
+    .ops-shortcut span { font-size:.75rem; }
+    .ops-shortcut i { width:34px; height:34px; flex-basis:34px; }
+    .ops-tools { padding-top:.35rem; }
+    .ops-tools .btn { padding:.4rem .75rem; font-size:.75rem; }
+    @media(max-width:960px) { .ops-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media(max-width:850px) { .ops-hero { align-items:flex-start; } .ops-actions { justify-content:flex-start; } }
+    @media(max-width:620px) {
+        .ops-hero { flex-direction:column; align-items:stretch; }
+        .ops-actions .btn { flex:1 1 auto; }
+        .ops-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .ops-visuals { grid-template-columns:1fr; }
+        .ops-visuals .ops-panel:first-child { grid-column:auto; }
+        .ops-lower { grid-template-columns:1fr; }
+    }
+    @media print { .ops-hero { background:transparent !important; color:#222 !important; box-shadow:none; } }
+</style>
+
+<main class="ops">
+    <div class="ops-topline">
+        <span>Supply chain / Logistics operations</span>
+        <span class="ops-live">Live stock overview</span>
+    </div>
+
+    <header class="ops-hero">
+        <div>
+            <div class="ops-kicker">Logistics / Inventory operations</div>
+            <h1>Inventory Control Dashboard</h1>
+            <p>Real-time view of stock availability, movement, usage and replenishment priorities.</p>
+        </div>
+        <div class="ops-actions">
+            <a href="{% url 'logistics_inventory_list' %}" class="btn btn-outline-light"><i class="bi bi-box-seam me-1"></i>Catalogue</a>
+            <a href="{% url 'record_logistics_inventory_movement' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Record movement</a>
+        </div>
+    </header>
+
+    <div class="ops-section-label"><i class="bi bi-grid-1x2"></i> Inventory snapshot</div>
+    <section class="ops-metrics">
+        <article class="ops-metric" style="--metric:#397b61"><div class="ops-metric-top">Registered items <i class="bi bi-box-seam"></i></div><div class="ops-metric-value">{{ total_items }}</div><div class="ops-metric-note">Across all inventory categories</div></article>
+        <article class="ops-metric" style="--metric:#4c7293"><div class="ops-metric-top">Stock value <i class="bi bi-cash-stack"></i></div><div class="ops-metric-value" style="font-size:1.05rem;white-space:normal;line-height:1.25">{{ total_stock_value_display }}</div><div class="ops-metric-note">Grouped by price currency</div></article>
+        <article class="ops-metric" style="--metric:#d18935"><div class="ops-metric-top">Below minimum <i class="bi bi-exclamation-triangle"></i></div><div class="ops-metric-value">{{ low_stock_count }}</div><div class="ops-metric-note">Needs replenishment attention</div></article>
+        <article class="ops-metric" style="--metric:#bd4d42"><div class="ops-metric-top">Out of stock <i class="bi bi-x-octagon"></i></div><div class="ops-metric-value">{{ out_of_stock_count }}</div><div class="ops-metric-note">Items currently at zero</div></article>
+        <article class="ops-metric" style="--metric:#2E7D32"><div class="ops-metric-top">Stock in <i class="bi bi-box-arrow-in-down"></i></div><div class="ops-metric-value">{{ stock_in_count }}</div><div class="ops-metric-note">{{ mu_label }}</div></article>
+        <article class="ops-metric" style="--metric:#5e35b1"><div class="ops-metric-top">Stock out <i class="bi bi-box-arrow-up"></i></div><div class="ops-metric-value">{{ stock_out_count }}</div><div class="ops-metric-note">{{ mu_label }}</div></article>
+    </section>
+
+    {{ movement_chart_data|json_script:"logistics-movement-chart-data" }}
+    {{ stock_status_chart_data|json_script:"logistics-stock-status-data" }}
+    {{ category_chart_data|json_script:"logistics-category-chart-data" }}
+    <div class="ops-section-label"><i class="bi bi-bar-chart-line"></i> At-a-glance trends</div>
+    <section class="ops-visuals">
+        <article class="ops-panel">
+            <header class="ops-panel-head">
+                <h2 class="ops-panel-title"><i class="bi bi-arrow-left-right"></i>Movement activity</h2>
+                <span class="ops-panel-sub">{{ mu_year }} · transactions</span>
+            </header>
+            <div class="ops-chart-body"><canvas id="movementActivityChart" role="img" aria-label="Monthly stock-in, stock-out and adjustment transaction counts for the current year"></canvas></div>
+            <div class="ops-chart-note">Shows transaction counts rather than summing unlike item units (kg, litres, boxes, etc.).</div>
+        </article>
+        <article class="ops-panel">
+            <header class="ops-panel-head">
+                <h2 class="ops-panel-title"><i class="bi bi-pie-chart"></i>Inventory health</h2>
+                <span class="ops-panel-sub">{{ total_items }} items</span>
+            </header>
+            {% if total_items %}<div class="ops-chart-body"><canvas id="stockStatusChart" role="img" aria-label="Healthy, low and out-of-stock item counts"></canvas></div>{% else %}<div class="ops-empty">No inventory items to chart.</div>{% endif %}
+        </article>
+        <article class="ops-panel">
+            <header class="ops-panel-head">
+                <h2 class="ops-panel-title"><i class="bi bi-bar-chart"></i>Items by category</h2>
+                <span class="ops-panel-sub">{{ category_breakdown|length }} categories in scope</span>
+            </header>
+            {% if category_breakdown %}<div class="ops-chart-body"><canvas id="categoryMixChart" role="img" aria-label="Inventory item counts by category"></canvas></div>{% else %}<div class="ops-empty">No category data to chart.</div>{% endif %}
+        </article>
+    </section>
+
+    <div class="ops-section-label"><i class="bi bi-activity"></i> Stock intelligence</div>
+    <section class="ops-lower">
+        <div class="ops-stack">
+            <article class="ops-panel">
+                <header class="ops-panel-head">
+                    <h2 class="ops-panel-title"><i class="bi bi-fire"></i>Most used items <span class="ops-panel-sub">· {{ mu_label }}</span></h2>
+                    <a href="{% url 'logistics_inventory_movements' %}" class="btn btn-sm btn-outline-success">Movement log</a>
+                </header>
+                {% if most_used_items %}
+                <div class="ops-table-wrap"><table class="table ops-table">
+                    <thead><tr><th>Item</th><th>Quantity used</th><th>Avg / day</th><th>Avg / event</th><th>Events</th></tr></thead>
+                    <tbody>{% for item in most_used_items %}
+                        <tr><td title="{{ item.name }}"><strong>{{ item.name|truncatechars:32 }}</strong></td><td>{{ item.total_used|floatformat:0 }} <small class="text-muted">{{ item.unit }}</small></td><td>{{ item.avg_per_day|floatformat:1 }}</td><td>{{ item.avg_per_event|floatformat:1 }}</td><td><span class="ops-chip ops-chip-adjust">{{ item.usage_count }}</span></td></tr>
+                    {% endfor %}</tbody>
+                </table></div>
+                {% else %}<div class="ops-empty"><i class="bi bi-clipboard2"></i>No usage recorded for {{ mu_label }}</div>{% endif %}
+            </article>
+
+            <article class="ops-panel">
+                <header class="ops-panel-head"><h2 class="ops-panel-title"><i class="bi bi-clock-history"></i>Latest stock movements <span class="ops-panel-sub">· {{ mu_label }}</span></h2><a href="{% url 'logistics_inventory_movements' %}" class="btn btn-sm btn-outline-success">All movements</a></header>
+                {% if recent_movements %}
+                <div class="ops-table-wrap"><table class="table ops-table">
+                    <thead><tr><th>Item</th><th>Action</th><th>Quantity</th><th>Recorded</th></tr></thead>
+                    <tbody>{% for mv in recent_movements %}
+                        <tr><td title="{{ mv.inventory_item.name }}"><strong>{{ mv.inventory_item.name|truncatechars:28 }}</strong></td><td>
+                            {% if mv.action == 'ADD' or mv.action == 'REQUISITION' %}<span class="ops-chip ops-chip-in">{{ mv.get_action_display }}</span>
+                            {% elif mv.action == 'DEDUCT' %}<span class="ops-chip ops-chip-out">{{ mv.get_action_display }}</span>
+                            {% else %}<span class="ops-chip ops-chip-adjust">{{ mv.get_action_display }}</span>{% endif %}
+                        </td><td>{{ mv.entered_quantity|default:mv.quantity_changed|floatformat:2 }} <small class="text-muted">{{ mv.unit_used|default:mv.inventory_item.unit }}</small></td><td><small>{{ mv.changed_at|date:"M d, H:i" }}</small></td></tr>
+                    {% endfor %}</tbody>
+                </table></div>
+                {% else %}<div class="ops-empty"><i class="bi bi-arrow-left-right"></i>No stock movements recorded</div>{% endif %}
+            </article>
+        </div>
+
+        <div class="ops-stack">
+            <article class="ops-panel">
+                <header class="ops-panel-head">
+                    <h2 class="ops-panel-title"><i class="bi bi-exclamation-diamond"></i>Replenishment watch <span class="ops-panel-sub">· {{ low_stock_count }}</span></h2>
+                    {% if low_stock_count %}<a href="{% url 'record_logistics_inventory_movement' %}" class="btn btn-sm btn-outline-warning">Add stock</a>{% endif %}
+                </header>
+                {% if low_stock_items %}
+                    <div class="ops-stock-alert"><span><strong>{{ out_of_stock_count }} out of stock</strong> · Review priority items below</span><i class="bi bi-arrow-down-right"></i></div>
+                    <div class="ops-table-wrap"><table class="table ops-table">
+                        <thead><tr><th>Item</th><th>Available</th><th>Minimum</th><th>Unit</th></tr></thead>
+                        <tbody>{% for item in low_stock_items|slice:":8" %}
+                            <tr><td><strong>{{ item.name|truncatechars:30 }}</strong></td><td class="text-danger fw-bold">{{ item.current_stock|floatformat:0 }}</td><td>{{ item.minimum_stock|floatformat:0 }}</td><td>{{ item.unit }}</td></tr>
+                        {% endfor %}</tbody>
+                    </table></div>
+                {% else %}<div class="ops-empty"><i class="bi bi-check-circle"></i>All recorded stock levels are healthy</div>{% endif %}
+            </article>
+
+            <article class="ops-panel">
+                <header class="ops-panel-head"><h2 class="ops-panel-title"><i class="bi bi-people"></i>Logistics resources</h2></header>
+                <div class="ops-bd-row"><span class="ops-bd-name">Suppliers</span><div class="ops-bd-track"><div class="ops-bd-fill" style="width:100%"></div></div><span class="ops-bd-count">{{ suppliers_count }}</span></div>
+                <div class="ops-bd-row"><span class="ops-bd-name">Categories</span><div class="ops-bd-track"><div class="ops-bd-fill" style="width:100%"></div></div><span class="ops-bd-count">{{ categories_count }}</span></div>
+                <div class="p-3 d-flex flex-wrap gap-2">
+                    <a href="{% url 'inventory_planning' %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-calculator me-1"></i>Reorder plan</a>
+                    <a href="{% url 'logistics_supplier_quotes' %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-list-check me-1"></i>Compare suppliers</a>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <footer class="ops-tools">
+        <a href="{% url 'logistics_download_reports' %}" class="btn btn-success"><i class="bi bi-download me-1"></i>Download reports</a>
+        <button class="btn btn-outline-secondary" onclick="printDashboard()"><i class="bi bi-printer me-1"></i>Print</button>
+        <button class="btn btn-outline-secondary" onclick="refreshDashboard()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+    </footer>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.ops-bd-fill').forEach(function (bar) {
+        const max = parseFloat(bar.dataset.max) || 1;
+        const value = parseFloat(bar.dataset.width) || 0;
+        bar.style.width = Math.min(100, value / max * 100) + '%';
+    });
+
+    if (typeof Chart !== 'undefined') {
+        Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+        Chart.defaults.color = '#707981';
+        const primary = getComputedStyle(document.documentElement)
+            .getPropertyValue('--primary-color').trim() || '#D11E20';
+        const darkRed = getComputedStyle(document.documentElement)
+            .getPropertyValue('--primary-dark').trim() || '#A01518';
+        const green = getComputedStyle(document.documentElement)
+            .getPropertyValue('--success-color').trim() || '#2E7D32';
+        const moveData = JSON.parse(document.getElementById('logistics-movement-chart-data').textContent);
+        const statusData = JSON.parse(document.getElementById('logistics-stock-status-data').textContent);
+        const categoryData = JSON.parse(document.getElementById('logistics-category-chart-data').textContent);
+        const commonScales = {
+            x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true } },
+            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(100,110,120,.12)' } }
+        };
+        new Chart(document.getElementById('movementActivityChart'), {
+            type: 'line',
+            data: {
+                labels: moveData.labels,
+                datasets: [
+                    { label: 'Stock in', data: moveData.stockIn, borderColor: green, backgroundColor: green + '26', fill: true, tension: .3, pointRadius: 2.5, pointBackgroundColor: green, borderWidth: 1 },
+                    { label: 'Stock out', data: moveData.stockOut, borderColor: primary, backgroundColor: primary + '26', fill: true, tension: .3, pointRadius: 2.5, pointBackgroundColor: primary, borderWidth: 1 },
+                    { label: 'Adjustments', data: moveData.adjustments, borderColor: '#d99a40', backgroundColor: '#d99a4026', fill: true, tension: .3, pointRadius: 2.5, pointBackgroundColor: '#d99a40', borderWidth: 1 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, animation: false,
+                plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, padding: 14 } } },
+                scales: commonScales
+            }
+        });
+        const statusCanvas = document.getElementById('stockStatusChart');
+        if (statusCanvas) new Chart(statusCanvas, {
+            type: 'doughnut',
+            data: {
+                labels: ['Healthy', 'Low stock', 'Out of stock'],
+                datasets: [{
+                    data: [statusData.healthy, statusData.low, statusData.out],
+                    backgroundColor: [green, '#e5a13b', darkRed],
+                    borderColor: '#fff', borderWidth: 3, hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false, animation: false, cutout: '66%',
+                plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, padding: 14 } } }
+            }
+        });
+        const categoryCanvas = document.getElementById('categoryMixChart');
+        if (categoryCanvas) new Chart(categoryCanvas, {
+            type: 'bar',
+            data: {
+                labels: categoryData.labels,
+                datasets: [{
+                    label: 'Inventory items',
+                    data: categoryData.values,
+                    backgroundColor: primary,
+                    borderRadius: 4,
+                    maxBarThickness: 24,
+                }]
+            },
+            options: {
+                indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(100,110,120,.12)' } },
+                    y: { grid: { display: false } }
+                }
+            }
+        });
+    }
+});
+function printDashboard() { window.print(); }
+function refreshDashboard() { window.location.reload(); }
+</script>
+{% endblock %}

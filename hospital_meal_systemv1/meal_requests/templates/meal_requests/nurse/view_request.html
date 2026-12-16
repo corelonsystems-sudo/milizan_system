@@ -1,0 +1,557 @@
+{% extends 'meal_requests/base.html' %}
+
+{% block title %}View Request - {{ meal_request.request_number }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .timeline {
+        font-size: 0.85rem;
+    }
+    .timeline .mb-3 {
+        padding-left: 0.5rem;
+        border-left: 2px solid #dee2e6;
+    }
+    .timeline i {
+        margin-left: -0.65rem;
+    }
+    .compact-meal-items-table th,
+    .compact-meal-items-table td {
+        padding: 0.35rem 0.5rem;
+        font-size: 0.82rem;
+        vertical-align: middle;
+    }
+    .compact-meal-items-table thead th {
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+    .compact-meal-items-table tbody tr td:first-child {
+        font-weight: 500;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="bi bi-clipboard-check"></i> Request Details
+    </h1>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'nurse_dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item active">{{ meal_request.request_number }}</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Request Information -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Request Information</h5>
+                <span class="badge
+                    {% if meal_request.status == 'DRAFT' %}bg-secondary
+                    {% elif meal_request.status == 'SUBMITTED' %}bg-warning
+                    {% elif meal_request.status == 'CONFIRMED' %}bg-success
+                    {% elif meal_request.status == 'REJECTED' %}bg-danger
+                    {% elif meal_request.status == 'FINALIZED' %}bg-primary
+                    {% elif meal_request.status == 'DELIVERED' %}bg-info
+                    {% elif meal_request.status == 'CANCELLED' %}bg-dark
+                    {% else %}bg-info{% endif %}">
+                    {{ meal_request.get_status_display }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Request Number:</strong><br>
+                        {{ meal_request.request_number }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Date:</strong><br>
+                        {{ meal_request.date|date:"F d, Y" }}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Department:</strong><br>
+                        {{ meal_request.department }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Ward:</strong><br>
+                        {{ meal_request.ward }}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Nurse Name:</strong><br>
+                        {{ meal_request.nurse_name }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Requested:</strong><br>
+                        {{ meal_request.request_date|date:"M d, Y H:i" }}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Meal Items -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Meal Items</h5>
+            </div>
+            <div class="card-body">
+                {% if items %}
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm compact-meal-items-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Consumer Type</th>
+                                <th>Normal</th>
+                                <th>Smatched</th>
+                                <th>Light</th>
+                                <th>Liquid</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td colspan="6" class="bg-secondary bg-opacity-10">
+                                    <strong>{{ item.meal_period }}</strong>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Child 4+</td>
+                                <td>{{ item.child4_normal_qty|default:0 }}</td>
+                                <td>{{ item.child4_smatched_qty|default:0 }}</td>
+                                <td>{{ item.child4_light_qty|default:0 }}</td>
+                                <td>{{ item.child4_liquid_qty|default:0 }}</td>
+                                <td><strong>{{ item.child4_total }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Child <4</td>
+                                <td>{{ item.child24_normal_qty|default:0 }}</td>
+                                <td>{{ item.child24_smatched_qty|default:0 }}</td>
+                                <td>{{ item.child24_light_qty|default:0 }}</td>
+                                <td>{{ item.child24_liquid_qty|default:0 }}</td>
+                                <td><strong>{{ item.child24_total }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td>Relatives</td>
+                                <td>{{ item.relatives_normal_qty|default:0 }}</td>
+                                <td>{{ item.relatives_smatched_qty|default:0 }}</td>
+                                <td>{{ item.relatives_light_qty|default:0 }}</td>
+                                <td>{{ item.relatives_liquid_qty|default:0 }}</td>
+                                <td><strong>{{ item.relatives_total }}</strong></td>
+                            </tr>
+                            <tr class="table-active">
+                                <td><strong>Diet Totals</strong></td>
+                                <td><strong>{{ item.normal_diet_total }}</strong></td>
+                                <td><strong>{{ item.smatched_diet_total }}</strong></td>
+                                <td><strong>{{ item.light_diet_total }}</strong></td>
+                                <td><strong>{{ item.liquid_diet_total }}</strong></td>
+                                <td><strong>{{ item.get_total_quantity }}</strong></td>
+                            </tr>
+                            {% if item.notes %}
+                            <tr>
+                                <td colspan="6" class="bg-light">
+                                    <small><strong>Notes:</strong> {{ item.notes }}</small>
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% if item.delivered_qty is not None or item.delivery_notes %}
+                            <tr class="table-info">
+                                <td colspan="6">
+                                    <small>
+                                        {% if item.delivered_qty is not None %}
+                                        <strong>Delivered Qty:</strong> {{ item.delivered_qty }}
+                                        {% endif %}
+                                        {% if item.delivery_notes %}
+                                        {% if item.delivered_qty is not None %}&mdash; {% endif %}
+                                        <strong>Delivery Notes:</strong> {{ item.delivery_notes }}
+                                        {% endif %}
+                                    </small>
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">No meal items specified.</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Extra Snacks -->
+        {% if snacks or meal_request.extra_snacks_requested %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Extra Snacks</h5>
+            </div>
+            <div class="card-body">
+                {% if meal_request.snack_notes %}
+                <div class="alert alert-info">
+                    <strong>Snack Notes:</strong> {{ meal_request.snack_notes }}
+                </div>
+                {% endif %}
+                
+                {% if snacks %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Quantity</th>
+                                <th>Unit</th>
+                                <th>Notes</th>
+                                <th>Delivered</th>
+                                <th>Delivery Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for snack in snacks %}
+                            <tr>
+                                <td>{{ snack.get_snack_type_display }}</td>
+                                <td>{{ snack.quantity }}</td>
+                                <td>{{ snack.unit }}</td>
+                                <td>{{ snack.notes|default:"-" }}</td>
+                                <td>{{ snack.delivered_qty|default:"-" }}</td>
+                                <td>{{ snack.delivery_notes|default:"-" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        <!-- Delivery Breakdown -->
+        {% if meal_request.status == 'DELIVERED' or meal_request.delivered_at %}
+        <div class="card mb-4 border-info">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-truck me-2"></i>Delivery Breakdown</h5>
+            </div>
+            <div class="card-body">
+                {% if meal_request.delivered_at %}
+                <div class="alert alert-info py-2 mb-3">
+                    <small><strong>Delivered At:</strong> {{ meal_request.delivered_at|date:"M d, Y H:i" }}</small>
+                </div>
+                {% endif %}
+
+                <!-- Meal Items Delivery -->
+                {% if items %}
+                <h6 class="text-uppercase text-muted mb-2">Meal Items</h6>
+                <div class="table-responsive mb-3">
+                    <table class="table table-bordered table-sm compact-meal-items-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Meal Period</th>
+                                <th>Requested</th>
+                                <th>Delivered</th>
+                                <th>Variance</th>
+                                <th>Delivery Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td><strong>{{ item.meal_period }}</strong></td>
+                                <td>{{ item.get_total_quantity }}</td>
+                                <td>
+                                    {% if item.delivered_qty is not None %}
+                                        {{ item.delivered_qty }}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.delivery_variance is not None %}
+                                        {% if item.delivery_variance == 0 %}
+                                            <span class="text-success">0</span>
+                                        {% elif item.delivery_variance > 0 %}
+                                            <span class="text-success">+{{ item.delivery_variance }}</span>
+                                        {% else %}
+                                            <span class="text-danger">{{ item.delivery_variance }}</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ item.delivery_notes|default:"-" }}</td>
+                            </tr>
+                            {% if item.staff_qty or item.donor_qty or item.other_qty %}
+                            <tr class="table-light">
+                                <td colspan="5" class="small">
+                                    {% if item.staff_qty %}<span class="me-3"><strong>Staff:</strong> {{ item.staff_qty }}</span>{% endif %}
+                                    {% if item.donor_qty %}<span class="me-3"><strong>Donor:</strong> {{ item.donor_qty }}</span>{% endif %}
+                                    {% if item.other_qty %}<span><strong>Other:</strong> {{ item.other_qty }}</span>{% endif %}
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+
+                <!-- Snacks Delivery -->
+                {% if snacks %}
+                <h6 class="text-uppercase text-muted mb-2">Extra Snacks</h6>
+                <div class="table-responsive mb-3">
+                    <table class="table table-bordered table-sm compact-meal-items-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Snack Type</th>
+                                <th>Requested</th>
+                                <th>Delivered</th>
+                                <th>Variance</th>
+                                <th>Delivery Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for snack in snacks %}
+                            <tr>
+                                <td>{{ snack.get_snack_type_display }}</td>
+                                <td>{{ snack.quantity }} {{ snack.unit }}</td>
+                                <td>
+                                    {% if snack.delivered_qty is not None %}
+                                        {{ snack.delivered_qty }} {{ snack.unit }}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if snack.delivery_variance is not None %}
+                                        {% if snack.delivery_variance == 0 %}
+                                            <span class="text-success">0</span>
+                                        {% elif snack.delivery_variance > 0 %}
+                                            <span class="text-success">+{{ snack.delivery_variance }}</span>
+                                        {% else %}
+                                            <span class="text-danger">{{ snack.delivery_variance }}</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ snack.delivery_notes|default:"-" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+
+                <!-- Special Requests & Decaffeinated Mothers Delivery -->
+                {% if meal_request.special_requests_type or meal_request.special_requests_number or meal_request.decaffeinated_mothers or meal_request.delivered_special_requests_number is not None or meal_request.delivered_decaffeinated_mothers is not None %}
+                <h6 class="text-uppercase text-muted mb-2">Special Requests &amp; Mothers</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm compact-meal-items-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Item</th>
+                                <th>Requested</th>
+                                <th>Delivered</th>
+                                <th>Variance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if meal_request.special_requests_type or meal_request.special_requests_number %}
+                            <tr>
+                                <td>{{ meal_request.special_requests_type|default:"Special Requests" }}</td>
+                                <td>{{ meal_request.special_requests_number|default:0 }}</td>
+                                <td>
+                                    {% if meal_request.delivered_special_requests_number is not None %}
+                                        {{ meal_request.delivered_special_requests_number }}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if special_requests_variance is not None %}
+                                        {% if special_requests_variance == 0 %}
+                                            <span class="text-success">0</span>
+                                        {% elif special_requests_variance > 0 %}
+                                            <span class="text-success">+{{ special_requests_variance }}</span>
+                                        {% else %}
+                                            <span class="text-danger">{{ special_requests_variance }}</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% if meal_request.decaffeinated_mothers or meal_request.delivered_decaffeinated_mothers is not None %}
+                            <tr>
+                                <td>Decaffeinated for Mothers</td>
+                                <td>{{ meal_request.decaffeinated_mothers|default:0 }}</td>
+                                <td>
+                                    {% if meal_request.delivered_decaffeinated_mothers is not None %}
+                                        {{ meal_request.delivered_decaffeinated_mothers }}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if decaf_mothers_variance is not None %}
+                                        {% if decaf_mothers_variance == 0 %}
+                                            <span class="text-success">0</span>
+                                        {% elif decaf_mothers_variance > 0 %}
+                                            <span class="text-success">+{{ decaf_mothers_variance }}</span>
+                                        {% else %}
+                                            <span class="text-danger">{{ decaf_mothers_variance }}</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Special Requests -->
+        {% if meal_request.special_requests.exists or meal_request.special_requests_type or meal_request.decaffeinated_mothers %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Special Requests</h5>
+            </div>
+            <div class="card-body">
+                {% if meal_request.special_requests.count %}
+                <div class="mb-3">
+                    <strong>Requested items:</strong>
+                    <ul class="mb-0">
+                        {% for sr in meal_request.special_requests.all %}
+                        <li>{{ sr.get_request_type_display }} ({{ sr.get_consumer_type_display }}) &mdash; {{ sr.quantity }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% elif meal_request.special_requests_type %}
+                <div class="mb-3">
+                    <strong>Type:</strong> {{ meal_request.special_requests_type }}<br>
+                    <strong>Number:</strong> {{ meal_request.special_requests_number }}
+                </div>
+                {% endif %}
+
+                {% if meal_request.decaffeinated_mothers %}
+                <div class="mb-3">
+                    <strong>Decaffeinated for Mothers:</strong> {{ meal_request.decaffeinated_mothers }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Notes -->
+        {% if meal_request.notes or meal_request.kitchen_notes %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Notes</h5>
+            </div>
+            <div class="card-body">
+                {% if meal_request.notes %}
+                <div class="mb-3">
+                    <strong>Request Notes:</strong>
+                    <p class="mb-0">{{ meal_request.notes }}</p>
+                </div>
+                {% endif %}
+                
+                {% if meal_request.kitchen_notes %}
+                <div class="alert alert-warning mb-0">
+                    <strong>Kitchen Notes:</strong>
+                    <p class="mb-0">{{ meal_request.kitchen_notes }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Timeline -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Timeline</h5>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    <div class="mb-3">
+                        <i class="bi bi-circle-fill text-primary me-2"></i>
+                        <strong>Created:</strong><br>
+                        <small>{{ meal_request.request_date|date:"M d, Y H:i" }}</small>
+                    </div>
+                    
+                    {% if meal_request.submitted_at %}
+                    <div class="mb-3">
+                        <i class="bi bi-circle-fill text-warning me-2"></i>
+                        <strong>Submitted:</strong><br>
+                        <small>{{ meal_request.submitted_at|date:"M d, Y H:i" }}</small>
+                    </div>
+                    {% endif %}
+                    
+                    {% if meal_request.confirmed_at %}
+                    <div class="mb-3">
+                        <i class="bi bi-circle-fill text-success me-2"></i>
+                        <strong>Confirmed:</strong><br>
+                        <small>{{ meal_request.confirmed_at|date:"M d, Y H:i" }}</small>
+                    </div>
+                    {% endif %}
+                    
+                    {% if meal_request.rejected_at %}
+                    <div class="mb-3">
+                        <i class="bi bi-circle-fill text-danger me-2"></i>
+                        <strong>Rejected:</strong><br>
+                        <small>{{ meal_request.rejected_at|date:"M d, Y H:i" }}</small>
+                        {% if meal_request.rejection_reason %}
+                        <div class="text-muted small mt-1">{{ meal_request.rejection_reason }}</div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    {% if meal_request.finalized_at %}
+                    <div class="mb-3">
+                        <i class="bi bi-circle-fill text-primary me-2"></i>
+                        <strong>Finalized:</strong><br>
+                        <small>{{ meal_request.finalized_at|date:"M d, Y H:i" }}</small>
+                    </div>
+                    {% endif %}
+
+                    {% if meal_request.delivered_at %}
+                    <div class="mb-3">
+                        <i class="bi bi-circle-fill text-info me-2"></i>
+                        <strong>Delivered:</strong><br>
+                        <small>{{ meal_request.delivered_at|date:"M d, Y H:i" }}</small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if meal_request.status == 'DRAFT' %}
+                    <a href="{% url 'edit_meal_request' meal_request.id %}" class="btn btn-primary">
+                        <i class="bi bi-pencil"></i> Edit Request
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'nurse_dashboard' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

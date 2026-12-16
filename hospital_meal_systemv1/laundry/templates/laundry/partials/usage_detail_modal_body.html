@@ -1,0 +1,80 @@
+<div class="ud-body" data-title="{{ usage.machine.name }} · {{ usage.date|date:'M d, Y' }}">
+    <div class="ud-top">
+        <div>
+            <div class="ud-machine">{{ usage.machine.name }}</div>
+            <div class="ud-sub">{{ usage.machine.machine_type.name|default:"Unassigned" }} &middot; {{ usage.date|date:"M d, Y" }}</div>
+        </div>
+        <span class="ud-badge {{ cycle_flag }}">{{ usage.cycle_time_status }}</span>
+    </div>
+
+    <div class="ud-metrics">
+        <div class="ud-metric"><strong>{{ usage.cycles }}</strong><span>Cycles</span></div>
+        <div class="ud-metric"><strong>{{ usage.duration_minutes }}</strong><span>Duration min</span></div>
+        <div class="ud-metric"><strong>{{ usage.average_cycle_minutes|floatformat:1 }}{% if usage.standard_cycle_minutes %} / {{ usage.standard_cycle_minutes }}{% endif %}</strong><span>{% if usage.standard_cycle_minutes %}Avg/Std min{% else %}Avg min &middot; no std{% endif %}</span></div>
+        <div class="ud-metric"><strong>{{ usage.fill_percentage|default:"-" }}{% if usage.fill_percentage %}%{% endif %}</strong><span>Load</span></div>
+        <div class="ud-metric"><strong>{{ usage.temperature_c|default:"-" }}</strong><span>Temp &deg;C</span></div>
+    </div>
+
+    <div class="ud-grid">
+        <div class="ud-item"><span class="ud-lbl">Program</span><span class="ud-val">{{ usage.program|default:"-" }}</span></div>
+        <div class="ud-item"><span class="ud-lbl">Shift</span><span class="ud-val">{{ usage.get_shift_display|default:"-" }}</span></div>
+        <div class="ud-item"><span class="ud-lbl">Time</span><span class="ud-val">{{ usage.start_time|time:"H:i" }} &ndash; {{ usage.end_time|time:"H:i" }}</span></div>
+        <div class="ud-item"><span class="ud-lbl">Operator</span><span class="ud-val">{{ usage.operator.username|default:"-" }}</span></div>
+        <div class="ud-item"><span class="ud-lbl">Recorded At</span><span class="ud-val">{{ usage.created_at|date:"M d, Y H:i" }}</span></div>
+        {% if usage.notes %}
+        <div class="ud-item ud-item-wide"><span class="ud-lbl">Notes</span><span class="ud-val">{{ usage.notes }}</span></div>
+        {% endif %}
+    </div>
+
+    <div class="ud-section">Fabric Records</div>
+    {% if fabric_records %}
+    <table class="ud-table">
+        <thead>
+            <tr><th>Fabric</th><th class="text-end">Weight (kg)</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+            {% for record in fabric_records %}
+            <tr>
+                <td><strong>{{ record.fabric_type.name }}</strong></td>
+                <td class="text-end">{{ record.weight_kg }}</td>
+                <td>{{ record.notes|default:"-" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr><td><strong>Total</strong></td><td class="text-end"><strong>{{ total_weight }}</strong></td><td></td></tr>
+        </tfoot>
+    </table>
+    {% else %}
+    <div class="ud-empty">No fabric records</div>
+    {% endif %}
+
+    <div class="ud-section">Detergent Usage</div>
+    {% if detergent_records %}
+    <table class="ud-table">
+        <thead>
+            <tr><th>Detergent</th><th class="text-end">Amount (ml)</th><th class="text-end">Amount (L)</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+            {% for record in detergent_records %}
+            <tr>
+                <td><strong>{{ record.detergent.name|default:"-" }}</strong></td>
+                <td class="text-end">{{ record.quantity_ml }}</td>
+                <td class="text-end">{{ record.quantity_liters|default:"-" }}</td>
+                <td>{{ record.notes|default:"-" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td><strong>Total</strong></td>
+                <td class="text-end"><strong>{{ total_detergent_ml }}</strong></td>
+                <td class="text-end"><strong>{{ total_detergent_liters|floatformat:3 }}</strong></td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+    {% else %}
+    <div class="ud-empty">No detergent records</div>
+    {% endif %}
+</div>

@@ -1,0 +1,758 @@
+{% extends 'meal_requests/base.html' %}
+{% load static %}
+
+{% block title %}Print Requests Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+    <h1 class="page-title">
+        <i class="bi bi-printer"></i> Print Requests
+    </h1>
+    <div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#requestPrintModal">
+            <i class="bi bi-plus-circle"></i> New Print Request
+        </button>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<style>
+  .pr-stat-card {
+    background: transparent !important;
+    border: 0 !important;
+    border-right: 1px solid gray !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+  .pr-stat-card,
+  .pr-stat-card:hover,
+  .pr-stat-card:focus,
+  .pr-stat-card:focus-within {
+    transform: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    transition: none !important;
+  }
+  /* Kill any decorative top bar on hover */
+  .pr-stat-card::before,
+  .pr-stat-card::after,
+  .pr-stat-card:hover::before,
+  .pr-stat-card:hover::after {
+    display: none !important;
+    content: none !important;
+    opacity: 0 !important;
+  }
+  .pr-stat-card.pr-stat-card-last { border-right: 0 !important; }
+  .pr-stat-card .card-body { padding: .1rem; }
+
+  /* Main value and period figures on one line */
+  .pr-stat-card .stat-value-row { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+  .pr-stat-card .stat-value-row h3 { line-height: 1; }
+
+  .stat-breakdown {
+    display: flex;
+    gap: .6rem;
+    font-size: .68rem;
+    color: #6c757d;
+    line-height: 1.1;
+  }
+  .stat-breakdown .sb-item { white-space: nowrap; }
+  .stat-breakdown .sb-label { text-transform: uppercase; letter-spacing: .03em; font-size: .6rem; }
+  .stat-breakdown .sb-value { font-weight: 600; color: #495057; font-size: .74rem; margin-left: .15rem; }
+
+  /* Remove hover lift on the page header area */
+  .page-header,
+  .page-header:hover,
+  .page-title,
+  .page-title:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    transition: none !important;
+  }
+  .action-icon-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-decoration: none;
+    line-height: 1;
+    font-size: 1rem;
+  }
+  .action-icon-link:focus,
+  .action-icon-link:hover {
+    background: transparent;
+    box-shadow: none;
+    text-decoration: none;
+  }
+</style>
+
+<div class="row mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card pr-stat-card">
+            <div class="card-body">
+                <p class="text-muted mb-1">Total Requests</p>
+                <div class="stat-value-row">
+                    <h3 class="mb-0">{{ total_requests }}</h3>
+                    <div class="stat-breakdown">
+                        <span class="sb-item"><span class="sb-label">Today</span><span class="sb-value">{{ requests_today }}</span></span>
+                        <span class="sb-item"><span class="sb-label">This Week</span><span class="sb-value">{{ requests_week }}</span></span>
+                        <span class="sb-item"><span class="sb-label">Month</span><span class="sb-value">{{ requests_month }}</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card pr-stat-card">
+            <div class="card-body">
+                <p class="text-muted mb-1">Pending</p>
+                <div class="stat-value-row">
+                    <h3 class="mb-0">{{ pending_requests }}</h3>
+                    <div class="stat-breakdown">
+                        <span class="sb-item"><span class="sb-label">Today</span><span class="sb-value">{{ pending_today }}</span></span>
+                        <span class="sb-item"><span class="sb-label">This Week</span><span class="sb-value">{{ pending_week }}</span></span>
+                        <span class="sb-item"><span class="sb-label">Month</span><span class="sb-value">{{ pending_month }}</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card pr-stat-card">
+            <div class="card-body">
+                <p class="text-muted mb-1">Fulfilled</p>
+                <h3 class="mb-0">{{ fulfilled_requests }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+        <div class="card pr-stat-card pr-stat-card-last">
+            <div class="card-body">
+                <p class="text-muted mb-1">Total Copies</p>
+                <div class="stat-value-row">
+                    <h3 class="mb-0">{{ total_copies }}</h3>
+                    <div class="stat-breakdown">
+                        <span class="sb-item"><span class="sb-label">Today</span><span class="sb-value">{{ copies_today }}</span></span>
+                        <span class="sb-item"><span class="sb-label">This Week</span><span class="sb-value">{{ copies_week }}</span></span>
+                        <span class="sb-item"><span class="sb-label">Month</span><span class="sb-value">{{ copies_month }}</span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Requests -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="bi bi-clock-history"></i> Recent Requests
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        {% if recent_requests %}
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Created</th>
+                        <th>Items</th>
+                        <th>Total Copies</th>
+                        <th>Status</th>
+                        <th style="width: 60px;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in recent_requests %}
+                    <tr>
+                        <td><strong>#{{ req.id }}</strong></td>
+                        <td>{{ req.created_at|date:'M d, Y H:i' }}</td>
+                        <td>
+                            <strong>{{ req.items.all|length }} form{{ req.items.all|length|pluralize }}</strong>
+                        </td>
+                        <td>
+                            <strong>{{ req.total_items_copies }}</strong>
+                        </td>
+                        <td>
+                            {% if req.status == 'APPROVED' %}
+                                {% if req.fulfilled %}
+                                    <span class="badge bg-success">Fulfilled</span>
+                                {% else %}
+                                    <span class="badge bg-primary">Approved</span>
+                                {% endif %}
+                            {% elif req.status == 'REJECTED' %}
+                                <span class="badge bg-danger">Rejected</span>
+                            {% else %}
+                                <span class="badge bg-warning">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-nowrap">
+                            <button type="button" class="action-icon-link text-primary"
+                                data-request-id="{{ req.id }}"
+                                data-created="{{ req.created_at|date:'M d, Y H:i' }}"
+                                data-total-copies="{{ req.total_items_copies }}"
+                                data-status="{{ req.status }}"
+                                data-items-json="{{ req.items_json|escapejs }}"
+                                onclick="showRequestModalFromButton(this)">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            {% if not req.fulfilled and req.status != 'REJECTED' %}
+                            <a href="{% url 'print_requests:resend_request' req.id %}" class="action-icon-link text-secondary ms-2" title="Resend Request">
+                                <i class="bi bi-arrow-repeat"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+            <p class="mt-3">No requests yet. Create your first request!</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Request Modal -->
+<style>
+  #requestPrintModal .modal-content { border: 0; border-radius: .6rem; overflow: hidden; }
+  #requestPrintModal .modal-header { padding: .75rem 1rem; border-bottom: 1px solid #e9ecef; }
+  #requestPrintModal .modal-title { font-size: 1rem; font-weight: 600; }
+  #requestPrintModal .modal-footer { padding: .6rem 1rem; border-top: 1px solid #e9ecef; }
+
+  #requestPrintModal .forms-table { font-size: .85rem; }
+  #requestPrintModal .forms-table thead th {
+    position: sticky; top: 0; z-index: 5;
+    background: #f8f9fa;
+    font-size: .68rem; font-weight: 600; letter-spacing: .04em;
+    text-transform: uppercase; color: #6c757d;
+    padding: .45rem .6rem; border-bottom: 1px solid #dee2e6;
+  }
+  #requestPrintModal .forms-table tbody td {
+    padding: .3rem .6rem; vertical-align: middle;
+    border-bottom: 1px solid #f1f3f5;
+  }
+  #requestPrintModal .forms-table tbody tr { cursor: pointer; }
+  #requestPrintModal .forms-table tbody tr:hover { background: #f8f9fa; }
+  #requestPrintModal .forms-table tbody tr.row-selected { background: #eef4ff; }
+  #requestPrintModal .form-title { line-height: 1.25; }
+
+  /* Compact stepper */
+  #requestPrintModal .qty-stepper { display: inline-flex; align-items: center; }
+  #requestPrintModal .qty-stepper .qty-btn {
+    width: 24px; height: 26px; padding: 0; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid #ced4da; background: #fff; color: #495057;
+    font-size: .8rem; cursor: pointer;
+  }
+  #requestPrintModal .qty-stepper .qty-btn:hover:not(:disabled) { background: #e9ecef; }
+  #requestPrintModal .qty-stepper .qty-btn:disabled { opacity: .45; cursor: not-allowed; }
+  #requestPrintModal .qty-stepper .qty-minus { border-radius: .25rem 0 0 .25rem; }
+  #requestPrintModal .qty-stepper .qty-plus  { border-radius: 0 .25rem .25rem 0; }
+  #requestPrintModal .qty-stepper input.qty-input {
+    width: 40px; height: 26px; padding: 0; text-align: center;
+    border: 1px solid #ced4da; border-left: 0; border-right: 0;
+    font-size: .82rem; border-radius: 0;
+    -moz-appearance: textfield; appearance: textfield;
+  }
+  #requestPrintModal .qty-stepper input.qty-input::-webkit-outer-spin-button,
+  #requestPrintModal .qty-stepper input.qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none; margin: 0;
+  }
+  #requestPrintModal .qty-stepper input.qty-input:focus { outline: 0; box-shadow: none; border-color: #86b7fe; }
+  #requestPrintModal tr:not(.row-selected) .qty-stepper { opacity: .5; }
+</style>
+
+<div class="modal fade" id="requestPrintModal" tabindex="-1" aria-labelledby="requestPrintModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 70%;">
+        <div class="modal-content" style="max-height: 85vh;">
+            <div class="modal-header">
+                <h5 class="modal-title" id="requestPrintModalLabel">
+                    <i class="bi bi-printer text-primary"></i> New Print Request
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'print_requests:request_forms' %}" enctype="multipart/form-data" class="d-flex flex-column" style="min-height: 0;">
+                {% csrf_token %}
+                <div class="modal-body d-flex flex-column p-3" style="min-height: 0;">
+                    <div class="row g-2 align-items-end mb-2 flex-shrink-0">
+                        <div class="col-sm-7">
+                            <label for="departmentFilter" class="form-label mb-1 small text-muted fw-semibold">Department</label>
+                            <select class="form-select form-select-sm" id="departmentFilter">
+                                <option value="">-- All Forms --</option>
+                                {% for dept in all_departments %}
+                                    <option value="{{ dept.id }}">{{ dept.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-5">
+                            <label for="formSearch" class="form-label mb-1 small text-muted fw-semibold">Search</label>
+                            <input type="text" class="form-control form-control-sm" id="formSearch" placeholder="Filter forms...">
+                        </div>
+                    </div>
+
+                    <div class="border rounded" style="flex: 1; min-height: 220px; max-height: 45vh; overflow-y: auto;">
+                        <table class="table table-sm mb-0 forms-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 36px;">
+                                        <input type="checkbox" class="form-check-input m-0" id="selectAllForms" title="Select all">
+                                    </th>
+                                    <th>Form</th>
+                                    <th style="width: 100px;" class="text-center">Min Stock</th>
+                                    <th style="width: 110px;" class="text-center">Copies</th>
+                                    <th style="width: 120px;">Binding</th>
+                                    <th style="width: 70px;" class="text-center">Staple</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="formsTableBody">
+                                {% for form in forms %}
+                                <tr data-form-id="{{ form.id }}" data-dept-id="{{ form.department_id|default:'general' }}" data-max-copies="{{ form.max_copies }}">
+                                    <td>
+                                        <input type="checkbox" class="form-check-input m-0 form-check-box" name="form_{{ form.id }}">
+                                    </td>
+                                    <td class="form-title">{{ form.title }}</td>
+                                    <td class="text-center small text-muted">{{ form.max_copies }}</td>
+                                    <td class="text-center">
+                                        <span class="qty-stepper">
+                                            <button type="button" class="qty-btn qty-minus" tabindex="-1" aria-label="Decrease">
+                                                <i class="bi bi-dash"></i>
+                                            </button>
+                                            <input type="number" class="qty-input" name="copies_{{ form.id }}" value="1" min="1" max="{{ form.max_copies }}">
+                                            <button type="button" class="qty-btn qty-plus" tabindex="-1" aria-label="Increase">
+                                                <i class="bi bi-plus"></i>
+                                            </button>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <select class="form-select form-select-sm" name="binding_{{ form.id }}">
+                                            <option value="none">No Binding</option>
+                                            <option value="spiral">Spiral</option>
+                                            <option value="comb">Comb</option>
+                                            <option value="staple">Stapled</option>
+                                            <option value="glue">Glue</option>
+                                        </select>
+                                    </td>
+                                    <td class="text-center">
+                                        <input type="checkbox" class="form-check-input m-0" name="stapling_{{ form.id }}">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm" name="notes_{{ form.id }}" placeholder="Optional notes...">
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr id="noFormsRow">
+                                    <td colspan="7" class="text-center text-muted py-3">No active forms available.</td>
+                                </tr>
+                                {% endfor %}
+                                <tr id="noMatchRow" style="display: none;">
+                                    <td colspan="7" class="text-center text-muted py-3">No forms match your filter.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-2 flex-shrink-0 small text-muted">
+                        <span><i class="bi bi-check2-square"></i> <span id="selectedCount">0</span> form(s) selected</span>
+                        <span><i class="bi bi-files"></i> <span id="totalCopies">0</span> total copies</span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                    {% if forms %}
+                    <button type="submit" class="btn btn-sm btn-primary" id="submitRequestBtn" disabled>
+                        <i class="bi bi-send"></i> Submit Request
+                    </button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="requestSuccessModal" tabindex="-1" aria-labelledby="requestSuccessModalLabel" aria-hidden="true" data-auto-show="{% if show_request_success_modal %}true{% else %}false{% endif %}">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="requestSuccessModalLabel">
+                    <i class="bi bi-check-circle-fill text-success"></i> {{ request_success_title }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                {% if request_success_request_id %}
+                <p class="mb-2"><strong>Request ID:</strong> #{{ request_success_request_id }}</p>
+                {% endif %}
+                <p class="mb-0">{{ request_success_message }}</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const modal = document.getElementById('requestPrintModal');
+    if (!modal) return;
+
+    const tableBody = document.getElementById('formsTableBody');
+    const deptFilter = document.getElementById('departmentFilter');
+    const searchInput = document.getElementById('formSearch');
+    const selectAll = document.getElementById('selectAllForms');
+    const noMatchRow = document.getElementById('noMatchRow');
+    const noFormsRow = document.getElementById('noFormsRow');
+    const selectedCountEl = document.getElementById('selectedCount');
+    const totalCopiesEl = document.getElementById('totalCopies');
+    const submitBtn = document.getElementById('submitRequestBtn');
+
+    const dataRows = () => Array.from(tableBody.querySelectorAll('tr[data-form-id]'));
+
+    function updateSummary() {
+        let count = 0, copies = 0;
+        dataRows().forEach(row => {
+            const cb = row.querySelector('.form-check-box');
+            const qty = row.querySelector('.qty-input');
+            row.classList.toggle('row-selected', cb.checked);
+            if (cb.checked) {
+                count++;
+                copies += parseInt(qty.value, 10) || 0;
+            }
+        });
+        selectedCountEl.textContent = count;
+        totalCopiesEl.textContent = copies;
+        if (submitBtn) submitBtn.disabled = count === 0;
+
+        const visible = dataRows().filter(r => r.style.display !== 'none');
+        const visibleChecked = visible.filter(r => r.querySelector('.form-check-box').checked);
+        if (selectAll) {
+            selectAll.checked = visible.length > 0 && visibleChecked.length === visible.length;
+            selectAll.indeterminate = visibleChecked.length > 0 && visibleChecked.length < visible.length;
+        }
+    }
+
+    function applyFilters() {
+        const dept = deptFilter ? deptFilter.value : '';
+        const term = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        let visibleCount = 0;
+
+        dataRows().forEach(row => {
+            const matchesDept = !dept || row.getAttribute('data-dept-id') === dept;
+            const title = row.querySelector('.form-title').textContent.toLowerCase();
+            const matchesTerm = !term || title.includes(term);
+            const show = matchesDept && matchesTerm;
+            row.style.display = show ? '' : 'none';
+            if (show) visibleCount++;
+        });
+
+        if (noMatchRow) noMatchRow.style.display = (visibleCount === 0 && dataRows().length > 0) ? '' : 'none';
+        if (noFormsRow) noFormsRow.style.display = dataRows().length === 0 ? '' : 'none';
+        updateSummary();
+    }
+
+    function clampQty(input) {
+        const min = parseInt(input.min, 10) || 1;
+        const row = input.closest('tr');
+        const max = parseInt(row.getAttribute('data-max-copies'), 10) || 100;
+        let v = parseInt(input.value, 10);
+        if (isNaN(v)) v = min;
+        input.value = Math.min(max, Math.max(min, v));
+        row.querySelector('.qty-minus').disabled = (parseInt(input.value, 10) <= min);
+        row.querySelector('.qty-plus').disabled = (parseInt(input.value, 10) >= max);
+    }
+
+    // Stepper buttons
+    tableBody.addEventListener('click', function(e) {
+        const btn = e.target.closest('.qty-btn');
+        if (btn) {
+            e.stopPropagation();
+            const row = btn.closest('tr');
+            const input = row.querySelector('.qty-input');
+            const step = btn.classList.contains('qty-plus') ? 1 : -1;
+            input.value = (parseInt(input.value, 10) || 1) + step;
+            clampQty(input);
+            // Auto-select the row when adjusting copies
+            const cb = row.querySelector('.form-check-box');
+            if (!cb.checked && step > 0) cb.checked = true;
+            updateSummary();
+            return;
+        }
+
+        // Row click toggles checkbox (ignore clicks on inputs)
+        if (e.target.closest('.qty-input')) return;
+        const row = e.target.closest('tr[data-form-id]');
+        if (!row) return;
+        const cb = row.querySelector('.form-check-box');
+        if (e.target !== cb) cb.checked = !cb.checked;
+        updateSummary();
+    });
+
+    tableBody.addEventListener('input', function(e) {
+        if (e.target.classList.contains('qty-input')) {
+            clampQty(e.target);
+            updateSummary();
+        }
+    });
+
+    if (deptFilter) deptFilter.addEventListener('change', applyFilters);
+    if (searchInput) searchInput.addEventListener('input', applyFilters);
+
+    if (selectAll) {
+        selectAll.addEventListener('change', function() {
+            dataRows().forEach(row => {
+                if (row.style.display !== 'none') {
+                    row.querySelector('.form-check-box').checked = selectAll.checked;
+                }
+            });
+            updateSummary();
+        });
+    }
+
+    // Initialise stepper button states
+    dataRows().forEach(row => clampQty(row.querySelector('.qty-input')));
+    applyFilters();
+})();
+</script>
+
+<!-- View Request Modal -->
+<div class="modal fade" id="viewRequestModal" tabindex="-1" aria-labelledby="viewRequestModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="width: 65vw; max-width: 65vw;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="viewRequestModalLabel">Print Request Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="requestDetailContent" style="padding: 20px;">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p><strong>Request ID:</strong> <span id="requestId"></span></p>
+                            <p><strong>Created:</strong> <span id="requestCreated"></span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Total Copies:</strong> <span id="requestCopies"></span></p>
+                            <p><strong>Status:</strong> <span id="requestStatus"></span></p>
+                        </div>
+                    </div>
+                    <hr>
+                    <h6>Request Items:</h6>
+                    <div id="requestItems" style="margin-top: 15px;">
+                        <!-- Items will be populated here -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                {% if request.user.profile.role == 'PRINTER' %}
+                <button type="button" class="btn btn-primary" onclick="printRequest()">
+                    <i class="bi bi-printer"></i> Print Request
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const successModalEl = document.getElementById('requestSuccessModal');
+    if (!successModalEl || successModalEl.dataset.autoShow !== 'true' || typeof bootstrap === 'undefined') return;
+
+    const successModal = new bootstrap.Modal(successModalEl);
+    successModal.show();
+
+    if (window.history && window.history.replaceState) {
+        const currentUrl = new URL(window.location.href);
+        currentUrl.searchParams.delete('request_status');
+        currentUrl.searchParams.delete('request_id');
+        window.history.replaceState({}, document.title, currentUrl.pathname + currentUrl.search + currentUrl.hash);
+    }
+});
+
+function showRequestModalFromButton(button) {
+    showRequestModal(
+        button.dataset.requestId,
+        button.dataset.created,
+        button.dataset.totalCopies,
+        button.dataset.status,
+        button.dataset.itemsJson
+    );
+}
+
+function showRequestModal(requestId, created, copies, status, itemsJsonStr) {
+    // Populate modal with request details
+    document.getElementById('requestId').textContent = '#' + requestId;
+    document.getElementById('requestCreated').textContent = created;
+    document.getElementById('requestCopies').textContent = copies;
+    
+    let statusBadge = '';
+    if (status === 'APPROVED') {
+        statusBadge = '<span class="badge bg-primary">Approved</span>';
+    } else if (status === 'REJECTED') {
+        statusBadge = '<span class="badge bg-danger">Rejected</span>';
+    } else if (status === 'PENDING') {
+        statusBadge = '<span class="badge bg-warning">Pending</span>';
+    } else {
+        statusBadge = '<span class="badge bg-success">Fulfilled</span>';
+    }
+    document.getElementById('requestStatus').innerHTML = statusBadge;
+    
+    // Parse the JSON string
+    let itemsArray = [];
+    try {
+        itemsArray = JSON.parse(itemsJsonStr);
+    } catch (e) {
+        console.error('Error parsing items JSON:', e);
+    }
+    
+    // Create table for items with binding, stapling, and notes
+    let itemsHtml = '<div class="table-responsive"><table class="table table-sm mb-0">';
+    itemsHtml += '<thead><tr><th>Form</th><th style="width:80px;">Copies</th><th style="width:100px;">Binding</th><th style="width:70px;">Staple</th><th>Notes</th><th style="width:80px;">Action</th></tr></thead><tbody>';
+    
+    itemsArray.forEach(item => {
+        itemsHtml += '<tr>';
+        itemsHtml += `<td>${item.title}</td>`;
+        itemsHtml += `<td>${item.copies}</td>`;
+        itemsHtml += `<td><small class="text-muted">${item.binding}</small></td>`;
+        itemsHtml += `<td><small class="text-muted">${item.stapling}</small></td>`;
+        itemsHtml += `<td><small class="text-muted">${item.notes || '-'}</small></td>`;
+        itemsHtml += `<td>`;
+        if (item.pdf) {
+            itemsHtml += `<div class="btn-group">`;
+            itemsHtml += `<a href="${item.pdf}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>`;
+            itemsHtml += `<button type="button" class="btn btn-sm btn-outline-secondary" onclick="printItem('${item.pdf}', '${item.title}', '${item.file_ext || 'pdf'}')"><i class="bi bi-printer"></i></button>`;
+            itemsHtml += `</div>`;
+        } else {
+            itemsHtml += `<span class="text-muted small">—</span>`;
+        }
+        itemsHtml += `</td>`;
+        itemsHtml += '</tr>';
+    });
+    
+    itemsHtml += '</tbody></table></div>';
+    document.getElementById('requestItems').innerHTML = itemsHtml;
+    
+    // Store requestId for printing
+    document.getElementById('viewRequestModal').dataset.requestId = requestId;
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('viewRequestModal'));
+    modal.show();
+}
+
+function printRequest() {
+    // Get the modal content
+    const modalContent = document.getElementById('requestDetailContent');
+    
+    // Create a new window for printing
+    const printWindow = window.open('', '', 'width=800,height=600');
+    printWindow.document.write(`
+        <html>
+            <head>
+                <title>Print Request #${document.getElementById('requestId').textContent}</title>
+                <link href="${window.location.origin}{% static 'vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+                <style>
+                    body {
+                        font-family: Arial, sans-serif;
+                        padding: 20px;
+                    }
+                    .print-header {
+                        text-align: center;
+                        margin-bottom: 30px;
+                        border-bottom: 2px solid #333;
+                        padding-bottom: 15px;
+                    }
+                    .detail-row {
+                        margin-bottom: 15px;
+                        display: flex;
+                        justify-content: space-between;
+                    }
+                    .detail-label {
+                        font-weight: bold;
+                        min-width: 150px;
+                    }
+                    .items-list {
+                        margin: 20px 0;
+                    }
+                    .item-row {
+                        padding: 10px;
+                        border-bottom: 1px solid #ddd;
+                    }
+                    @media print {
+                        body {
+                            margin: 0;
+                            padding: 10px;
+                        }
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="print-header">
+                    <h2>Print Request</h2>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Request ID:</span>
+                    <span>${document.getElementById('requestId').textContent}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Created:</span>
+                    <span>${document.getElementById('requestCreated').textContent}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Total Copies:</span>
+                    <span>${document.getElementById('requestCopies').textContent}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Status:</span>
+                    <span>${document.getElementById('requestStatus').textContent}</span>
+                </div>
+                <div class="items-list">
+                    <strong>Items Requested:</strong>
+                    ${document.getElementById('requestItems').innerHTML}
+                </div>
+            </body>
+        </html>
+    `);
+    printWindow.document.close();
+
+    // Trigger print after a short delay to ensure content is loaded
+    setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+    }, 500);
+}
+
+function printItem(pdfUrl, title, fileExt) {
+    fileExt = (fileExt || 'pdf').toLowerCase();
+    if (fileExt === 'pdf') {
+        const w = window.open(pdfUrl, '_blank');
+        if (!w) {
+            alert('Your browser blocked the popup. Please allow pop-ups for this site and try again.');
+            return;
+        }
+        w.addEventListener('load', function() {
+            setTimeout(function() { w.print(); }, 300);
+        });
+    } else {
+        const previewUrl = '{% url "print_requests:print_preview" %}?pdf_url=' + encodeURIComponent(pdfUrl) + '&copies=1&title=' + encodeURIComponent(title) + '&file_ext=' + encodeURIComponent(fileExt);
+        const w = window.open(previewUrl, 'PrintPreview', 'width=900,height=700,toolbar=0,menubar=0,location=0,status=0,scrollbars=1,resizable=1');
+        if (!w) {
+            alert('Your browser blocked the popup. Please allow pop-ups for this site and try again.');
+        }
+    }
+}
+</script>
+{% endblock %}

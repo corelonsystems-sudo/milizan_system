@@ -1,0 +1,287 @@
+{% extends 'laundry/base.html' %}
+
+{% block laundry_content %}
+<style>
+    .mt-page { --mt-ink:#263238; --mt-muted:#748094; --mt-line:#e5e9ef; display:grid; gap:1rem; color:var(--mt-ink); font-family:"Segoe UI","Aptos",Arial,sans-serif; }
+    .mt-hero {
+        background:
+            radial-gradient(circle at 88% 12%, rgba(255,255,255,.16), transparent 23%),
+            linear-gradient(115deg, var(--primary-color,#D11E20), var(--primary-dark,#A01518) 72%, #781114);
+        color:#fff; border-left:5px solid rgba(255,255,255,.78); border-radius:.5rem; padding:1.25rem 1.5rem;
+        display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+        box-shadow:0 7px 20px rgba(161,21,24,.17);
+    }
+    .mt-hero h1 { margin:0; font-size:clamp(1.4rem,2vw,1.9rem); font-weight:750; letter-spacing:-.02em; }
+    .mt-hero p { margin:.25rem 0 0; color:rgba(255,255,255,.84); font-size:.85rem; }
+    .mt-kicker { display:block; margin-bottom:.3rem; color:#ffe0e0; font-size:.65rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .mt-hero-actions { display:flex; flex-wrap:wrap; gap:.45rem; }
+    .mt-hero-actions .btn { border-radius:.4rem; font-size:.75rem; padding:.5rem .75rem; }
+    .mt-hero-actions .btn-light { color:var(--primary-dark,#A01518); font-weight:700; }
+
+    .mt-label { display:flex; align-items:center; gap:.55rem; margin:.05rem 0 -.35rem; color:#6d7b76; font-size:.68rem; font-weight:750; letter-spacing:.1em; text-transform:uppercase; }
+    .mt-label::after { content:""; flex:1; height:1px; background:var(--mt-line); }
+
+    .mt-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.65rem; }
+    .mt-stat { padding:1rem; border:1px solid var(--mt-line); border-radius:.55rem; background:#fff; box-shadow:0 2px 8px rgba(31,41,55,.045); display:flex; align-items:center; gap:.75rem; min-height:92px; }
+    .mt-stat-icon { display:grid; place-items:center; flex:0 0 40px; height:40px; color:#fff; border-radius:.45rem; font-size:1.05rem; }
+    .mt-stat-value { font-size:1.35rem; font-weight:750; line-height:1.15; }
+    .mt-stat-label { margin-top:.2rem; color:var(--mt-muted); font-size:.66rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+
+    .mt-toolbar { display:flex; justify-content:space-between; align-items:center; gap:.75rem; flex-wrap:wrap; }
+    .mt-search { position:relative; max-width:320px; flex:1 1 220px; }
+    .mt-search i { position:absolute; left:.7rem; top:50%; transform:translateY(-50%); color:#9aa5b1; font-size:.85rem; }
+    .mt-search input { padding-left:2rem; font-size:.8rem; border-radius:.4rem; }
+    .mt-view-toggle .btn { font-size:.72rem; border-radius:.35rem; }
+
+    .mt-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem; }
+    .mt-card { display:flex; flex-direction:column; border:1px solid var(--mt-line); border-radius:.55rem; background:#fff; box-shadow:0 3px 9px rgba(31,41,55,.045); transition:transform .16s, box-shadow .16s; }
+    .mt-card:hover { transform:translateY(-2px); box-shadow:0 8px 18px rgba(31,41,55,.09); }
+    .mt-card-head { display:flex; gap:.7rem; align-items:flex-start; padding:.9rem .95rem .6rem; }
+    .mt-card-icon { display:grid; place-items:center; flex:0 0 38px; height:38px; border-radius:.45rem; background:#fdecec; color:var(--primary-color,#D11E20); font-size:1.05rem; }
+    .mt-card-head h5 { margin:0; font-size:.95rem; font-weight:750; }
+    .mt-card-head p { margin:.15rem 0 0; color:var(--mt-muted); font-size:.74rem; line-height:1.4; }
+    .mt-metrics { display:grid; grid-template-columns:repeat(4,1fr); border-top:1px solid var(--mt-line); border-bottom:1px solid var(--mt-line); background:#fafbfc; }
+    .mt-metric { padding:.55rem .4rem; text-align:center; }
+    .mt-metric + .mt-metric { border-left:1px solid var(--mt-line); }
+    .mt-metric strong { display:block; font-size:.95rem; font-weight:750; }
+    .mt-metric span { color:var(--mt-muted); font-size:.6rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+    .mt-machines { padding:.65rem .95rem; display:flex; flex-wrap:wrap; gap:.35rem; flex:1; align-content:flex-start; }
+    .mt-chip { display:inline-flex; align-items:center; gap:.3rem; padding:.22rem .55rem; border:1px solid var(--mt-line); border-radius:1rem; background:#fff; color:#34423d; font-size:.7rem; text-decoration:none; }
+    .mt-chip:hover { border-color:#e4a5a6; color:var(--primary-dark,#A01518); }
+    .mt-dot { width:7px; height:7px; border-radius:50%; background:#2e9e5b; }
+    .mt-dot.off { background:#b0b8c1; }
+    .mt-card-foot { padding:.5rem .95rem; border-top:1px solid var(--mt-line); color:var(--mt-muted); font-size:.68rem; display:flex; justify-content:space-between; gap:.5rem; }
+    .mt-card-foot span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+    .mt-panel { overflow:hidden; border:1px solid var(--mt-line); border-radius:.55rem; background:#fff; box-shadow:0 3px 9px rgba(31,41,55,.045); }
+    .mt-panel .table { margin:0; font-size:.78rem; }
+    .mt-panel .table th { padding:.55rem .75rem; background:#f4f6f9; color:#6c7886; font-size:.63rem; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
+    .mt-panel .table td { padding:.55rem .75rem; vertical-align:middle; border-color:#eef1f4; }
+    .mt-panel .table tbody tr:hover { background:#fff7f7; }
+
+    .mt-empty { padding:2.5rem 1rem; color:#89949f; text-align:center; font-size:.85rem; border:1px dashed var(--mt-line); border-radius:.55rem; background:#fff; }
+    .mt-empty i { display:block; margin-bottom:.4rem; color:#aeb8c1; font-size:1.8rem; }
+
+    @media (max-width: 900px) { .mt-stats, .mt-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width: 600px) { .mt-grid { grid-template-columns:1fr; } }
+    @media (max-width: 575.98px) {
+        .mt-hero { padding:1rem; }
+        .mt-hero-actions, .mt-hero-actions .btn { width:100%; }
+    }
+</style>
+
+<div class="mt-page">
+    <section class="mt-hero">
+        <div>
+            <span class="mt-kicker">Laundry Setup</span>
+            <h1><i class="bi bi-tags me-2"></i>Machine Types</h1>
+            <p>Equipment classifications for washing, hydroextracting and drying operations</p>
+        </div>
+        <div class="mt-hero-actions">
+            <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#addMachineTypeModal">
+                <i class="bi bi-plus-circle me-1"></i>Add Machine Type
+            </button>
+            <a href="{% url 'laundry:machine_list' %}" class="btn btn-outline-light"><i class="bi bi-gear-wide-connected me-1"></i>Machines</a>
+            <a href="{% url 'laundry:dashboard' %}" class="btn btn-outline-light"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+        </div>
+    </section>
+
+    <div class="mt-label">Overview</div>
+    <div class="mt-stats">
+        <div class="mt-stat">
+            <div class="mt-stat-icon" style="background:#D11E20;"><i class="bi bi-tags"></i></div>
+            <div><div class="mt-stat-value">{{ total_machine_types }}</div><div class="mt-stat-label">Machine Types</div></div>
+        </div>
+        <div class="mt-stat">
+            <div class="mt-stat-icon" style="background:#1f6feb;"><i class="bi bi-gear-wide-connected"></i></div>
+            <div><div class="mt-stat-value">{{ total_machines }}</div><div class="mt-stat-label">Total Machines</div></div>
+        </div>
+        <div class="mt-stat">
+            <div class="mt-stat-icon" style="background:#2e9e5b;"><i class="bi bi-check2-circle"></i></div>
+            <div><div class="mt-stat-value">{{ active_machines }}</div><div class="mt-stat-label">Active Machines</div></div>
+        </div>
+        <div class="mt-stat">
+            <div class="mt-stat-icon" style="background:#e08a00;"><i class="bi bi-diagram-3"></i></div>
+            <div>
+                <div class="mt-stat-value">{{ avg_per_type|floatformat:1 }}</div>
+                <div class="mt-stat-label">Avg Machines / Type{% if unassigned_machines %} &middot; {{ unassigned_machines }} unassigned{% endif %}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-label">Registered Types</div>
+    {% if total_machines_by_type %}
+    <div class="mt-toolbar">
+        <div class="mt-search">
+            <i class="bi bi-search"></i>
+            <input type="search" id="mtSearch" class="form-control form-control-sm" placeholder="Search machine types or machines...">
+        </div>
+        <div class="btn-group mt-view-toggle" role="group">
+            <button type="button" class="btn btn-sm btn-outline-secondary active" data-mt-view="grid"><i class="bi bi-grid-3x2-gap me-1"></i>Cards</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-mt-view="table"><i class="bi bi-list-ul me-1"></i>Table</button>
+        </div>
+    </div>
+
+    <div class="mt-grid" id="mtGridView">
+        {% for type_info in total_machines_by_type %}
+        <div class="mt-card" data-mt-search="{{ type_info.type.name|lower }} {{ type_info.type.description|lower }}{% for m in type_info.machines %} {{ m.name|lower }}{% endfor %}">
+            <div class="mt-card-head">
+                <div class="mt-card-icon"><i class="bi bi-gear"></i></div>
+                <div>
+                    <h5>{{ type_info.type.name }} <span class="badge bg-secondary align-middle" style="font-size:.65rem;">{{ type_info.type.get_area_display }}</span></h5>
+                    <p>{{ type_info.type.description|default:"No description provided" }}</p>
+                </div>
+            </div>
+            <div class="mt-metrics">
+                <div class="mt-metric"><strong>{{ type_info.count }}</strong><span>Machines</span></div>
+                <div class="mt-metric"><strong>{{ type_info.active_count }}</strong><span>Active</span></div>
+                <div class="mt-metric"><strong>{{ type_info.capacity|floatformat:0 }}</strong><span>Cap. kg</span></div>
+                <div class="mt-metric"><strong>{{ type_info.month_cycles }}</strong><span>Cycles/Mo</span></div>
+            </div>
+            <div class="mt-machines">
+                {% for m in type_info.machines %}
+                <a class="mt-chip" href="{% url 'laundry:view_machine' m.id %}" title="{{ m.capacity_kg }} kg{% if m.location %} &middot; {{ m.location }}{% endif %}">
+                    <span class="mt-dot{% if not m.is_active %} off{% endif %}"></span>{{ m.name }}
+                </a>
+                {% empty %}
+                <span class="text-muted small">No machines assigned yet</span>
+                {% endfor %}
+            </div>
+            <div class="mt-card-foot">
+                <span title="{{ type_info.type.notes }}"><i class="bi bi-sticky me-1"></i>{{ type_info.type.notes|default:"No notes" }}</span>
+                <span>{{ type_info.month_runs }} run{{ type_info.month_runs|pluralize }} this month</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="mt-panel d-none" id="mtTableView">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Machine Type</th>
+                        <th>Area</th>
+                        <th>Description</th>
+                        <th class="text-center">Machines</th>
+                        <th class="text-center">Active</th>
+                        <th class="text-end">Capacity (kg)</th>
+                        <th class="text-center">Runs / Cycles (Month)</th>
+                        <th>Notes</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for type_info in total_machines_by_type %}
+                    <tr data-mt-search="{{ type_info.type.name|lower }} {{ type_info.type.description|lower }}{% for m in type_info.machines %} {{ m.name|lower }}{% endfor %}">
+                        <td><strong>{{ type_info.type.name }}</strong></td>
+                        <td><span class="badge bg-secondary">{{ type_info.type.get_area_display }}</span></td>
+                        <td class="text-muted">{{ type_info.type.description|default:"-" }}</td>
+                        <td class="text-center"><span class="badge bg-primary">{{ type_info.count }}</span></td>
+                        <td class="text-center"><span class="badge bg-success">{{ type_info.active_count }}</span></td>
+                        <td class="text-end">{{ type_info.capacity|floatformat:1 }}</td>
+                        <td class="text-center">{{ type_info.month_runs }} / {{ type_info.month_cycles }}</td>
+                        <td class="text-muted">{{ type_info.type.notes|default:"-" }}</td>
+                        <td class="text-nowrap">{{ type_info.type.created_at|date:"M d, Y" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="mt-empty d-none" id="mtNoMatch"><i class="bi bi-search"></i>No machine types match your search</div>
+    {% else %}
+    <div class="mt-empty">
+        <i class="bi bi-inbox"></i>
+        No machine types registered yet
+        <div class="mt-2">
+            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#addMachineTypeModal">
+                <i class="bi bi-plus-circle me-1"></i>Add the first machine type
+            </button>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add Machine Type Modal -->
+<div class="modal fade" id="addMachineTypeModal" tabindex="-1" aria-labelledby="addMachineTypeLabel" aria-hidden="true" data-open-on-load="{% if open_form %}1{% endif %}">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header">
+                <h5 class="modal-title" id="addMachineTypeLabel"><i class="bi bi-tags me-2"></i>Add Machine Type</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                {% if machine_type_form.non_field_errors %}
+                <div class="alert alert-danger py-2 small">{{ machine_type_form.non_field_errors }}</div>
+                {% endif %}
+                <div class="mb-3">
+                    <label class="form-label">Machine Type Name <span class="text-danger">*</span></label>
+                    {{ machine_type_form.name }}
+                    {% if machine_type_form.name.errors %}<div class="text-danger small">{{ machine_type_form.name.errors }}</div>{% endif %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Operation Area <span class="text-danger">*</span></label>
+                    {{ machine_type_form.area }}
+                    <div class="form-text">Used to group output in the annual report (Washing Area, Hydroextractors, Dryers).</div>
+                    {% if machine_type_form.area.errors %}<div class="text-danger small">{{ machine_type_form.area.errors }}</div>{% endif %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    {{ machine_type_form.description }}
+                    {% if machine_type_form.description.errors %}<div class="text-danger small">{{ machine_type_form.description.errors }}</div>{% endif %}
+                </div>
+                <div>
+                    <label class="form-label">Notes</label>
+                    {{ machine_type_form.notes }}
+                    {% if machine_type_form.notes.errors %}<div class="text-danger small">{{ machine_type_form.notes.errors }}</div>{% endif %}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-danger"><i class="bi bi-save me-1"></i>Save Machine Type</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('addMachineTypeModal');
+    if (modalEl && modalEl.dataset.openOnLoad && window.bootstrap) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    const grid = document.getElementById('mtGridView');
+    const table = document.getElementById('mtTableView');
+    const noMatch = document.getElementById('mtNoMatch');
+    const search = document.getElementById('mtSearch');
+    if (!grid || !table) return;
+
+    let view = 'grid';
+    function applyFilter() {
+        const term = (search.value || '').trim().toLowerCase();
+        let visible = 0;
+        document.querySelectorAll('[data-mt-search]').forEach(function (el) {
+            const match = !term || el.dataset.mtSearch.includes(term);
+            el.classList.toggle('d-none', !match);
+            if (match && grid.contains(el)) visible++;
+        });
+        noMatch.classList.toggle('d-none', visible > 0);
+        grid.classList.toggle('d-none', view !== 'grid' || visible === 0);
+        table.classList.toggle('d-none', view !== 'table' || visible === 0);
+    }
+
+    document.querySelectorAll('[data-mt-view]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            view = btn.dataset.mtView;
+            document.querySelectorAll('[data-mt-view]').forEach(b => b.classList.toggle('active', b === btn));
+            applyFilter();
+        });
+    });
+    search.addEventListener('input', applyFilter);
+});
+</script>
+{% endblock %}

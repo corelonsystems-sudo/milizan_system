@@ -1,0 +1,141 @@
+/* Keep ItemSupplier notes input the same height as other inline inputs */
+.inline-group .form-row.field-notes input,
+.inline-group .form-row.field-notes .vTextField,
+.inline-group td.field-notes input,
+.inline-group td.field-notes .vTextField,
+.inline-group .form-row.field-notes textarea,
+.inline-group td.field-notes textarea {
+    height: 38px !important;
+    line-height: 38px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    resize: none !important;
+}
+
+/* Style popup windows with boxed card layout */
+body.popup {
+    background: #f3f4f6 !important;
+}
+
+body.popup #container {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+    margin: 40px auto;
+    max-width: 800px;
+    padding: 32px;
+}
+
+body.popup .module {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+body.popup .module h2 {
+    color: #0f172a;
+    font-weight: 700;
+    border-bottom: 2px solid #b91c1c;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+}
+
+body.popup .form-row {
+    padding: 12px 0;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+body.popup .form-row:last-child {
+    border-bottom: none;
+}
+
+body.popup .form-row label {
+    color: #334155;
+    font-weight: 600;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+body.popup input[type="text"],
+body.popup input[type="email"],
+body.popup input[type="number"],
+body.popup input[type="password"],
+body.popup select,
+body.popup textarea {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 14px;
+}
+
+body.popup input[type="text"]:focus,
+body.popup input[type="email"]:focus,
+body.popup input[type="number"]:focus,
+body.popup input[type="password"]:focus,
+body.popup select:focus,
+body.popup textarea:focus {
+    border-color: #b91c1c;
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.1);
+    outline: none;
+}
+
+body.popup .submit-row {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 24px;
+}
+
+body.popup .submit-row input[type="submit"] {
+    background: linear-gradient(180deg, #b91c1c 0%, #991b1b 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+body.popup .submit-row input[type="submit"]:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(185, 28, 28, 0.3);
+}
+
+/* Hide related field buttons (add, change, delete, view) globally */
+.related-widget-wrapper-link,
+.related-widget-wrapper-link:link,
+.related-widget-wrapper-link:visited {
+    display: none !important;
+}
+
+/* Hide the magnifying glass icon for related fields */
+.vForeignKeyRawIdAdminField,
+.vManyToManyRawIdAdminField {
+    display: none !important;
+}
+
+/* Hide the lookup button for foreign keys */
+.related-lookup {
+    display: none !important;
+}
+
+/* Hide the add/edit/delete buttons for inline forms */
+.add-related,
+.change-related,
+.delete-related,
+.view-related {
+    display: none !important;
+}
+
+/* Hide related widget wrapper links */
+.related-widget-wrapper a {
+    display: none !important;
+}

@@ -1,0 +1,425 @@
+{% extends "meal_requests/base.html" %}
+
+{% block title %}Manual Meal Request Entry{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="h4 mb-1"><i class="bi bi-pencil-square"></i> Manual Meal Request Entry</h2>
+                    <p class="text-muted small mb-0">Enter meal requests from paper forms submitted by wards</p>
+                </div>
+                <a href="{% url 'kitchen_dashboard' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <form method="post" id="manualMealRequestForm">
+                        {% csrf_token %}
+                        
+                        <!-- Display non-field errors at the top -->
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger" role="alert">
+                            <h5 class="alert-heading">Form Errors</h5>
+                            {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        
+                        <div class="row g-3">
+                            <div class="col-lg-8">
+                                <!-- Basic Information -->
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <h5 class="mb-0"><i class="bi bi-info-circle"></i> Basic Information</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row g-3">
+                                            <div class="col-md-3">
+                                                <div class="form-group{% if form.department.errors %} has-error{% endif %}">
+                                                    {{ form.department.label_tag }}
+                                                    {{ form.department }}
+                                                    {% if form.department.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.department.errors %}
+                                                        <small>{{ error }}</small>
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="form-group{% if form.ward.errors %} has-error{% endif %}">
+                                                    {{ form.ward.label_tag }}
+                                                    {{ form.ward }}
+                                                    {% if form.ward.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.ward.errors %}
+                                                        <small>{{ error }}</small>
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="form-group{% if form.date.errors %} has-error{% endif %}">
+                                                    {{ form.date.label_tag }}
+                                                    {{ form.date }}
+                                                    {% if form.date.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.date.errors %}
+                                                        <small>{{ error }}</small>
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="form-group{% if form.nurse_name.errors %} has-error{% endif %}">
+                                                    {{ form.nurse_name.label_tag }}
+                                                    {{ form.nurse_name }}
+                                                    {% if form.nurse_name.help_text %}
+                                                    <small class="text-muted">{{ form.nurse_name.help_text }}</small>
+                                                    {% endif %}
+                                                    {% if form.nurse_name.errors %}
+                                                    <div class="text-danger small mt-1">
+                                                        {% for error in form.nurse_name.errors %}
+                                                        <small>{{ error }}</small>
+                                                        {% endfor %}
+                                                    </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Meal Items -->
+                                <div class="card mb-3">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <h5 class="mb-0"><i class="bi bi-grid-3x3-gap"></i> Meal Requirements</h5>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" id="add-meal-item">
+                                            <i class="bi bi-plus"></i> Add Item
+                                        </button>
+                                    </div>
+                                    <div class="card-body">
+                                        {{ item_formset.management_form }}
+                                        
+                                        {% if item_formset.non_form_errors %}
+                                        <div class="alert alert-danger">
+                                            {{ item_formset.non_form_errors }}
+                                        </div>
+                                        {% endif %}
+                                        
+                                        <div id="meal-items-container">
+                                            {% for item_form in item_formset %}
+                                            <div class="meal-item-form border rounded mb-3 p-3">
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <h6 class="mb-0"><i class="bi bi-dish"></i> Meal #{{ forloop.counter }}</h6>
+                                                    <button type="button" class="btn btn-sm btn-danger remove-item">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </div>
+                                                
+                                                {{ item_form.id }}
+                                                {{ item_form.DELETE }}
+                                                
+                                                {% if item_form.errors %}
+                                                <div class="alert alert-danger">
+                                                    {{ item_form.errors }}
+                                                </div>
+                                                {% endif %}
+                                                
+                                                <div class="row g-3">
+                                                    <div class="col-md-12">
+                                                        <label class="form-label">Meal Type</label>
+                                                        {{ item_form.meal_type }}
+                                                    </div>
+                                                </div>
+
+                                                <!-- Dietary Requirements Table -->
+                                                <div class="table-responsive mt-3">
+                                                    <table class="table table-sm table-bordered">
+                                                        <thead>
+                                                            <tr>
+                                                                <th style="width: 15%;">Consumer</th>
+                                                                <th style="width: 21%; text-align: center;">Normal</th>
+                                                                <th style="width: 21%; text-align: center;">Smatched</th>
+                                                                <th style="width: 21%; text-align: center;">Light</th>
+                                                                <th style="width: 21%; text-align: center;">Liquid</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <tr>
+                                                                <td>Child 4+</td>
+                                                                <td style="text-align: center;">{{ item_form.child4_normal_qty }}</td>
+                                                                <td style="text-align: center;">{{ item_form.child4_smatched_qty }}</td>
+                                                                <td style="text-align: center;">{{ item_form.child4_light_qty }}</td>
+                                                                <td style="text-align: center;">{{ item_form.child4_liquid_qty }}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Child <4</td>
+                                                                <td style="text-align: center;">{{ item_form.child24_normal_qty }}</td>
+                                                                <td style="text-align: center;">{{ item_form.child24_smatched_qty }}</td>
+                                                                <td style="text-align: center;">{{ item_form.child24_light_qty }}</td>
+                                                                <td style="text-align: center;">{{ item_form.child24_liquid_qty }}</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Relatives</td>
+                                                                <td style="text-align: center;">{{ item_form.relatives_normal_qty }}</td>
+                                                                <td style="text-align: center;">{{ item_form.relatives_smatched_qty }}</td>
+                                                                <td style="text-align: center;">{{ item_form.relatives_light_qty }}</td>
+                                                                <td style="text-align: center;">{{ item_form.relatives_liquid_qty }}</td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                                
+                                                {% if item_form.notes %}
+                                                <div class="mt-2">
+                                                    {{ item_form.notes.label_tag }}
+                                                    {{ item_form.notes }}
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Extra Snacks -->
+                                <div class="card mb-3">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <h5 class="mb-0"><i class="bi bi-cup-straw"></i> Extra Snacks</h5>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" id="add-snack-item">
+                                            <i class="bi bi-plus"></i> Add Snack
+                                        </button>
+                                    </div>
+                                    <div class="card-body">
+                                        {{ snack_formset.management_form }}
+                                        
+                                        {% if snack_formset.non_form_errors %}
+                                        <div class="alert alert-danger">
+                                            {{ snack_formset.non_form_errors }}
+                                        </div>
+                                        {% endif %}
+                                        
+                                        <div id="snack-items-container">
+                                            {% for snack_form in snack_formset %}
+                                            <div class="snack-item-form border rounded mb-2 p-2">
+                                                <div class="row g-2 align-items-center">
+                                                    <div class="col-md-1">
+                                                        <button type="button" class="btn btn-sm btn-danger remove-snack">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    </div>
+                                                    <div class="col-md-5">
+                                                        {{ snack_form.snack_type }}
+                                                    </div>
+                                                    <div class="col-md-3">
+                                                        {{ snack_form.quantity }}
+                                                    </div>
+                                                    <div class="col-md-3">
+                                                        {{ snack_form.unit }}
+                                                    </div>
+                                                </div>
+                                                {{ snack_form.id }}
+                                                {{ snack_form.DELETE }}
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                        
+                                        <div class="mt-3">
+                                            {{ form.snack_notes.label_tag }}
+                                            {{ form.snack_notes }}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Special Requests -->
+                                <div class="card mb-3">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <h5 class="mb-0"><i class="bi bi-star"></i> Special Requests</h5>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" id="add-special-request">
+                                            <i class="bi bi-plus"></i> Add Special Request
+                                        </button>
+                                    </div>
+                                    <div class="card-body">
+                                        {{ special_request_formset.management_form }}
+                                        
+                                        {% if special_request_formset.non_form_errors %}
+                                        <div class="alert alert-danger">
+                                            {{ special_request_formset.non_form_errors }}
+                                        </div>
+                                        {% endif %}
+                                        
+                                        <div id="special-requests-container">
+                                            {% for special_form in special_request_formset %}
+                                            <div class="special-request-form border rounded mb-2 p-2">
+                                                <div class="row g-2 align-items-center">
+                                                    <div class="col-md-1">
+                                                        <button type="button" class="btn btn-sm btn-danger remove-special-request">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    </div>
+                                                    <div class="col-md-7">
+                                                        {{ special_form.request_type }}
+                                                    </div>
+                                                    <div class="col-md-3">
+                                                        {{ special_form.quantity }}
+                                                    </div>
+                                                </div>
+                                                {{ special_form.id }}
+                                                {{ special_form.DELETE }}
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                        
+                                        <div class="row g-3 mt-2">
+                                            <div class="col-md-6">
+                                                {{ form.decaffeinated_mothers.label_tag }}
+                                                {{ form.decaffeinated_mothers }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Notes -->
+                                <div class="card mb-3">
+                                    <div class="card-header">
+                                        <h5 class="mb-0"><i class="bi bi-chat-text"></i> Additional Notes</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        {{ form.notes }}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-lg-4">
+                                <div class="card position-sticky" style="top: 1rem;">
+                                    <div class="card-header">
+                                        <h5 class="mb-0"><i class="bi bi-info-circle"></i> Instructions</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <h6 class="small fw-bold">How to use this form:</h6>
+                                        <ol class="small text-muted">
+                                            <li>Fill in the basic information from the paper form</li>
+                                            <li>Select the ward and department</li>
+                                            <li>Enter the date as shown on the paper form</li>
+                                            <li>Add meal items with dietary requirements</li>
+                                            <li>Add any extra snacks if requested</li>
+                                            <li>Add special requests if applicable</li>
+                                            <li>Review and submit the request</li>
+                                        </ol>
+                                        
+                                        <hr>
+                                        
+                                        <h6 class="small fw-bold">Important Notes:</h6>
+                                        <ul class="small text-muted">
+                                            <li>This request will be submitted directly to the kitchen</li>
+                                            <li>The nurse name should match the paper form</li>
+                                            <li>All quantities should match the paper form exactly</li>
+                                            <li>Use the comments field for any discrepancies</li>
+                                        </ul>
+                                    </div>
+                                    <div class="card-footer">
+                                        <button type="submit" name="submit" class="btn btn-primary w-100">
+                                            <i class="bi bi-check-circle"></i> Submit Request
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Formset management
+$(document).ready(function() {
+    // Add meal item
+    $('#add-meal-item').click(function() {
+        var formIdx = $('#id_items-TOTAL_FORMS').val();
+        var newForm = $('#meal-items-container .meal-item-form:first').clone();
+        newForm.find(':input').each(function() {
+            var name = $(this).attr('name').replace('-0-', '-' + formIdx + '-');
+            var id = 'id_' + name.replace('-', '_');
+            $(this).attr({'name': name, 'id': id}).val('');
+        });
+        newForm.find('.meal-item-form h6').text('Meal #' + (parseInt(formIdx) + 1));
+        $('#meal-items-container').append(newForm);
+        $('#id_items-TOTAL_FORMS').val(parseInt(formIdx) + 1);
+    });
+    
+    // Remove meal item
+    $(document).on('click', '.remove-item', function() {
+        $(this).closest('.meal-item-form').find('input[name$="-DELETE"]').val('1');
+        $(this).closest('.meal-item-form').hide();
+    });
+    
+    // Add snack item
+    $('#add-snack-item').click(function() {
+        var formIdx = $('#id_snacks-TOTAL_FORMS').val();
+        var newForm = $('#snack-items-container .snack-item-form:first').clone();
+        newForm.find(':input').each(function() {
+            var name = $(this).attr('name').replace('-0-', '-' + formIdx + '-');
+            var id = 'id_' + name.replace('-', '_');
+            $(this).attr({'name': name, 'id': id}).val('');
+        });
+        $('#snack-items-container').append(newForm);
+        $('#id_snacks-TOTAL_FORMS').val(parseInt(formIdx) + 1);
+    });
+    
+    // Remove snack item
+    $(document).on('click', '.remove-snack', function() {
+        $(this).closest('.snack-item-form').find('input[name$="-DELETE"]').val('1');
+        $(this).closest('.snack-item-form').hide();
+    });
+    
+    // Add special request
+    $('#add-special-request').click(function() {
+        var formIdx = $('#id_special_requests-TOTAL_FORMS').val();
+        var newForm = $('#special-requests-container .special-request-form:first').clone();
+        newForm.find(':input').each(function() {
+            var name = $(this).attr('name').replace('-0-', '-' + formIdx + '-');
+            var id = 'id_' + name.replace('-', '_');
+            $(this).attr({'name': name, 'id': id}).val('');
+        });
+        $('#special-requests-container').append(newForm);
+        $('#id_special_requests-TOTAL_FORMS').val(parseInt(formIdx) + 1);
+    });
+    
+    // Remove special request
+    $(document).on('click', '.remove-special-request', function() {
+        $(this).closest('.special-request-form').find('input[name$="-DELETE"]').val('1');
+        $(this).closest('.special-request-form').hide();
+    });
+    
+    // Ward/Department dependency
+    $('#id_department').change(function() {
+        var departmentId = $(this).val();
+        if (departmentId) {
+            $.ajax({
+                url: '/meal_requests/api/wards/' + departmentId + '/',
+                success: function(data) {
+                    var $wardSelect = $('#id_ward');
+                    $wardSelect.empty();
+                    $wardSelect.append('<option value="">Select Ward</option>');
+                    $.each(data, function(key, value) {
+                        $wardSelect.append('<option value="' + value.id + '">' + value.name + '</option>');
+                    });
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

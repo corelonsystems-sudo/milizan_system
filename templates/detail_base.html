@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/production-detail.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="production-profile {% block profile_class %}{% endblock %}">
+    <div class="profile-caption">{% block caption %}{% endblock %}</div>
+    <header class="profile-banner">
+        <span class="profile-symbol" aria-hidden="true"><i class="bi {% block icon %}{% endblock %}"></i></span>
+        <div>
+            <h1>{% block record_name %}{% endblock %}</h1>
+            <p class="mb-0">{% block subtitle %}{% endblock %}</p>
+        </div>
+        <div class="profile-actions">{% block actions %}{% endblock %}</div>
+    </header>
+    <dl class="profile-metrics">{% block metrics %}{% endblock %}</dl>
+    <div class="profile-tabs nav nav-pills" role="tablist" aria-label="Record sections">
+        {% include 'includes/detail_tab.html' with key='overview' label='Overview' selected=True only %}
+        {% block tabs %}{% endblock %}
+    </div>
+    <div class="tab-content">
+        <div class="tab-pane active" id="overview" role="tabpanel" aria-labelledby="overview-tab" tabindex="0">
+            {% block overview %}{% endblock %}
+        </div>
+        {% block panels %}{% endblock %}
+    </div>
+</div>
+{% block detail_extras %}{% endblock %}
+{% endblock %}

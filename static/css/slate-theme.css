@@ -1,0 +1,66 @@
+:root {
+    --slate: #2c3e50;
+    --slate-hover: #405b73;
+    --slate-mist: #e8eef3;
+    --slate-banner: repeating-linear-gradient(135deg, transparent 0 20px, rgba(255,255,255,.035) 20px 21px), var(--slate);
+    --bs-primary-rgb: 44, 62, 80;
+}
+
+body:not(.dark-mode) {
+    --primary-color: var(--slate);
+    --secondary-color: var(--slate-hover);
+}
+
+body.dark-mode { --bs-primary-rgb: 149, 185, 212; }
+.bg-primary { background-color: var(--slate) !important; }
+.btn-primary { background: var(--slate); color: white; }
+.btn-primary:hover, .btn-primary:focus-visible { background: var(--slate-hover); }
+.btn-outline-primary {
+    --bs-btn-color: var(--primary-color);
+    --bs-btn-border-color: var(--primary-color);
+    --bs-btn-hover-bg: var(--slate);
+    --bs-btn-hover-border-color: var(--slate);
+}
+
+#main-content .page-header {
+    background: var(--slate-banner) !important;
+    color: white !important;
+    border: 0;
+    border-radius: .8rem;
+    padding: clamp(1.1rem, 2.5vw, 2rem);
+}
+#main-content .page-header :is(h1,h2,h3,h4,h5,h6) { color: white !important; }
+#main-content .page-header :is(p,.text-muted,.breadcrumb-item) { color: #dbe6ee !important; }
+#main-content .page-header .breadcrumb a { color: white !important; }
+#main-content .page-header i { color: inherit; }
+#main-content .page-header :is(.btn-primary,[class*="btn-outline-"]) {
+    background: #f5f8fa;
+    border: 1px solid transparent;
+    color: var(--slate);
+}
+#main-content .page-header :is(.btn-primary,[class*="btn-outline-"]):hover { background: var(--slate-mist); }
+.page-header.d-flex, .page-header > .d-flex { gap: 1rem; flex-wrap: wrap; }
+.page-header h1 > i { margin-inline-end: .35rem; }
+
+.sidebar-brand-icon, .sidebar-user-avatar, .fab-main, .fab-main.active {
+    background: var(--slate-banner);
+}
+.fab-main, .fab-main:hover { box-shadow: 0 4px 14px rgba(44,62,80,.3); }
+.fab-menu-item i { color: var(--slate-hover); }
+.fab-menu-title { border-color: var(--slate); }
+#sidebar .nav-link.active {
+    background: var(--slate-banner) !important;
+    color: white !important;
+}
+.metric-icon.primary { background: var(--slate-mist); color: var(--slate); }
+.navbar { border-top: 3px solid var(--slate); }
+
+@media (max-width: 768px) {
+    body:has(#sidebar) :is(main, .navbar),
+    body:has(#sidebar.collapsed) :is(main, .navbar) {
+        margin-left: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+    }
+    body:has(#sidebar) .footer { margin-left: 0 !important; }
+}

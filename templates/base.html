@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Milizan Investments{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    
+    <!-- Modern Sidebar Styles - Always loaded -->
+    <style>
+    /* Modern Sidebar Styles */
+    .sidebar {
+        width: 260px !important;
+        background: #f5f5f5 !important;
+        border-right: 1px solid #e8e8e8 !important;
+        box-shadow: none !important;
+    }
+    .sidebar-inner {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: 1rem 0.75rem;
+    }
+    .sidebar-header {
+        display: flex;
+        align-items: center;
+        padding: 0.5rem 0.75rem;
+        margin-bottom: 1rem;
+    }
+    .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+        color: #1a1a1a;
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+    .sidebar-brand-icon {
+        width: 32px;
+        height: 32px;
+        background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1rem;
+    }
+    .sidebar-nav {
+        flex: 1;
+        overflow-y: auto;
+    }
+    .sidebar .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.6rem 0.75rem !important;
+        font-size: 0.9rem !important;
+        color: #64748b !important;
+        border-radius: 8px;
+        margin-bottom: 2px;
+        transition: all 0.15s ease;
+        border-left: none !important;
+    }
+    .sidebar .nav-link:hover {
+        background-color: #f8fafc !important;
+        color: #1e293b !important;
+        border-left: none !important;
+    }
+    .sidebar .nav-link.active {
+        background-color: #fef3e2 !important;
+        color: #ea580c !important;
+        font-weight: 500;
+        border-left: none !important;
+    }
+    .sidebar .nav-link i {
+        font-size: 1.1rem;
+        width: 20px;
+        text-align: center;
+        margin-right: 0 !important;
+    }
+    .sidebar-section {
+        margin-top: 1.25rem;
+        margin-bottom: 0.5rem;
+        padding: 0 0.75rem;
+    }
+    .sidebar-section-title {
+        font-size: 0.7rem !important;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #94a3b8;
+        margin: 0;
+    }
+    .sidebar-footer {
+        border-top: 1px solid #f0f0f0;
+        padding-top: 0.75rem;
+        margin-top: auto;
+    }
+    .sidebar-user {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+        text-decoration: none;
+        color: #1e293b;
+        transition: background 0.15s ease;
+    }
+    .sidebar-user:hover {
+        background-color: #f8fafc;
+    }
+    .sidebar-user-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+    .sidebar-user-info {
+        flex: 1;
+        min-width: 0;
+    }
+    .sidebar-user-name {
+        font-weight: 500;
+        font-size: 0.875rem;
+        color: #1e293b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .sidebar-user-role {
+        font-size: 0.75rem;
+        color: #94a3b8;
+    }
+    body:has(#sidebar) .navbar {
+        left: 260px !important;
+        width: calc(100% - 260px) !important;
+    }
+    body:has(#sidebar) main {
+        margin-left: 260px !important;
+        width: calc(100% - 260px) !important;
+    }
+    body:has(#sidebar) .footer {
+        margin-left: 260px !important;
+    }
+    
+    /* Dark mode sidebar adjustments */
+    body.dark-mode .sidebar {
+        background: #1a202c !important;
+        border-right-color: #2d3748 !important;
+    }
+    body.dark-mode .sidebar-brand {
+        color: #f1f5f9;
+    }
+    body.dark-mode .sidebar .nav-link {
+        color: #94a3b8 !important;
+    }
+    body.dark-mode .sidebar .nav-link:hover {
+        background-color: #2d3748 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .sidebar .nav-link.active {
+        background-color: rgba(249, 115, 22, 0.15) !important;
+        color: #f97316 !important;
+    }
+    body.dark-mode .sidebar-section-title {
+        color: #64748b;
+    }
+    body.dark-mode .sidebar-footer {
+        border-top-color: #2d3748;
+    }
+    body.dark-mode .sidebar-user-name {
+        color: #f1f5f9;
+    }
+    
+    /* Floating Action Button Styles - Always loaded */
+    .fab-container {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        z-index: 1000;
+    }
+
+    .fab-main {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        transition: all 0.3s ease;
+    }
+
+    .fab-main:hover {
+        transform: scale(1.1);
+        box-shadow: 0 6px 16px rgba(102, 126, 234, 0.6);
+    }
+
+    .fab-main.active {
+        background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        transform: rotate(45deg);
+    }
+
+    .fab-menu {
+        position: absolute;
+        bottom: 80px;
+        right: 0;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        min-width: 250px;
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease, opacity 0.3s ease;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        display: none;
+    }
+
+    .fab-menu.active {
+        max-height: 600px;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        display: block;
+    }
+
+    .fab-menu-item {
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #333;
+        text-decoration: none;
+        border-bottom: 1px solid #f0f0f0;
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+
+    .fab-menu-item:last-child {
+        border-bottom: none;
+    }
+
+    .fab-menu-item:hover {
+        background-color: #f8f9fa;
+        padding-left: 20px;
+    }
+
+    .fab-menu-item i {
+        width: 20px;
+        text-align: center;
+        color: #667eea;
+    }
+
+    .fab-menu-title {
+        padding: 12px 16px;
+        font-weight: 600;
+        color: #333;
+        border-bottom: 2px solid #667eea;
+        font-size: 14px;
+    }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'css/slate-theme.css' %}" media="screen">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white">
+        <div class="container-fluid">
+            {% if user.is_authenticated %}
+            <button class="btn btn-link text-dark me-2" id="sidebarToggle" type="button">
+                <i class="bi bi-list fs-4"></i>
+            </button>
+            {% endif %}
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    {% if user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> {{ user.get_full_name|default:user.username }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">Profile</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'accounts:logout' %}">Logout</a></li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'accounts:login' %}">Login</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    {% if user.is_authenticated %}
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    
+    <!-- Sidebar -->
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-inner">
+            <!-- Header with Brand -->
+            <div class="sidebar-header">
+                <a href="{% url 'dashboard' %}" class="sidebar-brand">
+                    <div class="sidebar-brand-icon">
+                        <i class="bi bi-bricks"></i>
+                    </div>
+                    <span>Milizan</span>
+                </a>
+            </div>
+            
+            <!-- Navigation -->
+            <div class="sidebar-nav">
+                <ul class="nav flex-column">
+                    <!-- Dashboard -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'dashboard' %}">
+                            <i class="bi bi-grid-1x2"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Production Section -->
+                    {% if 'production' in accessible_modules or is_admin %}
+                    <div class="sidebar-section">
+                        <span class="sidebar-section-title">Production</span>
+                    </div>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'production:product_list' %}">
+                            <i class="bi bi-box-seam"></i>
+                            <span>Products</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'production:batch_list' %}">
+                            <i class="bi bi-layers"></i>
+                            <span>Batches</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'production:material_list' %}">
+                            <i class="bi bi-bucket"></i>
+                            <span>Materials</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- Sales Section -->
+                    {% if 'sales' in accessible_modules or is_admin %}
+                    <div class="sidebar-section">
+                        <span class="sidebar-section-title">Sales</span>
+                    </div>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'sales:customer_list' %}">
+                            <i class="bi bi-people"></i>
+                            <span>Customers</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'sales:sale_list' %}">
+                            <i class="bi bi-cart3"></i>
+                            <span>Sales</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'sales:quotation_list' %}">
+                            <i class="bi bi-file-text"></i>
+                            <span>Quotations</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- Inventory Section -->
+                    {% if 'inventory' in accessible_modules or is_admin %}
+                    <div class="sidebar-section">
+                        <span class="sidebar-section-title">Inventory</span>
+                    </div>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'inventory:stock_list' %}">
+                            <i class="bi bi-archive"></i>
+                            <span>Stock</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- Billing Section -->
+                    {% if 'billing' in accessible_modules or is_admin %}
+                    <div class="sidebar-section">
+                        <span class="sidebar-section-title">Billing</span>
+                    </div>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'billing:invoice_list' %}">
+                            <i class="bi bi-receipt"></i>
+                            <span>Invoices</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'billing:payment_list' %}">
+                            <i class="bi bi-credit-card"></i>
+                            <span>Payments</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'billing:tax_report_list' %}">
+                            <i class="bi bi-calculator"></i>
+                            <span>Tax Reports</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- Budget Section -->
+                    {% if 'budget' in accessible_modules or is_admin %}
+                    <div class="sidebar-section">
+                        <span class="sidebar-section-title">Budget</span>
+                    </div>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'budget:dashboard' %}">
+                            <i class="bi bi-pie-chart"></i>
+                            <span>Overview</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'budget:budget_list' %}">
+                            <i class="bi bi-wallet2"></i>
+                            <span>Budgets</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'budget:expense_list' %}">
+                            <i class="bi bi-cash-stack"></i>
+                            <span>Expenses</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'budget:category_list' %}">
+                            <i class="bi bi-tags"></i>
+                            <span>Categories</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <!-- Admin Section -->
+                    {% if is_admin %}
+                    <div class="sidebar-section">
+                        <span class="sidebar-section-title">Admin</span>
+                    </div>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'accounts:user_list' %}">
+                            <i class="bi bi-person-gear"></i>
+                            <span>Users</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'accounts:data_management' %}">
+                            <i class="bi bi-database-gear"></i>
+                            <span>Data Management</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin/">
+                            <i class="bi bi-gear"></i>
+                            <span>Settings</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+            
+            <!-- Footer -->
+            <div class="sidebar-footer">
+                <!-- Dark Mode Toggle -->
+                <a href="#" class="nav-link" id="darkModeToggle">
+                    <i class="bi bi-moon" id="darkModeIcon"></i>
+                    <span id="darkModeText">Dark Mode</span>
+                </a>
+                
+                <!-- User Profile -->
+                <a href="{% url 'accounts:profile' %}" class="sidebar-user">
+                    <div class="sidebar-user-avatar">
+                        {{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
+                    </div>
+                    <div class="sidebar-user-info">
+                        <div class="sidebar-user-name">{{ user.get_full_name|default:user.username }}</div>
+                        <div class="sidebar-user-role">{{ user.get_role_display }}</div>
+                    </div>
+                    <i class="bi bi-chevron-expand text-muted"></i>
+                </a>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- Page Content -->
+    <main id="main-content" class="px-4">
+        {% if messages %}
+        <div class="mt-3">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer mt-auto py-3 bg-light">
+        <div class="container text-center">
+            <span class="text-muted">&copy; 2024 Milizan Investments. All rights reserved.</span>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- DataTables JS -->
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <!-- Custom AJAX Forms -->
+    <script src="{% static 'js/ajax-forms.js' %}"></script>
+    
+    <!-- Dark Mode & Sidebar Toggle Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Dark Mode Toggle
+            const darkModeToggle = document.getElementById('darkModeToggle');
+            const darkModeIcon = document.getElementById('darkModeIcon');
+            const darkModeText = document.getElementById('darkModeText');
+            
+            // Check for saved dark mode preference
+            const isDarkMode = localStorage.getItem('darkMode') === 'enabled';
+            
+            // Apply dark mode if it was previously enabled
+            if (isDarkMode) {
+                document.body.classList.add('dark-mode');
+                updateDarkModeButton(true);
+            }
+            
+            // Toggle dark mode
+            if (darkModeToggle) {
+                darkModeToggle.addEventListener('click', function() {
+                    document.body.classList.toggle('dark-mode');
+                    const isDark = document.body.classList.contains('dark-mode');
+                    
+                    // Save preference
+                    localStorage.setItem('darkMode', isDark ? 'enabled' : 'disabled');
+                    
+                    // Update button
+                    updateDarkModeButton(isDark);
+                });
+            }
+            
+            function updateDarkModeButton(isDark) {
+                if (isDark) {
+                    darkModeIcon.className = 'bi bi-sun-fill me-2';
+                    darkModeText.textContent = 'Light Mode';
+                } else {
+                    darkModeIcon.className = 'bi bi-moon-stars-fill me-2';
+                    darkModeText.textContent = 'Dark Mode';
+                }
+            }
+            
+            // Sidebar Toggle
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('main-content');
+            const navbar = document.querySelector('.navbar');
+            const footer = document.querySelector('.footer');
+            const overlay = document.getElementById('sidebarOverlay');
+            
+            function toggleSidebar() {
+                sidebar.classList.toggle('collapsed');
+                mainContent.classList.toggle('expanded');
+                if (navbar) {
+                    navbar.classList.toggle('sidebar-collapsed');
+                }
+                if (footer) {
+                    footer.classList.toggle('sidebar-collapsed');
+                }
+                
+                // Toggle overlay on mobile
+                if (overlay && window.innerWidth <= 768) {
+                    overlay.classList.toggle('active');
+                }
+                
+                // Save state to localStorage
+                const isCollapsed = sidebar.classList.contains('collapsed');
+                localStorage.setItem('sidebarCollapsed', isCollapsed);
+            }
+            
+            if (sidebarToggle && sidebar && mainContent) {
+                sidebarToggle.addEventListener('click', toggleSidebar);
+                
+                // Close sidebar when overlay is clicked (mobile)
+                if (overlay) {
+                    overlay.addEventListener('click', function() {
+                        if (!sidebar.classList.contains('collapsed')) {
+                            toggleSidebar();
+                        }
+                    });
+                }
+                
+                // Restore sidebar state from localStorage
+                const savedState = localStorage.getItem('sidebarCollapsed');
+                if (savedState === 'true') {
+                    sidebar.classList.add('collapsed');
+                    mainContent.classList.add('expanded');
+                    if (navbar) {
+                        navbar.classList.add('sidebar-collapsed');
+                    }
+                    if (footer) {
+                        footer.classList.add('sidebar-collapsed');
+                    }
+                }
+            }
+            
+            // Fix modal width shift - override Bootstrap's scrollbar compensation
+            const observer = new MutationObserver(function(mutations) {
+                mutations.forEach(function(mutation) {
+                    if (mutation.attributeName === 'style' || mutation.attributeName === 'class') {
+                        // Force remove any padding-right Bootstrap adds
+                        if (document.body.classList.contains('modal-open')) {
+                            document.body.style.paddingRight = '0px';
+                            if (navbar) navbar.style.paddingRight = '0px';
+                            if (mainContent) mainContent.style.paddingRight = '0px';
+                            if (footer) footer.style.paddingRight = '0px';
+                            if (sidebar) sidebar.style.paddingRight = '0px';
+                        }
+                    }
+                });
+            });
+            
+            // Observe body for class and style changes
+            observer.observe(document.body, {
+                attributes: true,
+                attributeFilter: ['class', 'style']
+            });
+        });
+    </script>
+    
+    <!-- Universal Print Utilities -->
+    {% include 'includes/print_utils.html' %}
+    
+    <!-- Floating Action Button and Modals -->
+    {% if user.is_authenticated %}
+    <!-- Add Product Modal -->
+    <div class="modal fade" id="addProductModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Add New Product</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addProductForm">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Product Name *</label>
+                                <input type="text" class="form-control" name="name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Product Type *</label>
+                                <select class="form-select" name="product_type" required>
+                                    <option value="brick">Brick</option>
+                                    <option value="paver">Paver</option>
+                                    <option value="block">Block</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Dimensions</label>
+                            <input type="text" class="form-control" name="dimensions" placeholder="e.g., 9x4x3 inches">
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Unit Price (UGX) *</label>
+                                <input type="number" class="form-control" name="unit_price" step="0.01" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Production Cost (UGX) *</label>
+                                <input type="number" class="form-control" name="production_cost" step="0.01" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Weight (kg)</label>
+                                <input type="number" step="0.01" class="form-control" name="weight_kg" placeholder="Optional">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="3"></textarea>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="is_active" id="is_active" checked>
+                            <label class="form-check-label" for="is_active">
+                                Active Product
+                            </label>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="submitProductForm()">
+                        <i class="bi bi-save"></i> Save Product
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Batch Modal -->
+    <div class="modal fade" id="addBatchModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Add New Production Batch</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addBatchForm">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Product *</label>
+                                <select class="form-select" name="product" required>
+                                    <option value="">Select a product</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Batch Number</label>
+                                <input type="text" class="form-control" name="batch_number" placeholder="Auto-generated if empty">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Quantity Planned *</label>
+                                <input type="number" class="form-control" name="quantity_planned" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Production Date *</label>
+                                <input type="date" class="form-control" name="production_date" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" name="status">
+                                    <option value="planned">Planned</option>
+                                    <option value="in_progress">In Progress</option>
+                                    <option value="curing">Curing</option>
+                                    <option value="completed">Completed</option>
+                                    <option value="cancelled">Cancelled</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Quantity Produced</label>
+                                <input type="number" class="form-control" name="quantity_produced" placeholder="0">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Quantity Defective</label>
+                                <input type="number" class="form-control" name="quantity_defective" placeholder="0">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Notes</label>
+                            <textarea class="form-control" name="notes" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="submitBatchForm()">
+                        <i class="bi bi-save"></i> Save Batch
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Material Modal -->
+    <div class="modal fade" id="addMaterialModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Add New Raw Material</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addMaterialForm">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Material Name *</label>
+                                <input type="text" class="form-control" name="name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Unit of Measure *</label>
+                                <input type="text" class="form-control" name="unit" placeholder="e.g., kg, bags, liters" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Unit Cost (UGX) *</label>
+                                <input type="number" class="form-control" name="unit_cost" step="0.01" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Current Stock *</label>
+                                <input type="number" class="form-control" name="current_stock" step="0.01" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Minimum Stock *</label>
+                                <input type="number" class="form-control" name="minimum_stock" step="0.01" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Supplier Name</label>
+                                <input type="text" class="form-control" name="supplier">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Supplier Contact</label>
+                                <input type="text" class="form-control" name="supplier_contact">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="submitMaterialForm()">
+                        <i class="bi bi-save"></i> Save Material
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Customer Modal -->
+    <div class="modal fade" id="addCustomerModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Add New Customer</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addCustomerForm">
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Customer Name *</label>
+                                <input type="text" class="form-control" name="name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Customer Type *</label>
+                                <select class="form-select" name="customer_type" required>
+                                    <option value="individual">Individual</option>
+                                    <option value="company">Company</option>
+                                    <option value="contractor">Contractor</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone *</label>
+                                <input type="text" class="form-control" name="phone" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" name="email">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Address *</label>
+                            <textarea class="form-control" name="address" rows="3" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">TIN Number</label>
+                            <input type="text" class="form-control" name="tin_number" placeholder="Tax Identification Number">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="submitCustomerForm()">
+                        <i class="bi bi-save"></i> Save Customer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <div class="fab-container">
+        <button class="fab-main" id="fabMainBtn" title="Add new item">
+            <i class="bi bi-plus"></i>
+        </button>
+        <div class="fab-menu" id="fabMenu">
+            <div class="fab-menu-title">Quick Add</div>
+            
+            <!-- Production Section -->
+            <div class="fab-menu-item" data-bs-toggle="modal" data-bs-target="#addProductModal">
+                <i class="bi bi-box-seam"></i>
+                <span>New Product</span>
+            </div>
+            <div class="fab-menu-item" data-bs-toggle="modal" data-bs-target="#addBatchModal">
+                <i class="bi bi-gear-fill"></i>
+                <span>New Batch</span>
+            </div>
+            <div class="fab-menu-item" data-bs-toggle="modal" data-bs-target="#addMaterialModal">
+                <i class="bi bi-layers"></i>
+                <span>New Material</span>
+            </div>
+            
+            <!-- Sales Section -->
+            <div class="fab-menu-item" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
+                <i class="bi bi-person-plus"></i>
+                <span>New Customer</span>
+            </div>
+            <a class="fab-menu-item text-decoration-none" href="{% url 'sales:sale_list' %}">
+                <i class="bi bi-cart-plus"></i>
+                <span>New Sale</span>
+            </a>
+            <a class="fab-menu-item text-decoration-none" href="{% url 'sales:dashboard' %}">
+                <i class="bi bi-file-earmark-text"></i>
+                <span>New Quotation</span>
+            </a>
+            
+            <!-- Inventory Section -->
+            <a class="fab-menu-item text-decoration-none" href="{% url 'inventory:adjustment_create' %}">
+                <i class="bi bi-arrow-left-right"></i>
+                <span>Stock Adjustment</span>
+            </a>
+            
+            <!-- Billing Section -->
+            <a class="fab-menu-item text-decoration-none" href="{% url 'billing:invoice_list' %}">
+                <i class="bi bi-receipt"></i>
+                <span>New Invoice</span>
+            </a>
+            
+            <!-- Budget Section -->
+            <a class="fab-menu-item text-decoration-none" href="{% url 'budget:expense_list' %}">
+                <i class="bi bi-cash-coin"></i>
+                <span>New Expense</span>
+            </a>
+        </div>
+    </div>
+
+    <script>
+    // FAB Toggle Functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        const fabMainBtn = document.getElementById('fabMainBtn');
+        const fabMenu = document.getElementById('fabMenu');
+        
+        // Toggle menu on button click
+        fabMainBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            fabMainBtn.classList.toggle('active');
+            fabMenu.classList.toggle('active');
+        });
+        
+        // Close menu when clicking on a menu item
+        const fabMenuItems = document.querySelectorAll('.fab-menu-item');
+        fabMenuItems.forEach(item => {
+            item.addEventListener('click', function() {
+                fabMainBtn.classList.remove('active');
+                fabMenu.classList.remove('active');
+            });
+        });
+        
+        // Close menu when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.fab-container')) {
+                fabMainBtn.classList.remove('active');
+                fabMenu.classList.remove('active');
+            }
+        });
+        
+        // Load dropdown data when modals are opened
+        loadDropdownData();
+    });
+
+    // Load dropdown data for forms
+    function loadDropdownData() {
+        // Load products for dropdowns
+        fetch('/production/ajax/products/')
+            .then(response => response.json())
+            .then(data => {
+                const productSelects = document.querySelectorAll('select[name^="product"]');
+                productSelects.forEach(select => {
+                    // Clear existing options except the first one
+                    while (select.options.length > 1) {
+                        select.remove(1);
+                    }
+                    
+                    // Add product options
+                    data.products.forEach(product => {
+                        const option = document.createElement('option');
+                        option.value = product.id;
+                        option.textContent = product.name;
+                        select.appendChild(option);
+                    });
+                });
+            })
+            .catch(error => console.error('Error loading products:', error));
+        
+        // Load customers for dropdowns
+        fetch('/sales/ajax/customers/')
+            .then(response => response.json())
+            .then(data => {
+                const customerSelects = document.querySelectorAll('select[name="customer"]');
+                customerSelects.forEach(select => {
+                    // Clear existing options except the first one
+                    while (select.options.length > 1) {
+                        select.remove(1);
+                    }
+                    
+                    // Add customer options
+                    data.customers.forEach(customer => {
+                        const option = document.createElement('option');
+                        option.value = customer.id;
+                        option.textContent = customer.name;
+                        select.appendChild(option);
+                    });
+                });
+            })
+            .catch(error => console.error('Error loading customers:', error));
+    }
+
+    // Form submission functions
+    function submitProductForm() {
+        const form = document.getElementById('addProductForm');
+        const formData = new FormData(form);
+        
+        fetch('/production/ajax/product/create/', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Product created successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('addProductModal')).hide();
+                form.reset();
+                // Reload page to show new data
+                window.location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Failed to create product'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error creating product. Please try again.');
+        });
+    }
+
+    function submitBatchForm() {
+        const form = document.getElementById('addBatchForm');
+        const formData = new FormData(form);
+        
+        fetch('/production/ajax/batch/create/', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Batch created successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('addBatchModal')).hide();
+                form.reset();
+                window.location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Failed to create batch'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error creating batch. Please try again.');
+        });
+    }
+
+    function submitMaterialForm() {
+        const form = document.getElementById('addMaterialForm');
+        const formData = new FormData(form);
+        
+        fetch('/production/ajax/material/create/', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Material created successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('addMaterialModal')).hide();
+                form.reset();
+                window.location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Failed to create material'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error creating material. Please try again.');
+        });
+    }
+
+    function submitCustomerForm() {
+        const form = document.getElementById('addCustomerForm');
+        const formData = new FormData(form);
+        
+        fetch('/sales/ajax/customer/create/', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Customer created successfully!');
+                bootstrap.Modal.getInstance(document.getElementById('addCustomerModal')).hide();
+                form.reset();
+                window.location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Failed to create customer'));
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error creating customer. Please try again.');
+        });
+    }
+    </script>
+    {% endif %}
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

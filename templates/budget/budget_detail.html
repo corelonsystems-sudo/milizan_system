@@ -1,0 +1,348 @@
+{% extends 'detail_base.html' %}
+{% load static %}
+
+{% block title %}{{ budget.name }} - Budget Details{% endblock %}
+
+{% block caption %}Budget / Budget details{% endblock %}
+{% block icon %}bi-wallet2{% endblock %}
+{% block record_name %}{{ budget.name }}{% endblock %}
+{% block subtitle %}{{ budget.category.name }} &middot; {{ budget.get_period_type_display }}{% endblock %}
+
+{% block actions %}
+<a href="{% url 'budget:budget_list' %}" class="btn btn-sm btn-light">
+    <i class="bi bi-arrow-left"></i> Back to Budgets
+</a>
+<button class="btn btn-sm btn-warning" onclick="editBudget()">
+    <i class="bi bi-pencil"></i> Edit Budget
+</button>
+{% endblock %}
+
+{% block metrics %}
+<div><dt>Allocated Amount</dt><dd>UGX {{ budget.allocated_amount|floatformat:0 }}</dd></div>
+<div><dt>Spent Amount</dt><dd>UGX {{ budget.spent_amount|floatformat:0 }}</dd></div>
+<div><dt>Remaining Balance</dt><dd>UGX {{ budget.remaining_amount|floatformat:0 }}</dd></div>
+<div><dt>Utilization</dt><dd>{{ budget.utilization_percentage|floatformat:1 }}%</dd></div>
+{% endblock %}
+
+{% block tabs %}
+{% include 'includes/detail_tab.html' with key='expenses' label='Expenses' only %}
+{% endblock %}
+
+{% block overview %}
+<div class="row mb-3 g-2">
+    <div class="col-lg-6">
+        <div class="card mb-2">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Budget Information</h6>
+            </div>
+            <div class="card-body py-3">
+                <div class="info-rows">
+                    <div class="info-row"><span class="info-label">Budget Name</span><span class="info-value fw-bold">{{ budget.name }}</span></div>
+                    <div class="info-row"><span class="info-label">Category</span><span class="info-value">{{ budget.category.name }}</span></div>
+                    <div class="info-row"><span class="info-label">Period Type</span><span class="info-value"><span class="badge bg-info">{{ budget.get_period_type_display }}</span></span></div>
+                    <div class="info-row"><span class="info-label">Period</span><span class="info-value">{{ budget.start_date|date:"d M Y" }} <i class="bi bi-arrow-right mx-1"></i> {{ budget.end_date|date:"d M Y" }}</span></div>
+                    <div class="info-row"><span class="info-label">Created By</span><span class="info-value">{{ budget.created_by.get_full_name|default:budget.created_by.username }}</span></div>
+                    <div class="info-row"><span class="info-label">Status</span><span class="info-value">{% if budget.is_over_budget %}
+                                <span class="badge bg-danger">Over Budget</span>
+                            {% else %}
+                                <span class="badge bg-success">Within Budget</span>
+                            {% endif %}</span></div>
+                </div>
+                {% if budget.notes %}
+                <hr class="my-2">
+                <div>
+                    <small class="text-muted text-uppercase d-block mb-1">Notes</small>
+                    <p class="mb-0 small">{{ budget.notes }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card mb-2">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="bi bi-pie-chart me-2"></i>Budget Progress</h6>
+            </div>
+            <div class="card-body py-3">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <small class="text-muted">Budget Utilization</small>
+                        <strong>{{ budget.utilization_percentage|floatformat:1 }}%</strong>
+                    </div>
+                    <div class="progress" style="height: 25px;">
+                        <div class="progress-bar {% if budget.utilization_percentage > 100 %}bg-danger{% elif budget.utilization_percentage > 80 %}bg-warning{% else %}bg-success{% endif %}" 
+                             role="progressbar" 
+                             style="width: {% if budget.utilization_percentage > 100 %}100{% else %}{{ budget.utilization_percentage }}{% endif %}%">
+                            {{ budget.utilization_percentage|floatformat:1 }}%
+                        </div>
+                    </div>
+                </div>
+                
+                <hr class="my-2">
+                
+                <div class="row text-center g-2">
+                    <div class="col-4">
+                        <div class="border rounded p-2">
+                            <h5 class="text-primary mb-0">{{ paid_count }}</h5>
+                            <small class="text-muted d-block mb-1">Paid</small>
+                            <div class="text-success">
+                                <small>{{ paid_total|floatformat:0 }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="border rounded p-2">
+                            <h5 class="text-warning mb-0">{{ pending_count }}</h5>
+                            <small class="text-muted d-block mb-1">Pending</small>
+                            <div class="text-warning">
+                                <small>{{ pending_total|floatformat:0 }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="border rounded p-2">
+                            <h5 class="text-info mb-0">{{ approved_count }}</h5>
+                            <small class="text-muted d-block mb-1">Approved</small>
+                            <div class="text-info">
+                                <small>{{ approved_total|floatformat:0 }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block panels %}
+<div class="tab-pane" id="expenses" role="tabpanel" aria-labelledby="expenses-tab" tabindex="0">
+<!-- Expenses by Type -->
+{% if expenses_by_type %}
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-bar-chart"></i> Expenses Breakdown by Type
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Expense Type</th>
+                        <th>Number of Expenses</th>
+                        <th>Total Amount</th>
+                        <th>% of Budget</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in expenses_by_type %}
+                    <tr>
+                        <td><strong>{{ item.expense_type_display }}</strong></td>
+                        <td>{{ item.count }}</td>
+                        <td>UGX {{ item.total|floatformat:0 }}</td>
+                        <td>
+                            {% widthratio item.total budget.allocated_amount 100 as pct %}
+                            <span class="badge bg-secondary">{{ pct }}%</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Related Expenses -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <i class="bi bi-receipt"></i> Related Expenses ({{ expenses.count }})
+        </div>
+        <a href="{% url 'budget:expense_list' %}?budget={{ budget.id }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-circle"></i> Add Expense
+        </a>
+    </div>
+    <div class="card-body">
+        {% if expenses %}
+        <div class="table-responsive">
+            <table class="table table-hover" id="expensesTable">
+                <thead>
+                    <tr>
+                        <th>Expense #</th>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Vendor</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                    <tr>
+                        <td><strong>{{ expense.expense_number }}</strong></td>
+                        <td>{{ expense.expense_date|date:"d M Y" }}</td>
+                        <td><span class="badge bg-secondary">{{ expense.get_expense_type_display }}</span></td>
+                        <td>{{ expense.description|truncatewords:10 }}</td>
+                        <td>{{ expense.vendor|default:"-" }}</td>
+                        <td><strong>UGX {{ expense.amount|floatformat:0 }}</strong></td>
+                        <td>
+                            {% if expense.status == 'paid' %}
+                                <span class="badge bg-success">Paid</span>
+                            {% elif expense.status == 'approved' %}
+                                <span class="badge bg-info">Approved</span>
+                            {% elif expense.status == 'pending' %}
+                                <span class="badge bg-warning">Pending</span>
+                            {% else %}
+                                <span class="badge bg-danger">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a class="btn btn-sm btn-info" href="{% url 'budget:expense_detail' expense.pk %}">Details</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+            <p class="mt-3">No expenses recorded for this budget yet.</p>
+            <a href="{% url 'budget:expense_list' %}?budget={{ budget.id }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Create First Expense
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block detail_extras %}
+<!-- Edit Budget Modal -->
+<div class="modal fade" id="editBudgetModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil"></i> Edit Budget</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editBudgetForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Budget Name *</label>
+                            <input type="text" class="form-control" name="name" id="edit_budget_name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Category *</label>
+                            <select class="form-select" name="category" id="edit_budget_category" required>
+                                <option value="">Select Category</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Period Type *</label>
+                            <select class="form-select" name="period_type" id="edit_budget_period" required>
+                                <option value="monthly">Monthly</option>
+                                <option value="quarterly">Quarterly</option>
+                                <option value="annual">Annual</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Allocated Amount *</label>
+                            <input type="number" class="form-control" name="allocated_amount" id="edit_budget_amount" step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Start Date *</label>
+                            <input type="date" class="form-control" name="start_date" id="edit_budget_start" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">End Date *</label>
+                            <input type="date" class="form-control" name="end_date" id="edit_budget_end" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" id="edit_budget_notes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitEditBudget()">
+                    <i class="bi bi-save"></i> Update Budget
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize DataTable for expenses
+        {% if expenses %}
+        const table = $('#expensesTable').DataTable({
+            order: [[1, 'desc']],
+            pageLength: 25,
+            columnDefs: [
+                { orderable: false, targets: -1 }
+            ]
+        });
+        document.getElementById('expenses-tab').addEventListener('shown.bs.tab', () => table.columns.adjust());
+        {% endif %}
+    });
+
+    function editBudget() {
+        const b = {{ budget_json|safe }};
+        document.getElementById('edit_budget_name').value = b.name;
+        document.getElementById('edit_budget_period').value = b.period_type;
+        document.getElementById('edit_budget_amount').value = b.allocated_amount;
+        document.getElementById('edit_budget_start').value = b.start_date;
+        document.getElementById('edit_budget_end').value = b.end_date;
+        document.getElementById('edit_budget_notes').value = b.notes || '';
+
+        fetch('/budget/ajax/categories/')
+            .then(r => r.json())
+            .then(cdata => {
+                const select = document.getElementById('edit_budget_category');
+                select.innerHTML = '<option value="">Select Category</option>';
+                cdata.categories.forEach(cat => {
+                    const option = document.createElement('option');
+                    option.value = cat.id;
+                    option.textContent = cat.name;
+                    select.appendChild(option);
+                });
+                select.value = b.category_id;
+                new bootstrap.Modal(document.getElementById('editBudgetModal')).show();
+            });
+    }
+
+    function submitEditBudget() {
+        const data = Object.fromEntries(new FormData(document.getElementById('editBudgetForm')).entries());
+        fetch(`/budget/budgets/{{ budget.id }}/update/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => alert('Error updating budget: ' + error));
+    }
+</script>
+{% endblock %}

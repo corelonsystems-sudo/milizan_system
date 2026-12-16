@@ -1,0 +1,185 @@
+{% extends 'laundry/base.html' %}
+
+{% block laundry_content %}
+<style>
+    .dd-page { --dd-ink:#263238; --dd-muted:#748094; --dd-line:#e5e9ef; display:grid; gap:.7rem; color:var(--dd-ink); }
+    .dd-hero {
+        background:
+            radial-gradient(circle at 88% 12%, rgba(255,255,255,.16), transparent 23%),
+            linear-gradient(115deg, var(--primary-color,#D11E20), var(--primary-dark,#A01518) 72%, #781114);
+        color:#fff; border-left:5px solid rgba(255,255,255,.78); border-radius:.5rem; padding:.7rem 1.1rem;
+        display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+        box-shadow:0 5px 14px rgba(161,21,24,.16);
+    }
+    .dd-hero h1 { margin:0; font-size:1.25rem; font-weight:750; letter-spacing:-.02em; }
+    .dd-hero p { margin:.15rem 0 0; color:rgba(255,255,255,.84); font-size:.75rem; }
+    .dd-kicker { display:block; margin-bottom:.15rem; color:#ffe0e0; font-size:.6rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .dd-hero-actions { display:flex; flex-wrap:wrap; gap:.4rem; }
+    .dd-hero-actions .btn { border-radius:.4rem; font-size:.72rem; padding:.38rem .65rem; }
+    .dd-hero-actions .btn-light { color:var(--primary-dark,#A01518); font-weight:700; }
+
+    .dd-label { display:flex; align-items:center; gap:.55rem; margin:0 0 -.3rem; color:#6d7b76; font-size:.64rem; font-weight:750; letter-spacing:.1em; text-transform:uppercase; }
+    .dd-label::after { content:""; flex:1; height:1px; background:var(--dd-line); }
+
+    .dd-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.6rem; }
+    .dd-stat { padding:.6rem .8rem; border:1px solid var(--dd-line); border-radius:.5rem; background:#fff; box-shadow:0 2px 8px rgba(31,41,55,.045); display:flex; align-items:center; gap:.65rem; min-height:56px; }
+    .dd-stat-icon { display:grid; place-items:center; flex:0 0 32px; height:32px; color:#fff; border-radius:.4rem; font-size:.95rem; }
+    .dd-stat-value { font-size:1.1rem; font-weight:750; line-height:1.1; }
+    .dd-stat-label { margin-top:.1rem; color:var(--dd-muted); font-size:.6rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+
+    .dd-grid { display:grid; grid-template-columns:1.1fr .9fr; gap:.6rem; }
+    .dd-split { display:grid; grid-template-columns:minmax(280px,.9fr) 1.6fr; gap:.6rem; align-items:start; }
+    .dd-col { display:grid; gap:.6rem; }
+    .dd-panel { overflow:hidden; border:1px solid var(--dd-line); border-radius:.5rem; background:#fff; box-shadow:0 3px 9px rgba(31,41,55,.045); }
+    .dd-panel-head { display:flex; justify-content:space-between; align-items:center; padding:.5rem .7rem; border-bottom:1px solid var(--dd-line); background:#f8f9fb; font-size:.72rem; font-weight:700; }
+    .dd-panel .table { margin:0; font-size:.76rem; }
+    .dd-panel .table th { padding:.4rem .55rem; background:#f4f6f9; color:#6c7886; font-size:.62rem; text-transform:uppercase; }
+    .dd-panel .table td { padding:.4rem .55rem; vertical-align:middle; border-color:#eef1f4; }
+    .dd-info-row { display:flex; justify-content:space-between; gap:.6rem; padding:.3rem .7rem; border-bottom:1px solid #f1f3f6; font-size:.76rem; }
+    .dd-info-row:last-child { border-bottom:none; }
+    .dd-info-row .lbl { color:var(--dd-muted); font-weight:600; }
+    .dd-badge { display:inline-block; padding:.16rem .5rem; border-radius:1rem; font-size:.62rem; font-weight:700; }
+    .dd-badge.p1 { background:#dbe9ff; color:#1d4fa1; }
+    .dd-badge.p2 { background:#efe1fb; color:#6c2bb0; }
+    .dd-badge.all { background:#eef1f4; color:#5c6b78; }
+
+    /* workbook-style month table */
+    .wb-tbl { width:100%; border-collapse:collapse; font-size:.72rem; }
+    .wb-tbl th, .wb-tbl td { border:1px solid #cfd6dd; padding:.2rem .35rem; text-align:right; white-space:nowrap; }
+    .wb-tbl .wb-fab { text-align:left; }
+    .wb-tbl tr.wb-band-l td { background:#9dc3e6; font-weight:700; text-align:left; }
+    .wb-tbl tr.wb-band td { background:#ffd966; font-weight:700; text-align:left; }
+    .wb-tbl tr.wb-head th { background:#1f1f1f; color:#fff; }
+    .wb-tbl tr.wb-total td { background:#ffd966; font-weight:700; }
+
+    .dd-empty { padding:1.6rem .8rem; color:#89949f; text-align:center; font-size:.8rem; }
+    @media (max-width:800px) { .dd-stats { grid-template-columns:repeat(2,1fr); } .dd-grid, .dd-split { grid-template-columns:1fr; } }
+</style>
+
+<div class="dd-page">
+    <section class="dd-hero">
+        <div>
+            <span class="dd-kicker">Laundry &middot; Detergent</span>
+            <h1><i class="bi bi-droplet me-2"></i>{{ detergent.name }}</h1>
+            <p>{{ detergent.brand|default:"—" }} &middot; {% if detergent.applied_program %}{{ detergent.applied_program.name }}{% else %}All programs{% endif %} &middot; {{ year }}</p>
+        </div>
+        <div class="dd-hero-actions">
+            <a href="{% url 'laundry:detergent_stock' %}?year={{ year }}" class="btn btn-light"><i class="bi bi-box-seam me-1"></i>Stock &amp; Dosing</a>
+            <a href="{% url 'laundry:annual_report' %}?year={{ year }}" class="btn btn-outline-light"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Annual Report</a>
+            <a href="{% url 'laundry:detergent_list' %}" class="btn btn-outline-light"><i class="bi bi-arrow-left me-1"></i>Detergents</a>
+        </div>
+    </section>
+
+    <div class="dd-label">Overview</div>
+    <div class="dd-stats">
+        <div class="dd-stat">
+            <div class="dd-stat-icon" style="background:#1f6feb;"><i class="bi bi-droplet-half"></i></div>
+            <div><div class="dd-stat-value">{{ report.total_actual|floatformat:1 }} L</div><div class="dd-stat-label">Used {{ year }}</div></div>
+        </div>
+        <div class="dd-stat">
+            <div class="dd-stat-icon" style="background:#2e9e5b;"><i class="bi bi-box-seam"></i></div>
+            <div><div class="dd-stat-value">{{ report.stock_end|last|floatformat:1 }} L</div><div class="dd-stat-label">Latest Stock</div></div>
+        </div>
+        <div class="dd-stat">
+            <div class="dd-stat-icon" style="background:#e08a00;"><i class="bi bi-sliders"></i></div>
+            <div><div class="dd-stat-value">{{ detergent.standard_dose_grams_per_kg|default:"—" }}</div><div class="dd-stat-label">Standard g/kg</div></div>
+        </div>
+        <div class="dd-stat">
+            <div class="dd-stat-icon" style="background:#7c3aed;"><i class="bi bi-bucket"></i></div>
+            <div><div class="dd-stat-value">{{ detergent.container_size_liters|default:"—" }} L</div><div class="dd-stat-label">Container</div></div>
+        </div>
+    </div>
+
+    <div class="dd-label">Details</div>
+    <div class="dd-split">
+        <div class="dd-col">
+        <div class="dd-panel">
+            <div class="dd-panel-head"><span><i class="bi bi-info-circle me-1"></i>Product Details</span></div>
+            <div>
+                <div class="dd-info-row"><span class="lbl">Name</span><span><strong>{{ detergent.name }}</strong></span></div>
+                <div class="dd-info-row"><span class="lbl">Brand</span><span>{{ detergent.brand|default:"—" }}</span></div>
+                <div class="dd-info-row"><span class="lbl">Program</span><span>{% if detergent.applied_program %}<span class="dd-badge {% if detergent.applied_program.code == 'P1' %}p1{% else %}p2{% endif %}">{{ detergent.applied_program.name }}</span>{% else %}<span class="dd-badge all">All programs</span>{% endif %}</span></div>
+                <div class="dd-info-row"><span class="lbl">Container size</span><span>{{ detergent.container_size_liters|default:"—" }} L</span></div>
+                <div class="dd-info-row"><span class="lbl">Local price</span><span>UGX {{ detergent.local_price_per_container|default:"—" }}</span></div>
+                <div class="dd-info-row"><span class="lbl">Italian cost</span><span>{{ detergent.cost_per_liter_eur|default:"—" }} EUR/L</span></div>
+                {% if detergent.description %}<div class="dd-info-row"><span class="lbl">Description</span><span>{{ detergent.description }}</span></div>{% endif %}
+                {% if detergent.notes %}<div class="dd-info-row"><span class="lbl">Notes</span><span>{{ detergent.notes }}</span></div>{% endif %}
+            </div>
+        </div>
+        <div class="dd-panel">
+            <div class="dd-panel-head"><span><i class="bi bi-sliders me-1"></i>Dosing Standards</span><span class="text-muted">{{ standards|length }}</span></div>
+            <div>
+                {% if standards %}
+                <table class="table mb-0">
+                    <thead><tr><th>Machine</th><th>Program</th><th class="text-end">g/cycle</th></tr></thead>
+                    <tbody>
+                        {% for s in standards %}
+                        <tr><td>{{ s.machine.name|default:"All machines" }}</td><td>{{ s.applies_to.name|default:"All" }}</td><td class="text-end">{{ s.grams_per_cycle }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}<div class="dd-empty">No dosing standards configured</div>{% endif %}
+            </div>
+        </div>
+        </div>
+        <div class="dd-col">
+        <div class="dd-panel">
+        <div class="dd-panel-head"><span><i class="bi bi-calendar3 me-1"></i>Monthly Consumption</span><span class="text-muted">{{ year }}</span></div>
+        <div class="table-responsive" style="padding:.4rem;">
+            <table class="wb-tbl mb-0">
+                <tr class="wb-band-l"><td colspan="14">ACTUAL Consumption - Litres</td></tr>
+                <tr class="wb-head">
+                    <th class="wb-fab">Machine</th>
+                    {% for m in month_labels %}<th>{{ m|slice:":3" }}</th>{% endfor %}
+                    <th>Total</th>
+                </tr>
+                {% if machine_rows %}
+                    {% for row in machine_rows %}
+                    <tr>
+                        <td class="wb-fab">{{ row.name }}</td>
+                        {% for v in row.months %}<td>{{ v|floatformat:1 }}</td>{% endfor %}
+                        <td><strong>{{ row.total|floatformat:1 }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="wb-total">
+                        <td class="wb-fab">Tot Litres</td>
+                        {% for v in report.actual_liters %}<td>{{ v|floatformat:1 }}</td>{% endfor %}
+                        <td>{{ report.total_actual|floatformat:1 }}</td>
+                    </tr>
+                    <tr>
+                        <td class="wb-fab text-muted">Stock end of M</td>
+                        {% for v in report.stock_end %}<td class="text-muted">{{ v|floatformat:1 }}</td>{% endfor %}
+                        <td></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="14" class="dd-empty">No consumption recorded for {{ year }}</td></tr>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+
+        <div class="dd-panel">
+        <div class="dd-panel-head"><span><i class="bi bi-box-seam me-1"></i>Stock Movements</span><span class="text-muted">{{ year }}</span></div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead><tr><th>Date</th><th>Type</th><th class="text-end">Litres</th><th>Reference</th><th>Notes</th></tr></thead>
+                <tbody>
+                    {% for m in movements %}
+                    <tr>
+                        <td>{{ m.date|date:"M d, Y" }}</td>
+                        <td><span class="dd-badge {% if m.movement_type == 'CLOSING' %}p1{% else %}all{% endif %}">{{ m.get_movement_type_display }}</span></td>
+                        <td class="text-end">{{ m.liters|floatformat:1 }}</td>
+                        <td>{{ m.reference|default:"-" }}</td>
+                        <td class="text-muted">{{ m.notes|default:"-" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="dd-empty">No movements this year</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

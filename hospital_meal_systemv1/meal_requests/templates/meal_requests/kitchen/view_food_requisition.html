@@ -1,0 +1,357 @@
+{% extends 'meal_requests/base.html' %}
+
+{% block title %}Food Requisition {{ requisition.requisition_number }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .timeline {
+        font-size: 0.85rem;
+    }
+    .timeline .mb-3 {
+        padding-left: 0.5rem;
+        border-left: 2px solid #dee2e6;
+    }
+    .timeline i {
+        margin-left: -0.65rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="bi bi-box-seam"></i> Food Requisition Details
+    </h1>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'kitchen_dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'kitchen_food_requisitions' %}">Food Requisitions</a></li>
+            <li class="breadcrumb-item active">{{ requisition.requisition_number }}</li>
+        </ol>
+    </nav>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Requisition Information -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Requisition Information</h5>
+                <span class="badge
+                    {% if requisition.status == 'DRAFT' %}bg-secondary
+                    {% elif requisition.status == 'SUBMITTED' %}bg-warning
+                    {% elif requisition.status == 'HOD_APPROVED' %}bg-info
+                    {% elif requisition.status == 'KITCHEN_APPROVED' %}bg-success
+                    {% elif requisition.status == 'RECEIVED' %}bg-primary
+                    {% elif requisition.status == 'REJECTED' %}bg-danger
+                    {% else %}bg-info{% endif %}">
+                    {{ requisition.get_status_display }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Requisition Number:</strong><br>
+                        {{ requisition.requisition_number }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Order Date:</strong><br>
+                        {{ requisition.order_date|date:"F d, Y" }}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Ward:</strong><br>
+                        {{ requisition.ward.name }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Requestor:</strong><br>
+                        {{ requisition.requestor_name }}
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Created:</strong><br>
+                        {{ requisition.created_at|date:"M d, Y H:i" }}
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Submitted:</strong><br>
+                        {% if requisition.submitted_at %}
+                        {{ requisition.submitted_at|date:"M d, Y H:i" }}
+                        {% else %}
+                        -
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Requisition Items -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Requisition Items</h5>
+                <small class="text-muted mb-0">
+                    {{ items.count }} total · 
+                    <span class="text-success">{{ delivered_count }} delivered</span>
+                </small>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>No</th>
+                                <th>Item Description</th>
+                                <th>Units</th>
+                                <th>Weekly Stock</th>
+                                <th>In Stock</th>
+                                <th>Requested</th>
+                                <th>Delivered</th>
+                                <th>Delivery Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                            <tr>
+                                <td>{{ item.item_number }}</td>
+                                <td><strong>{{ item.item_description }}</strong></td>
+                                <td>{{ item.unit }}</td>
+                                <td>{{ item.weekly_stock }}</td>
+                                <td>{{ item.in_stock }}</td>
+                                <td><strong>{{ item.request_quantity }}</strong></td>
+                                <td>
+                                    {% if item.delivered_quantity is not None %}
+                                    <strong class="text-success">{{ item.delivered_quantity }}</strong>
+                                    {% else %}
+                                    <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small">{{ item.delivery_notes|default:"—" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Notes -->
+        {% if requisition.notes %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Notes</h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-0">{{ requisition.notes }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Kitchen Actions -->
+        {% if requisition.status == 'SUBMITTED' or requisition.status == 'HOD_APPROVED' %}
+        <div class="card mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-check-circle"></i> Kitchen Approval</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2">
+                        <button type="submit" name="action" value="approve" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> Approve Requisition
+                        </button>
+                        <button type="submit" name="action" value="reject" class="btn btn-danger"
+                                onclick="return confirm('Are you sure you want to reject this requisition?')">
+                            <i class="bi bi-x-circle"></i> Reject Requisition
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Mark as Received -->
+        {% if requisition.status == 'KITCHEN_APPROVED' %}
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-box-arrow-in-down"></i> Receive Items</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-grid">
+                        <button type="submit" name="action" value="received" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-down"></i> Mark as Received
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Approval History -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Approval History</h5>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    <div class="mb-3">
+                        <i class="bi bi-circle-fill text-primary me-2"></i>
+                        <strong>Created:</strong><br>
+                        <small>{{ requisition.created_at|date:"M d, Y H:i" }}</small>
+                    </div>
+                    
+                    {% if requisition.submitted_at %}
+                    <div class="mb-3">
+                        <i class="bi bi-circle-fill text-warning me-2"></i>
+                        <strong>Submitted:</strong><br>
+                        <small>{{ requisition.submitted_at|date:"M d, Y H:i" }}</small>
+                    </div>
+                    {% endif %}
+                    
+                    {% if requisition.hod_approved_at %}
+                    <div class="mb-3">
+                        <i class="bi bi-circle-fill text-info me-2"></i>
+                        <strong>HOD Approved:</strong><br>
+                        <small>{{ requisition.hod_name }} - {{ requisition.hod_approved_at|date:"M d, Y H:i" }}</small>
+                    </div>
+                    {% endif %}
+                    
+                    {% if requisition.kitchen_approved_at %}
+                    <div class="mb-3">
+                        <i class="bi bi-circle-fill text-success me-2"></i>
+                        <strong>Kitchen Approved:</strong><br>
+                        <small>{{ requisition.kitchen_supervisor_name }} - {{ requisition.kitchen_approved_at|date:"M d, Y H:i" }}</small>
+                    </div>
+                    {% endif %}
+                    
+                    {% if requisition.received_at %}
+                    <div class="mb-3">
+                        <i class="bi bi-circle-fill text-primary me-2"></i>
+                        <strong>Received:</strong><br>
+                        <small>{{ requisition.receiver_name }} - {{ requisition.received_at|date:"M d, Y H:i" }}</small>
+                    </div>
+                    {% endif %}
+                    
+                    {% if requisition.status == 'REJECTED' %}
+                    <div class="mb-3">
+                        <i class="bi bi-circle-fill text-danger me-2"></i>
+                        <strong>Rejected:</strong><br>
+                        <small>{{ requisition.updated_at|date:"M d, Y H:i" }}</small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'print_food_stock_requisition' requisition.id %}" class="btn btn-outline-secondary" target="_blank">
+                        <i class="bi bi-printer"></i> Print
+                    </a>
+                    <a href="{% url 'kitchen_food_requisitions' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Back to List
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Record Delivery Modal -->
+<div class="modal fade" id="recordDeliveryModal" tabindex="-1" aria-labelledby="recordDeliveryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" id="recordDeliveryForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="record_delivery">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title" id="recordDeliveryModalLabel">
+                        <i class="bi bi-truck"></i> Record Delivery &mdash; {{ requisition.requisition_number }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">
+                        Enter the <strong>actual quantities delivered</strong>. Leave a field blank if the originally
+                        requested amount was delivered in full.
+                    </p>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>No</th>
+                                    <th>Item Description</th>
+                                    <th class="text-end">Requested</th>
+                                    <th style="width:130px;">Delivered</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in items %}
+                                <tr>
+                                    <td>{{ item.item_number }}</td>
+                                    <td><strong>{{ item.item_description }}</strong></td>
+                                    <td class="text-end">{{ item.request_quantity }} {{ item.unit }}</td>
+                                    <td>
+                                        <input type="number" min="0" step="0.01"
+                                               name="delivered_qty_{{ item.id }}"
+                                               class="form-control form-control-sm"
+                                               value="{{ item.delivered_quantity|default_if_none:'' }}"
+                                               placeholder="{{ item.request_quantity }}">
+                                    </td>
+                                    <td>
+                                        <input type="text" maxlength="255"
+                                               name="delivery_notes_{{ item.id }}"
+                                               class="form-control form-control-sm"
+                                               value="{{ item.delivery_notes|default:'' }}"
+                                               placeholder="Optional note">
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-info text-white">
+                        <i class="bi bi-check2-circle"></i> Save Delivery
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Add "Record Delivery" button to the Requisition Items card header
+    document.addEventListener('DOMContentLoaded', function() {
+        const headers = document.querySelectorAll('.card-header');
+        let target = null;
+        headers.forEach(h => {
+            const heading = h.querySelector('h5');
+            if (heading && heading.textContent.trim() === 'Requisition Items') target = h;
+        });
+        if (!target) return;
+
+        target.classList.add('d-flex', 'justify-content-between', 'align-items-center');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-info btn-sm text-white';
+        btn.setAttribute('data-bs-toggle', 'modal');
+        btn.setAttribute('data-bs-target', '#recordDeliveryModal');
+        btn.innerHTML = '<i class="bi bi-truck"></i> Record Delivery';
+        target.appendChild(btn);
+    });
+</script>
+{% endblock %}

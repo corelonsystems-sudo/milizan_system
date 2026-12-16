@@ -1,0 +1,11 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block object-tools-items %}
+  <li>
+    <a href="{% url 'admin_data_tools_import_model' app_label=opts.app_label model_name=opts.model_name %}" class="addlink">
+      {% trans "Import / Download Excel" %}
+    </a>
+  </li>
+  {{ block.super }}
+{% endblock %}

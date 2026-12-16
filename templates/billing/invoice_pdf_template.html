@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Invoice {{ invoice.invoice_number }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #333;
+            padding: 40px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        /* Header Section */
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+        }
+        
+        .company-section {
+            flex: 1;
+        }
+        
+        .company-logo {
+            font-size: 36px;
+            font-weight: 700;
+            color: #4a90e2;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+        }
+        
+        .company-details {
+            font-size: 12px;
+            line-height: 1.6;
+            color: #555;
+        }
+        
+        .invoice-meta {
+            text-align: right;
+            flex: 1;
+        }
+        
+        .invoice-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .meta-row {
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+        
+        .meta-label {
+            font-weight: 600;
+            color: #666;
+        }
+        
+        .meta-value {
+            color: #333;
+            font-weight: 600;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+        
+        .status-paid {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status-unpaid {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .status-partial {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        
+        .separator-line {
+            border-bottom: 1px solid #e0e0e0;
+            margin: 25px 0;
+        }
+        
+        /* Billing Section */
+        .billing-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+        }
+        
+        .billed-to,
+        .sale-details {
+            flex: 1;
+        }
+        
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+        
+        .customer-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .customer-details {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.6;
+        }
+        
+        .sale-info {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.8;
+        }
+        
+        /* Items Table */
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        
+        .items-table thead {
+            border-bottom: 2px solid #333;
+        }
+        
+        .items-table th {
+            padding: 12px 8px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .items-table th.text-right {
+            text-align: right;
+        }
+        
+        .items-table tbody tr {
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .items-table td {
+            padding: 15px 8px;
+            vertical-align: top;
+        }
+        
+        .items-table td.text-right {
+            text-align: right;
+        }
+        
+        .item-description {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 3px;
+        }
+        
+        .item-details {
+            font-size: 11px;
+            color: #777;
+        }
+        
+        /* Totals Section */
+        .totals-section {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 30px;
+        }
+        
+        .totals-table {
+            width: 350px;
+        }
+        
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 14px;
+        }
+        
+        .total-label {
+            font-weight: 600;
+            color: #666;
+        }
+        
+        .total-value {
+            font-weight: 600;
+            color: #333;
+            text-align: right;
+        }
+        
+        .subtotal-separator {
+            border-top: 1px solid #e0e0e0;
+            margin: 5px 0;
+        }
+        
+        .amount-due-row {
+            border-top: 2px solid #333;
+            margin-top: 10px;
+            padding-top: 12px !important;
+        }
+        
+        .amount-due-row .total-label {
+            font-size: 16px;
+            font-weight: 700;
+            color: #333;
+        }
+        
+        .amount-due-row .total-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+        }
+        
+        /* Payments Section */
+        .payments-section {
+            margin-bottom: 30px;
+        }
+        
+        .payments-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+        
+        .payment-item {
+            font-size: 12px;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        
+        .payment-amount {
+            font-weight: 700;
+            color: #333;
+        }
+        
+        /* Notes Section */
+        .notes-section {
+            margin-bottom: 30px;
+        }
+        
+        .notes-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+        
+        .notes-content {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.6;
+        }
+        
+        /* Thank You Section */
+        .thank-you-section {
+            text-align: center;
+            margin: 40px 0 30px;
+        }
+        
+        .thank-you-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .footer-text {
+            font-size: 11px;
+            color: #777;
+            line-height: 1.6;
+            margin-bottom: 5px;
+        }
+        
+        /* Print Styles */
+        @media print {
+            body {
+                padding: 20px;
+            }
+            
+            .no-print {
+                display: none !important;
+            }
+        }
+        
+        .print-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        
+        .print-button:hover {
+            background: #357abd;
+        }
+    </style>
+</head>
+<body>
+    <!-- Print Button -->
+    <button class="print-button no-print" onclick="window.print()">
+        Print Invoice
+    </button>
+    
+    <!-- Invoice Header -->
+    <div class="invoice-header">
+        <div class="company-section">
+            <div class="company-logo">MILIZAN</div>
+            <div class="company-details">
+                Milizan Investments<br>
+                Kampala, Uganda<br>
+                +256 700 123456<br>
+                info@milizan.com
+            </div>
+        </div>
+        
+        <div class="invoice-meta">
+            <div class="invoice-title">INVOICE</div>
+            <div class="meta-row">
+                <span class="meta-label">Invoice #</span>
+                <span class="meta-value">{{ invoice.invoice_number }}</span>
+            </div>
+            <div class="meta-row">
+                <span class="meta-label">Invoice Date</span>
+                <span class="meta-value">{{ invoice.invoice_date|date:"M d, Y" }}</span>
+            </div>
+            <div class="meta-row">
+                <span class="meta-label">Invoice Amount</span>
+                <span class="meta-value">UGX {{ invoice.total_amount|floatformat:0|intcomma }}</span>
+            </div>
+            <div class="meta-row">
+                <span class="meta-label">Customer ID</span>
+                <span class="meta-value">{{ invoice.sale.customer.id|stringformat:"08d" }}</span>
+            </div>
+            <div>
+                {% if invoice.status == 'paid' %}
+                    <span class="status-badge status-paid">Paid</span>
+                {% elif invoice.status == 'partial' %}
+                    <span class="status-badge status-partial">Partially Paid</span>
+                {% else %}
+                    <span class="status-badge status-unpaid">Unpaid</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="separator-line"></div>
+    
+    <!-- Billing Section -->
+    <div class="billing-section">
+        <div class="billed-to">
+            <div class="section-title">BILLED TO</div>
+            <div class="customer-name">{{ invoice.sale.customer.name }}</div>
+            <div class="customer-details">
+                {% if invoice.sale.delivery_address %}
+                    {{ invoice.sale.delivery_address }}<br>
+                {% endif %}
+                {% if invoice.sale.customer.phone %}
+                    {{ invoice.sale.customer.phone }}<br>
+                {% endif %}
+                {% if invoice.sale.customer.email %}
+                    {{ invoice.sale.customer.email }}
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="sale-details">
+            <div class="section-title">SALE DETAILS</div>
+            <div class="sale-info">
+                <strong>Sale Number:</strong> {{ invoice.sale.sale_number }}<br>
+                <strong>Sale Date:</strong> {{ invoice.sale.sale_date|date:"M d, Y" }}<br>
+                <strong>Due Date:</strong> {{ invoice.due_date|date:"M d, Y" }}<br>
+                {% if invoice.sale.delivery_date %}
+                    <strong>Delivery Date:</strong> {{ invoice.sale.delivery_date|date:"M d, Y" }}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="separator-line"></div>
+    
+    <!-- Items Table -->
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th>DESCRIPTION</th>
+                <th class="text-right">UNITS</th>
+                <th class="text-right">AMOUNT (UGX)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in invoice.sale.items.all %}
+            <tr>
+                <td>
+                    <div class="item-description">{{ item.product.name }}</div>
+                    <div class="item-details">UGX {{ item.unit_price|floatformat:0|intcomma }} x {{ item.quantity }} Units</div>
+                </td>
+                <td class="text-right">{{ item.quantity }}</td>
+                <td class="text-right">UGX {{ item.total_price|floatformat:0|intcomma }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <!-- Totals Section -->
+    <div class="totals-section">
+        <div class="totals-table">
+            <div class="total-row">
+                <div class="total-label">Subtotal</div>
+                <div class="total-value">UGX {{ invoice.sale.subtotal|floatformat:0|intcomma }}</div>
+            </div>
+            <div class="total-row">
+                <div class="total-label">VAT (18%)</div>
+                <div class="total-value">UGX {{ invoice.sale.tax_amount|floatformat:0|intcomma }}</div>
+            </div>
+            <div class="subtotal-separator"></div>
+            <div class="total-row">
+                <div class="total-label">Total</div>
+                <div class="total-value">UGX {{ invoice.total_amount|floatformat:0|intcomma }}</div>
+            </div>
+            <div class="total-row">
+                <div class="total-label">Payments</div>
+                <div class="total-value">(UGX {{ invoice.amount_paid|floatformat:0|intcomma }})</div>
+            </div>
+            <div class="total-row amount-due-row">
+                <div class="total-label">Amount Due (UGX)</div>
+                <div class="total-value">UGX {{ invoice.balance_due|floatformat:0|intcomma }}</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Payments Section -->
+    {% if invoice.payments.exists %}
+    <div class="payments-section">
+        <div class="payments-title">PAYMENTS</div>
+        {% for payment in invoice.payments.all %}
+        <div class="payment-item">
+            <span class="payment-amount">UGX {{ payment.amount|floatformat:0|intcomma }}</span> 
+            was paid on {{ payment.payment_date|date:"d M, Y" }}
+            by {{ payment.payment_method|title }}
+            {% if payment.reference_number %} - Ref: {{ payment.reference_number }}{% endif %}.
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    <!-- Notes Section -->
+    {% if invoice.notes %}
+    <div class="notes-section">
+        <div class="notes-title">NOTES</div>
+        <div class="notes-content">{{ invoice.notes }}</div>
+    </div>
+    {% endif %}
+    
+    <!-- Thank You Section -->
+    <div class="thank-you-section">
+        <div class="thank-you-title">Thank you for trusting us</div>
+        <div class="footer-text">
+            Milizan Investments is a registered company in Uganda.
+        </div>
+        <div class="footer-text">
+            Quality Building Materials & Professional Construction Services
+        </div>
+        <div class="footer-text">
+            For inquiries: info@milizan.com | +256 700 123456
+        </div>
+    </div>
+    
+    <!-- Back Button -->
+    <div class="text-center no-print" style="margin-top: 30px;">
+        <a href="{% url 'billing:invoice_list' %}" style="display: inline-block; padding: 10px 20px; background: #6c757d; color: white; text-decoration: none; border-radius: 5px;">
+            ← Back to Invoices
+        </a>
+    </div>
+</body>
+</html>

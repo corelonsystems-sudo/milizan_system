@@ -1,0 +1,237 @@
+{% extends 'meal_requests/base.html' %}
+
+{% block title %}Edit Inventory Item{% endblock %}
+
+{% block extra_css %}
+<style>
+    .container-fluid { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .breadcrumb { margin-bottom: 0.5rem; padding: 0.3rem 0; font-size: 0.75rem; }
+    
+    .form-card {
+        background: white;
+        border-radius: 8px;
+        padding: 0.75rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    .form-header {
+        border-bottom: 1px solid #e0e0e0;
+        padding-bottom: 0.5rem;
+        margin-bottom: 0.8rem;
+    }
+    
+    .form-header h3 { font-size: 1rem; margin-bottom: 0; }
+    .form-label { margin-bottom: 0.2rem; font-size: 0.85rem; }
+    .form-control, .form-select { font-size: 0.8rem; padding: 0.25rem 0.4rem; height: auto; }
+    .input-group-text { font-size: 0.75rem; padding: 0.25rem 0.4rem; }
+    .small { font-size: 0.7rem; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const categorySelect = document.getElementById('categorySelect');
+    const subcategorySelect = document.getElementById('subcategorySelect');
+    
+    // Subcategory data
+    const subcategories = {
+        {% for category in categories %}
+        '{{ category.code }}': [
+            {% for sub in category.subcategories.all %}
+            { id: {{ sub.id }}, name: '{{ sub.name }}' },
+            {% endfor %}
+        ],
+        {% endfor %}
+    };
+    
+    // Function to populate subcategories
+    function populateSubcategories(categoryCode, selectedSubcategoryId) {
+        subcategorySelect.innerHTML = '<option value="">-- Select Subcategory (Optional) --</option>';
+        
+        if (categoryCode && subcategories[categoryCode]) {
+            subcategories[categoryCode].forEach(function(sub) {
+                const option = document.createElement('option');
+                option.value = sub.id;
+                option.textContent = sub.name;
+                if (selectedSubcategoryId && sub.id === selectedSubcategoryId) {
+                    option.selected = true;
+                }
+                subcategorySelect.appendChild(option);
+            });
+        }
+    }
+    
+    // Initialize on page load
+    if (categorySelect.value) {
+        populateSubcategories(categorySelect.value, {{ item.subcategory.id|default:"null" }});
+    }
+    
+    categorySelect.addEventListener('change', function() {
+        populateSubcategories(this.value, null);
+    });
+    
+    // Update unit displays
+    const unitInput = document.querySelector('input[name="unit"]');
+    const unit2Input = document.querySelector('input[name="unit2"]');
+    const unit2Display = document.getElementById('unit2Display');
+    const unit1Display = document.getElementById('unit1Display');
+    
+    function updateUnitDisplay() {
+        const primaryUnit = unitInput.value.toUpperCase() || 'primary unit';
+        const altUnit = unit2Input.value.toUpperCase() || 'alt unit';
+        unit1Display.textContent = primaryUnit;
+        unit2Display.value = altUnit;
+    }
+    
+    unitInput.addEventListener('change', updateUnitDisplay);
+    unit2Input.addEventListener('change', updateUnitDisplay);
+    unitInput.addEventListener('input', updateUnitDisplay);
+    unit2Input.addEventListener('input', updateUnitDisplay);
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'kitchen_dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'kitchen_inventory_list' %}">Inventory</a></li>
+            <li class="breadcrumb-item active">Edit {{ item.name }}</li>
+        </ol>
+    </nav>
+    
+    <div class="form-card">
+        <div class="form-header">
+            <h3 class="mb-0"><i class="fas fa-edit me-2"></i>Edit Inventory Item</h3>
+        </div>
+        
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Item Name <span class="text-danger">*</span></label>
+                    <input type="text" name="name" class="form-control" value="{{ item.name }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Brand <span class="text-muted">(Optional)</span></label>
+                    <input type="text" name="brand" class="form-control" value="{{ item.brand }}" placeholder="e.g., Mukwano, NESCO">
+                </div>
+            </div>
+            
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Category <span class="text-danger">*</span></label>
+                    <select name="category" class="form-select" id="categorySelect" required>
+                        <option value="">-- Select Category --</option>
+                        {% for category in categories %}
+                        <option value="{{ category.code }}" {% if item.category and item.category.code == category.code %}selected{% endif %}>{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Subcategory</label>
+                    <select name="subcategory" class="form-select" id="subcategorySelect">
+                        <option value="">-- Select Subcategory (Optional) --</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Primary Unit <span class="text-danger">*</span></label>
+                    <input type="text" name="unit" class="form-control" value="{{ item.unit }}" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Alternative Unit <span class="text-muted">(Optional)</span></label>
+                    <input type="text" name="unit2" class="form-control" value="{{ item.unit2 }}" placeholder="e.g., BAGS, CARTONS">
+                </div>
+            </div>
+            
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Conversion Rate <span class="text-muted">(Optional)</span></label>
+                    <div class="input-group">
+                        <span class="input-group-text">1</span>
+                        <input type="text" class="form-control" disabled id="unit2Display" placeholder="alt unit">
+                        <span class="input-group-text">=</span>
+                        <input type="number" name="unit2_conversion_rate" class="form-control" step="0.01" min="0.01" value="{{ item.unit2_conversion_rate|default:1 }}" placeholder="e.g., 50">
+                        <span class="input-group-text" id="unit1Display">{{ item.unit }}</span>
+                    </div>
+                    <small class="text-muted d-block mt-1">e.g., enter 50 if 1 BAG = 50 KG</small>
+                </div>
+            </div>
+            
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">Physical Count / Reconcile <span class="text-danger">*</span></label>
+                    <input type="number" name="current_stock" class="form-control" step="0.01" min="0" value="{{ item.current_stock }}" required>
+                    <small class="form-text text-muted">A changed count writes an adjustment to the movement ledger.</small>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Minimum Stock <span class="text-danger">*</span></label>
+                    <input type="number" name="minimum_stock" class="form-control" step="0.01" min="0" value="{{ item.minimum_stock }}" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Price per Unit</label>
+                    <input type="number" name="price" class="form-control" step="0.01" min="0" value="{{ item.price }}" placeholder="e.g., 12.50">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Price Currency</label>
+                    <select name="price_currency" class="form-select">
+                        <option value="UGX" {% if item.price_currency == 'UGX' %}selected{% endif %}>UGX</option>
+                        <option value="USD" {% if item.price_currency == 'USD' %}selected{% endif %}>USD</option>
+                        <option value="EUR" {% if item.price_currency == 'EUR' %}selected{% endif %}>EUR</option>
+                        <option value="GBP" {% if item.price_currency == 'GBP' %}selected{% endif %}>GBP</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">Expiry Date</label>
+                    <input type="date" name="expiry_date" class="form-control" value="{{ item.expiry_date|date:'Y-m-d' }}">
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">Suppliers <span class="text-muted">(Optional - Select multiple)</span></label>
+                    <select name="suppliers" class="form-select" multiple size="3">
+                        {% for supplier in suppliers %}
+                        <option value="{{ supplier.id }}" {% if supplier in item_suppliers %}selected{% endif %}>{{ supplier.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="text-muted d-block mt-1">Hold Ctrl/Cmd to select multiple suppliers</small>
+                </div>
+            </div>
+            
+            <div class="row g-3 mb-3">
+                <div class="col-12">
+                    <div class="form-check">
+                        <input type="checkbox" name="visible_in_food_stock" class="form-check-input" id="visibleInFoodStock" {% if item.visible_in_food_stock %}checked{% endif %}>
+                        <label class="form-check-label" for="visibleInFoodStock">
+                            Show this item in food stock requisition forms
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> Last updated: {{ item.last_updated|date:"M d, Y H:i" }}
+            </div>
+            
+            <div class="d-flex justify-content-between mt-4">
+                <a href="{% url 'kitchen_inventory_list' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save me-2"></i>Update Item
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

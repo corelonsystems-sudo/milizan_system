@@ -1,0 +1,13 @@
+﻿{% extends 'base.html' %}
+{% block title %}Inventory - Milizan{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+{% endblock %}
+{% block content %}
+<div class='page-header'><h1><i class='bi bi-box'></i> Inventory Dashboard</h1></div>
+<div class="card card-body"><p>Review quantities, trace stock movements, or record a physical count.</p>
+<div><a class="btn btn-primary" href="{% url 'inventory:stock_list' %}">Stock levels</a>
+<a class="btn btn-outline-primary" href="{% url 'inventory:movement_list' %}">Movements</a>
+<a class="btn btn-outline-primary" href="{% url 'inventory:adjustment_list' %}">Adjustments</a></div></div>
+{% endblock %}

@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Production Dashboard - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+<style>
+.chart-container {
+    position: relative;
+    height: 250px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="mb-1">Production Dashboard</h1>
+        <p class="text-muted mb-0">Monitor production activities and batches</p>
+    </div>
+    <a href="{% url 'production:batch_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> New Batch
+    </a>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon primary">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div class="stat-value">{{ total_products }}</div>
+            <div class="stat-label">Active Products</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-gear-fill"></i>
+            </div>
+            <div class="stat-value">{{ active_batches }}</div>
+            <div class="stat-label">Active Batches</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="stat-value">{{ completed_this_month }}</div>
+            <div class="stat-label">Completed This Month</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon info">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div class="stat-value">{{ curing_batches }}</div>
+            <div class="stat-label">Curing</div>
+        </div>
+    </div>
+</div>
+
+<!-- Batch Status Overview -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <i class="bi bi-calendar-check text-primary" style="font-size: 2rem;"></i>
+                <h3 class="mt-2">{{ planned_batches }}</h3>
+                <p class="text-muted mb-0">Planned Batches</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <i class="bi bi-gear text-warning" style="font-size: 2rem;"></i>
+                <h3 class="mt-2">{{ in_progress_batches }}</h3>
+                <p class="text-muted mb-0">In Progress</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <i class="bi bi-clock-history text-info" style="font-size: 2rem;"></i>
+                <h3 class="mt-2">{{ curing_batches }}</h3>
+                <p class="text-muted mb-0">Curing</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Active Batches -->
+    <div class="col-md-8 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-layers"></i> Recent Batches</span>
+                <a href="{% url 'production:batch_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_batches %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Batch #</th>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for batch in recent_batches %}
+                            <tr>
+                                <td><strong>{{ batch.batch_number }}</strong></td>
+                                <td>{{ batch.product.name }}</td>
+                                <td>{{ batch.quantity_produced }}</td>
+                                <td>
+                                    <span class="badge bg-{% if batch.status == 'completed' %}success{% elif batch.status == 'in_progress' %}warning{% elif batch.status == 'curing' %}info{% else %}secondary{% endif %}">
+                                        {{ batch.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'production:batch_detail' batch.pk %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No batches found</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Materials -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-exclamation-triangle text-warning"></i> Low Stock Materials
+            </div>
+            <div class="card-body">
+                {% if low_stock_materials %}
+                <div class="list-group list-group-flush">
+                    {% for material in low_stock_materials %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ material.name }}</strong><br>
+                            <small class="text-muted">{{ material.current_stock }} {{ material.unit }} left</small>
+                        </div>
+                        <span class="badge bg-danger">Low</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">All materials in stock</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> Production Output (Last 6 Months)
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="productionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart"></i> Batch Status Distribution
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="batchStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Production Output Chart
+    const productionCtx = document.getElementById('productionChart').getContext('2d');
+    new Chart(productionCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ production_months_json|safe }},
+            datasets: [{
+                label: 'Units Produced',
+                data: {{ production_quantities_json|safe }},
+                backgroundColor: '#17a2b8'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // Batch Status Chart
+    const statusCtx = document.getElementById('batchStatusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ batch_status_labels_json|safe }},
+            datasets: [{
+                data: {{ batch_status_data_json|safe }},
+                backgroundColor: ['#6c757d', '#ffc107', '#17a2b8', '#28a745']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+</script>
+{% endblock %}

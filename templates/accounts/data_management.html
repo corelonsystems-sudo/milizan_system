@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Data Management - Milizan Investments{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-database-gear"></i> Data Management</h1>
+            <p class="mb-0">Export and import system data via Excel</p>
+        </div>
+    </div>
+</div>
+
+<!-- Data Summary -->
+<div class="row mb-4">
+    <div class="col-md-2 mb-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <i class="bi bi-box-seam text-primary" style="font-size: 2rem;"></i>
+                <h3 class="mb-0 mt-2">{{ products_count }}</h3>
+                <small class="text-muted">Products</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 mb-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <i class="bi bi-layers text-success" style="font-size: 2rem;"></i>
+                <h3 class="mb-0 mt-2">{{ batches_count }}</h3>
+                <small class="text-muted">Batches</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 mb-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <i class="bi bi-people text-info" style="font-size: 2rem;"></i>
+                <h3 class="mb-0 mt-2">{{ customers_count }}</h3>
+                <small class="text-muted">Customers</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 mb-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <i class="bi bi-cart-check text-warning" style="font-size: 2rem;"></i>
+                <h3 class="mb-0 mt-2">{{ sales_count }}</h3>
+                <small class="text-muted">Sales</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 mb-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <i class="bi bi-stack text-secondary" style="font-size: 2rem;"></i>
+                <h3 class="mb-0 mt-2">{{ materials_count }}</h3>
+                <small class="text-muted">Materials</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2 mb-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <i class="bi bi-person-badge text-danger" style="font-size: 2rem;"></i>
+                <h3 class="mb-0 mt-2">{{ users_count }}</h3>
+                <small class="text-muted">Users</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Export Section -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-download me-2"></i>Export Data</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Download all system data as an Excel file. The exported file contains multiple sheets:</p>
+                <ul class="list-unstyled">
+                    <li><i class="bi bi-check-circle text-success me-2"></i><strong>Products</strong> - All products with stock levels</li>
+                    <li><i class="bi bi-check-circle text-success me-2"></i><strong>Production Batches</strong> - All production batches</li>
+                    <li><i class="bi bi-check-circle text-success me-2"></i><strong>Customers</strong> - Customer information</li>
+                    <li><i class="bi bi-check-circle text-success me-2"></i><strong>Sales</strong> - All sales records</li>
+                    <li><i class="bi bi-check-circle text-success me-2"></i><strong>Sale Items</strong> - Individual sale line items</li>
+                    <li><i class="bi bi-check-circle text-success me-2"></i><strong>Raw Materials</strong> - Material inventory</li>
+                    <li><i class="bi bi-check-circle text-success me-2"></i><strong>Stock Movements</strong> - Stock history (last 500)</li>
+                </ul>
+                <a href="{% url 'accounts:export_all_data' %}" class="btn btn-success btn-lg w-100">
+                    <i class="bi bi-file-earmark-excel me-2"></i>Export All Data to Excel
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Import Section -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-upload me-2"></i>Import Data</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Upload an Excel file to update system data. The file should follow the same format as the exported file.</p>
+                
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    <strong>Important:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li>To <strong>update</strong> existing records, keep the ID column</li>
+                        <li>To <strong>create</strong> new records, leave the ID column empty</li>
+                        <li>Sales and Sale Items are <strong>read-only</strong> (cannot be imported)</li>
+                        <li>Stock Movements are <strong>read-only</strong> (auto-generated)</li>
+                    </ul>
+                </div>
+                
+                <form id="importForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Select Excel File (.xlsx)</label>
+                        <input type="file" class="form-control" name="file" id="importFile" accept=".xlsx" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg w-100" id="importBtn">
+                        <i class="bi bi-cloud-upload me-2"></i>Import Data from Excel
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Import Results Modal -->
+<div class="modal fade" id="importResultsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-info-circle me-2"></i>Import Results</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="importResultsBody">
+                <!-- Results will be inserted here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="location.reload()">Refresh Page</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('importForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const fileInput = document.getElementById('importFile');
+    const importBtn = document.getElementById('importBtn');
+    
+    if (!fileInput.files.length) {
+        alert('Please select a file to import');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    
+    importBtn.disabled = true;
+    importBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Importing...';
+    
+    fetch("{% url 'accounts:import_data' %}", {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        importBtn.disabled = false;
+        importBtn.innerHTML = '<i class="bi bi-cloud-upload me-2"></i>Import Data from Excel';
+        
+        let resultsHtml = '';
+        
+        if (data.success) {
+            resultsHtml = `
+                <div class="alert alert-success">
+                    <i class="bi bi-check-circle me-2"></i>${data.message}
+                </div>
+                <h6>Summary:</h6>
+                <ul class="list-group">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Products Created</span>
+                        <span class="badge bg-success">${data.results.products_created}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Products Updated</span>
+                        <span class="badge bg-info">${data.results.products_updated}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Customers Created</span>
+                        <span class="badge bg-success">${data.results.customers_created}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Customers Updated</span>
+                        <span class="badge bg-info">${data.results.customers_updated}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Materials Created</span>
+                        <span class="badge bg-success">${data.results.materials_created}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Materials Updated</span>
+                        <span class="badge bg-info">${data.results.materials_updated}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Batches Updated</span>
+                        <span class="badge bg-info">${data.results.batches_updated}</span>
+                    </li>
+                </ul>
+            `;
+            
+            if (data.results.errors && data.results.errors.length > 0) {
+                resultsHtml += `
+                    <div class="alert alert-warning mt-3">
+                        <h6><i class="bi bi-exclamation-triangle me-2"></i>Warnings:</h6>
+                        <ul class="mb-0">
+                            ${data.results.errors.map(e => `<li>${e}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+        } else {
+            resultsHtml = `
+                <div class="alert alert-danger">
+                    <i class="bi bi-x-circle me-2"></i>${data.message}
+                </div>
+            `;
+        }
+        
+        document.getElementById('importResultsBody').innerHTML = resultsHtml;
+        new bootstrap.Modal(document.getElementById('importResultsModal')).show();
+    })
+    .catch(error => {
+        importBtn.disabled = false;
+        importBtn.innerHTML = '<i class="bi bi-cloud-upload me-2"></i>Import Data from Excel';
+        alert('Error importing data: ' + error);
+    });
+});
+</script>
+{% endblock %}

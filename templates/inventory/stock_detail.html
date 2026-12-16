@@ -1,0 +1,157 @@
+{% extends 'detail_base.html' %}
+{% load static %}
+
+{% block title %}Stock Details - {{ stock.product.name }} - Milizan Investments{% endblock %}
+
+{% block caption %}Inventory / Stock details{% endblock %}
+{% block icon %}bi-box-seam{% endblock %}
+{% block record_name %}{{ stock.product.name }}{% endblock %}
+{% block subtitle %}{{ stock.product.get_product_type_display }}{% endblock %}
+
+{% block actions %}
+<a href="{% url 'inventory:stock_list' %}" class="btn btn-sm btn-light">
+    <i class="bi bi-arrow-left"></i> Back to List
+</a>
+{% endblock %}
+
+{% block metrics %}
+<div><dt>Current Stock</dt><dd>{{ stock.quantity }}</dd></div>
+<div><dt>Minimum Level</dt><dd>{{ stock.minimum_level }}</dd></div>
+<div><dt>Location</dt><dd>{{ stock.location|default:"—" }}</dd></div>
+<div><dt>Movements</dt><dd>{{ movements.count }}</dd></div>
+{% endblock %}
+
+{% block tabs %}
+{% include 'includes/detail_tab.html' with key='movements' label='Movements' only %}
+{% include 'includes/detail_tab.html' with key='adjustments' label='Adjustments' only %}
+{% endblock %}
+
+{% block overview %}
+<div class="row g-3">
+<div class="col-lg-7">
+<section class="card"><div class="card-header"><h6 class="mb-0">Product information</h6></div>
+<div class="card-body">
+<div class="info-rows">
+    <div class="info-row"><span class="info-label">Product Name</span><span class="info-value fw-bold">{{ stock.product.name }}</span></div>
+    <div class="info-row"><span class="info-label">Description</span><span class="info-value"><small>{{ stock.product.description|default:"—" }}</small></span></div>
+    <div class="info-row"><span class="info-label">Unit Price</span><span class="info-value fw-bold">UGX {{ stock.product.unit_price|floatformat:0 }}</span></div>
+    <div class="info-row"><span class="info-label">Type</span><span class="info-value"><span class="badge bg-info">{{ stock.product.get_product_type_display }}</span></span></div>
+</div>
+</div></section>
+</div>
+<div class="col-lg-5">
+<section class="card"><div class="card-header"><h6 class="mb-0">Stock information</h6></div>
+<div class="card-body">
+<div class="info-rows">
+    <div class="info-row"><span class="info-label">Current Stock</span><span class="info-value"><span class="badge bg-primary">{{ stock.quantity }} pcs</span></span></div>
+    <div class="info-row"><span class="info-label">Minimum Level</span><span class="info-value"><span class="badge bg-warning">{{ stock.minimum_level }} pcs</span></span></div>
+    <div class="info-row"><span class="info-label">Status</span><span class="info-value">{% if stock.is_low_stock %}
+            <span class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> Low Stock</span>
+            {% else %}
+            <span class="badge bg-success">In Stock</span>
+            {% endif %}</span></div>
+    <div class="info-row"><span class="info-label">Last Updated</span><span class="info-value"><small class="text-muted">{{ stock.last_updated|date:"d M Y H:i" }}</small></span></div>
+</div>
+</div></section>
+</div>
+</div>
+{% endblock %}
+
+{% block panels %}
+<div class="tab-pane" id="movements" role="tabpanel" aria-labelledby="movements-tab" tabindex="0">
+<div class="card mb-3">
+    <div class="card-header py-2">
+        <h6 class="mb-0"><i class="bi bi-arrow-left-right me-2"></i>Recent Stock Movements <span class="badge bg-secondary ms-2">{{ movements.count }}</span></h6>
+    </div>
+    <div class="card-body py-3">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:15%">Date</th>
+                        <th style="width:15%">Type</th>
+                        <th class="text-center" style="width:12%">Quantity</th>
+                        <th style="width:18%">Reference</th>
+                        <th style="width:20%">Notes</th>
+                        <th style="width:20%">Recorded By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in movements %}
+                    <tr>
+                        <td><small class="text-muted">{{ movement.recorded_at|date:"d M Y" }}</small></td>
+                        <td>
+                            <span class="badge bg-{% if movement.movement_type == 'production' %}success{% elif movement.movement_type == 'sale' %}primary{% elif movement.movement_type == 'damage' %}danger{% else %}secondary{% endif %}">{{ movement.get_movement_type_display }}</span>
+                        </td>
+                        <td class="text-center">
+                            {% if movement.quantity > 0 %}
+                            <span class="badge bg-success">+{{ movement.quantity }}</span>
+                            {% else %}
+                            <span class="badge bg-danger">{{ movement.quantity }}</span>
+                            {% endif %}
+                        </td>
+                        <td><small>{{ movement.reference_number|default:"—" }}</small></td>
+                        <td><small class="text-muted">{{ movement.notes|default:"—"|truncatewords:5 }}</small></td>
+                        <td><small>{{ movement.recorded_by.get_full_name|default:movement.recorded_by.username }}</small></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-3"><em>No movements recorded yet</em></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+<div class="tab-pane" id="adjustments" role="tabpanel" aria-labelledby="adjustments-tab" tabindex="0">
+<div class="card">
+    <div class="card-header py-2">
+        <h6 class="mb-0"><i class="bi bi-sliders me-2"></i>Recent Stock Adjustments <span class="badge bg-secondary ms-2">{{ adjustments.count }}</span></h6>
+    </div>
+    <div class="card-body py-3">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:13%">Date</th>
+                        <th class="text-center" style="width:10%">Before</th>
+                        <th class="text-center" style="width:10%">After</th>
+                        <th class="text-center" style="width:10%">Diff</th>
+                        <th style="width:17%">Reason</th>
+                        <th style="width:25%">Notes</th>
+                        <th style="width:15%">Adjusted By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for adjustment in adjustments %}
+                    <tr>
+                        <td><small class="text-muted">{{ adjustment.adjusted_at|date:"d M Y" }}</small></td>
+                        <td class="text-center"><span class="badge bg-secondary">{{ adjustment.quantity_before }}</span></td>
+                        <td class="text-center"><span class="badge bg-primary">{{ adjustment.quantity_after }}</span></td>
+                        <td class="text-center">
+                            {% if adjustment.quantity_difference > 0 %}
+                            <span class="badge bg-success">+{{ adjustment.quantity_difference }}</span>
+                            {% elif adjustment.quantity_difference < 0 %}
+                            <span class="badge bg-danger">{{ adjustment.quantity_difference }}</span>
+                            {% else %}
+                            <span class="badge bg-secondary">0</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-info">{{ adjustment.get_reason_display }}</span></td>
+                        <td><small class="text-muted">{{ adjustment.notes|default:"—"|truncatewords:5 }}</small></td>
+                        <td><small>{{ adjustment.adjusted_by.get_full_name|default:adjustment.adjusted_by.username }}</small></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-3"><em>No adjustments recorded yet</em></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}

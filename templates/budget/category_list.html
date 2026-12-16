@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Budget Categories - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-tags"></i> Budget Categories</h1>
+            <p class="mb-0">Manage budget categories for organizing expenses and budgets</p>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createCategoryModal">
+            <i class="bi bi-plus-circle"></i> New Category
+        </button>
+    </div>
+</div>
+
+<!-- Categories Grid -->
+<div class="row">
+    {% for category in categories %}
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h5 class="card-title mb-1">
+                            <i class="bi bi-tag-fill text-primary"></i> {{ category.name }}
+                        </h5>
+                        {% if category.description %}
+                        <p class="text-muted small mb-0">{{ category.description }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-link text-dark" type="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-three-dots-vertical"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#" onclick="editCategory({{ category.id }})">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a></li>
+                            <li><a class="dropdown-item text-danger" href="#" onclick="deleteCategory({{ category.id }}, '{{ category.name }}')">
+                                <i class="bi bi-trash"></i> Delete
+                            </a></li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="row text-center mt-3">
+                    <div class="col-6">
+                        <div class="border-end">
+                            <h4 class="mb-0 text-primary">{{ category.budgets.count }}</h4>
+                            <small class="text-muted">Budgets</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="mb-0 text-danger">{{ category.expenses.count }}</h4>
+                        <small class="text-muted">Expenses</small>
+                    </div>
+                </div>
+                
+                {% if category.budgets.exists %}
+                <div class="mt-3">
+                    <h6 class="text-muted small mb-2">Recent Budgets:</h6>
+                    <ul class="list-unstyled mb-0 small">
+                        {% for budget in category.budgets.all|slice:":3" %}
+                        <li class="mb-1">
+                            <i class="bi bi-wallet2 text-primary"></i> {{ budget.name }}
+                            <span class="text-muted">(UGX {{ budget.allocated_amount|floatformat:0 }})</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer bg-light">
+                <small class="text-muted">
+                    <i class="bi bi-clock"></i> Created {{ category.created_at|date:"d M Y" }}
+                </small>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle"></i> No categories created yet. Click "New Category" to create one.
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Categories Table (Alternative View) -->
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> All Categories (Table View)
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="categoriesTable">
+                <thead>
+                    <tr>
+                        <th>Category Name</th>
+                        <th>Description</th>
+                        <th>Budgets</th>
+                        <th>Expenses</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for category in categories %}
+                    <tr>
+                        <td><strong><i class="bi bi-tag-fill text-primary"></i> {{ category.name }}</strong></td>
+                        <td>{{ category.description|truncatewords:15|default:"-" }}</td>
+                        <td><span class="badge bg-primary">{{ category.budgets.count }}</span></td>
+                        <td><span class="badge bg-danger">{{ category.expenses.count }}</span></td>
+                        <td>
+                            {% if category.is_active %}
+                            <span class="badge bg-success">Active</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ category.created_at|date:"d M Y" }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="viewCategory({{ category.id }})" title="View Details">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-warning" onclick="editCategory({{ category.id }})" title="Edit">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteCategory({{ category.id }}, '{{ category.name }}')" title="Delete">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create Category Modal -->
+<div class="modal fade" id="createCategoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Create New Category</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createCategoryForm">
+                    <div class="mb-3">
+                        <label class="form-label">Category Name *</label>
+                        <input type="text" class="form-control" name="name" required placeholder="e.g., Operations, Marketing, HR">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="3" placeholder="Brief description of this category..."></textarea>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Categories help organize budgets and expenses into logical groups.
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitCreateCategory()">
+                    <i class="bi bi-save"></i> Create Category
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Category Modal -->
+<div class="modal fade" id="editCategoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil"></i> Edit Category</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editCategoryForm">
+                    <input type="hidden" name="category_id" id="edit_category_id">
+                    <div class="mb-3">
+                        <label class="form-label">Category Name *</label>
+                        <input type="text" class="form-control" name="name" id="edit_category_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" id="edit_category_description" rows="3"></textarea>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="is_active" id="edit_category_active" checked>
+                        <label class="form-check-label" for="edit_category_active">Active</label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitEditCategory()">
+                    <i class="bi bi-save"></i> Update Category
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize DataTable with proper configuration
+        $('#categoriesTable').DataTable({
+            order: [[5, 'desc']],
+            pageLength: 25,
+            columnDefs: [
+                { orderable: false, targets: -1 } // Disable sorting on Actions column
+            ],
+            language: {
+                emptyTable: "No categories created yet. Click 'New Category' to create one."
+            }
+        });
+    });
+    
+    function submitCreateCategory() {
+        const form = document.getElementById('createCategoryForm');
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+        
+        fetch('/budget/ajax/category/create/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Category created successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('Error creating category: ' + error);
+        });
+    }
+    
+    function viewCategory(id) {
+        window.location.href = `/budget/categories/${id}/`;
+    }
+
+    function editCategory(id) {
+        fetch(`/budget/ajax/category/${id}/`)
+            .then(response => response.json())
+            .then(data => {
+                if (!data.success) {
+                    alert('Error loading category: ' + (data.message || 'Unknown error'));
+                    return;
+                }
+                const c = data.category;
+                document.getElementById('edit_category_id').value = c.id;
+                document.getElementById('edit_category_name').value = c.name;
+                document.getElementById('edit_category_description').value = c.description || '';
+                document.getElementById('edit_category_active').checked = c.is_active;
+                new bootstrap.Modal(document.getElementById('editCategoryModal')).show();
+            })
+            .catch(error => alert('Error loading category: ' + error));
+    }
+
+    function submitEditCategory() {
+        const categoryId = document.getElementById('edit_category_id').value;
+        const form = document.getElementById('editCategoryForm');
+        const data = Object.fromEntries(new FormData(form).entries());
+        data.is_active = document.getElementById('edit_category_active').checked ? 'on' : '';
+        delete data.category_id;
+        fetch(`/budget/ajax/category/${categoryId}/update/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                bootstrap.Modal.getInstance(document.getElementById('editCategoryModal')).hide();
+                setTimeout(() => location.reload(), 600);
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => alert('Error updating category: ' + error));
+    }
+
+    function deleteCategory(id, name) {
+        if (confirm('Are you sure you want to delete category: ' + name + '?\n\nCategories with budgets or expenses cannot be deleted.')) {
+            fetch(`/budget/ajax/category/${id}/delete/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => alert('Error deleting category: ' + error));
+        }
+    }
+</script>
+
+{% endblock %}

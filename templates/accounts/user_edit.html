@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit User - {{ edit_user.username }} - Milizan Investments{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-person-gear"></i> Edit User</h1>
+            <p class="mb-0">Editing: {{ edit_user.username }}</p>
+        </div>
+        <a href="{% url 'accounts:user_list' %}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Users
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pencil"></i> User Details
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Username</label>
+                            <input type="text" class="form-control" value="{{ edit_user.username }}" disabled>
+                            <small class="text-muted">Username cannot be changed</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" name="email" value="{{ edit_user.email }}">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">First Name</label>
+                            <input type="text" class="form-control" name="first_name" value="{{ edit_user.first_name }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" class="form-control" name="last_name" value="{{ edit_user.last_name }}">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">New Password</label>
+                            <input type="password" class="form-control" name="password" placeholder="Leave blank to keep current">
+                            <small class="text-muted">Only fill if you want to change the password</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Role <span class="text-danger">*</span></label>
+                            <select class="form-select" name="role" required>
+                                <option value="sales_staff" {% if edit_user.role == 'sales_staff' %}selected{% endif %}>Sales Staff</option>
+                                <option value="production_staff" {% if edit_user.role == 'production_staff' %}selected{% endif %}>Production Staff</option>
+                                <option value="inventory_clerk" {% if edit_user.role == 'inventory_clerk' %}selected{% endif %}>Inventory Clerk</option>
+                                <option value="accountant" {% if edit_user.role == 'accountant' %}selected{% endif %}>Accountant</option>
+                                <option value="sales_manager" {% if edit_user.role == 'sales_manager' %}selected{% endif %}>Sales Manager</option>
+                                <option value="production_manager" {% if edit_user.role == 'production_manager' %}selected{% endif %}>Production Manager</option>
+                                <option value="manager" {% if edit_user.role == 'manager' %}selected{% endif %}>Manager</option>
+                                <option value="admin" {% if edit_user.role == 'admin' %}selected{% endif %}>Administrator</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Department</label>
+                            <select class="form-select" name="department">
+                                <option value="">-- No Department --</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept.id }}" {% if edit_user.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">User Role (Permissions)</label>
+                            <select class="form-select" name="user_role">
+                                <option value="">-- Use Legacy Role --</option>
+                                {% for role in roles %}
+                                <option value="{{ role.id }}" {% if edit_user.user_role_id == role.id %}selected{% endif %}>{{ role.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">Leave empty to use permissions from Role field above</small>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="is_active" id="isActive" {% if edit_user.is_active %}checked{% endif %}>
+                                <label class="form-check-label" for="isActive">
+                                    Active User
+                                </label>
+                            </div>
+                            <small class="text-muted">Inactive users cannot log in</small>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'accounts:user_list' %}" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-info-circle"></i> User Info
+            </div>
+            <div class="card-body">
+                <p><strong>Created:</strong><br>{{ edit_user.date_joined|date:"d M Y, H:i" }}</p>
+                <p><strong>Last Login:</strong><br>{{ edit_user.last_login|date:"d M Y, H:i"|default:"Never" }}</p>
+                <p><strong>Superuser:</strong><br>
+                    {% if edit_user.is_superuser %}
+                    <span class="badge bg-danger">Yes</span>
+                    {% else %}
+                    <span class="badge bg-secondary">No</span>
+                    {% endif %}
+                </p>
+                <p><strong>Staff Status:</strong><br>
+                    {% if edit_user.is_staff %}
+                    <span class="badge bg-info">Staff</span>
+                    {% else %}
+                    <span class="badge bg-secondary">Not Staff</span>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        
+        <div class="card mt-3">
+            <div class="card-header">
+                <i class="bi bi-shield-check"></i> Current Permissions
+            </div>
+            <div class="card-body">
+                {% if edit_user.is_superuser or edit_user.role == 'admin' %}
+                <p class="text-success"><i class="bi bi-check-circle"></i> Full System Access</p>
+                {% else %}
+                <p><strong>Accessible Modules:</strong></p>
+                <ul class="list-unstyled">
+                    {% for module in edit_user.get_accessible_modules %}
+                    <li><i class="bi bi-check text-success"></i> {{ module|title }}</li>
+                    {% empty %}
+                    <li class="text-muted">No modules assigned</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

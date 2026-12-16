@@ -1,0 +1,70 @@
+{% extends 'meal_requests/base.html' %}
+
+{% block title %}Inventory Movements - Logistics{% endblock %}
+
+{% block content %}
+<style>
+    .container-fluid { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .breadcrumb { margin-bottom: 0.5rem; padding: 0.3rem 0; font-size: 0.75rem; }
+    .page-header { margin-bottom: 0.3rem; }
+    .page-header h3 { font-size: 1rem; margin-bottom: 0; }
+    .card { margin-bottom: 1rem; }
+    .card-body { padding: 0.5rem; }
+    .table { font-size: 0.8rem; margin-bottom: 0; }
+    .table thead th { padding: 0.3rem 0.4rem; vertical-align: middle; border-bottom: 1px solid #dee2e6; }
+    .table tbody td { padding: 0.2rem 0.4rem; vertical-align: middle; }
+    .btn-compact { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
+</style>
+
+<div class="container-fluid">
+    <nav aria-label="breadcrumb" class="mb-2">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'logistics_dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'logistics_inventory_list' %}">Inventory Management</a></li>
+            <li class="breadcrumb-item active">Movements</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between mb-2 page-header">
+        <h3>Inventory Movements</h3>
+        <a href="{% url 'record_logistics_inventory_movement' %}" class="btn btn-primary btn-compact">Record Movement</a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Action</th>
+                            <th>Quantity</th>
+                            <th>Previous</th>
+                            <th>New</th>
+                            <th>Supplier</th>
+                            <th>By</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in movements %}
+                        <tr>
+                            <td>{{ m.inventory_item.name }}</td>
+                            <td>{{ m.get_action_display }}</td>
+                            <td>{{ m.quantity_changed }}</td>
+                            <td>{{ m.previous_stock }}</td>
+                            <td>{{ m.new_stock }}</td>
+                            <td>{% if m.supplier %}{{ m.supplier.name }}{% else %}<span class="text-muted">-</span>{% endif %}</td>
+                            <td>{% if m.changed_by %}{{ m.changed_by.get_full_name }}{% endif %}</td>
+                            <td>{{ m.changed_at }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="8" class="text-center text-muted">No movements found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

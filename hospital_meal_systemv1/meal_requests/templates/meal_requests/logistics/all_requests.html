@@ -1,0 +1,290 @@
+{% extends 'meal_requests/base.html' %}
+
+{% block title %}All Meal Requests - Logistics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="bi bi-list-ul"></i> All Meal Requests
+    </h1>
+    <p class="text-muted">View and manage all meal requests</p>
+</div>
+
+<!-- Filters and Search -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-funnel"></i> Filter Requests</h5>
+        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+            <i class="bi bi-chevron-down"></i> Toggle Filters
+        </button>
+    </div>
+    <div class="card-body collapse show" id="filterCollapse">
+        <!-- Quick Filters -->
+        <div class="mb-2">
+            <label class="form-label fw-bold">Quick Filters:</label>
+            <div class="btn-group btn-group-sm" role="group">
+                <button type="button" class="btn btn-outline-primary" onclick="setDateFilter('today')">Today</button>
+                <button type="button" class="btn btn-outline-primary" onclick="setDateFilter('week')">This Week</button>
+                <button type="button" class="btn btn-outline-primary" onclick="setDateFilter('month')">This Month</button>
+                <button type="button" class="btn btn-outline-primary" onclick="setDateFilter('year')">This Year</button>
+            </div>
+        </div>
+        
+        <form method="get" id="filterForm" class="row g-2 align-items-end">
+            <div class="col-md-3 col-lg-2">
+                <label for="status" class="form-label mb-1 small">Status</label>
+                <select name="status" id="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="DRAFT" {% if request.GET.status == 'DRAFT' %}selected{% endif %}>Draft</option>
+                    <option value="SUBMITTED" {% if request.GET.status == 'SUBMITTED' %}selected{% endif %}>Submitted</option>
+                    <option value="CONFIRMED" {% if request.GET.status == 'CONFIRMED' %}selected{% endif %}>Confirmed</option>
+                    <option value="FINALIZED" {% if request.GET.status == 'FINALIZED' %}selected{% endif %}>Finalized</option>
+                    <option value="COMPLETED" {% if request.GET.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                    <option value="CANCELLED" {% if request.GET.status == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <label for="month" class="form-label mb-1 small">Month</label>
+                <select name="month" id="month" class="form-select form-select-sm">
+                    <option value="">All Months</option>
+                    <option value="1" {% if request.GET.month == '1' %}selected{% endif %}>January</option>
+                    <option value="2" {% if request.GET.month == '2' %}selected{% endif %}>February</option>
+                    <option value="3" {% if request.GET.month == '3' %}selected{% endif %}>March</option>
+                    <option value="4" {% if request.GET.month == '4' %}selected{% endif %}>April</option>
+                    <option value="5" {% if request.GET.month == '5' %}selected{% endif %}>May</option>
+                    <option value="6" {% if request.GET.month == '6' %}selected{% endif %}>June</option>
+                    <option value="7" {% if request.GET.month == '7' %}selected{% endif %}>July</option>
+                    <option value="8" {% if request.GET.month == '8' %}selected{% endif %}>August</option>
+                    <option value="9" {% if request.GET.month == '9' %}selected{% endif %}>September</option>
+                    <option value="10" {% if request.GET.month == '10' %}selected{% endif %}>October</option>
+                    <option value="11" {% if request.GET.month == '11' %}selected{% endif %}>November</option>
+                    <option value="12" {% if request.GET.month == '12' %}selected{% endif %}>December</option>
+                </select>
+            </div>
+            <div class="col-md-2 col-lg-1">
+                <label for="year" class="form-label mb-1 small">Year</label>
+                <select name="year" id="year" class="form-select form-select-sm">
+                    <option value="">All Years</option>
+                    {% for y in years %}
+                    <option value="{{ y }}" {% if request.GET.year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 col-lg-2">
+                <label for="date_from" class="form-label mb-1 small">From Date</label>
+                <input type="date" name="date_from" id="date_from" class="form-control form-control-sm" value="{{ request.GET.date_from }}">
+            </div>
+            <div class="col-md-2 col-lg-2">
+                <label for="date_to" class="form-label mb-1 small">To Date</label>
+                <input type="date" name="date_to" id="date_to" class="form-control form-control-sm" value="{{ request.GET.date_to }}">
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <label for="ward" class="form-label mb-1 small">Ward</label>
+                <select name="ward" id="ward" class="form-select form-select-sm">
+                    <option value="">All Wards</option>
+                    {% for ward in wards %}
+                    <option value="{{ ward.id }}" {% if request.GET.ward == ward.id|stringformat:"s" %}selected{% endif %}>{{ ward.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-2">
+                <label for="department" class="form-label mb-1 small">Department</label>
+                <select name="department" id="department" class="form-select form-select-sm">
+                    <option value="">All Departments</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}" {% if request.GET.department == dept.id|stringformat:"s" %}selected{% endif %}>{{ dept.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 col-lg-3">
+                <label for="search" class="form-label mb-1 small">Search</label>
+                <input type="text" name="search" id="search" class="form-control form-control-sm" placeholder="Request #, nurse name..." value="{{ request.GET.search }}">
+            </div>
+            <div class="col-md-3 col-lg-2 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-search"></i> Filter
+                </button>
+                <a href="{% url 'logistics_all_requests' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-x-circle"></i> Clear
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Active Filters Display -->
+{% if request.GET.status or request.GET.month or request.GET.year or request.GET.date_from or request.GET.date_to or request.GET.ward or request.GET.department or request.GET.search %}
+<div class="alert alert-info mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <strong><i class="bi bi-funnel-fill"></i> Active Filters:</strong>
+            {% if request.GET.status %}
+                <span class="badge bg-primary ms-2">Status: {{ request.GET.status }}</span>
+            {% endif %}
+            {% if request.GET.month %}
+                <span class="badge bg-primary ms-2">Month: {{ request.GET.month }}</span>
+            {% endif %}
+            {% if request.GET.year %}
+                <span class="badge bg-primary ms-2">Year: {{ request.GET.year }}</span>
+            {% endif %}
+            {% if request.GET.date_from %}
+                <span class="badge bg-primary ms-2">From: {{ request.GET.date_from }}</span>
+            {% endif %}
+            {% if request.GET.date_to %}
+                <span class="badge bg-primary ms-2">To: {{ request.GET.date_to }}</span>
+            {% endif %}
+            {% if request.GET.ward %}
+                <span class="badge bg-primary ms-2">Ward Filter Applied</span>
+            {% endif %}
+            {% if request.GET.department %}
+                <span class="badge bg-primary ms-2">Department Filter Applied</span>
+            {% endif %}
+            {% if request.GET.search %}
+                <span class="badge bg-primary ms-2">Search: "{{ request.GET.search }}"</span>
+            {% endif %}
+        </div>
+        <a href="{% url 'logistics_all_requests' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-x"></i> Clear All
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Results -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            <i class="bi bi-table"></i> Meal Requests
+            <span class="badge bg-secondary ms-2">{{ meal_requests.count }} total</span>
+        </h5>
+        <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="small text-muted">Show</span>
+                <select id="mealReqPerPage" class="form-select form-select-sm" style="width: auto;">
+                    <option value="10">10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                    <option value="all">All</option>
+                </select>
+            </div>
+            <button class="btn btn-sm btn-success" onclick="exportToExcel()">
+                <i class="bi bi-file-earmark-excel"></i> Export
+            </button>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        {% if meal_requests %}
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0" id="mealReqTable">
+                <thead>
+                    <tr>
+                        <th>Request #</th>
+                        <th>Ward/Department</th>
+                        <th>Items</th>
+                        <th>Date</th>
+                        <th>Requested By</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for meal_request in meal_requests %}
+                    <tr>
+                        <td><strong>#{{ meal_request.request_number }}</strong></td>
+                        <td>
+                            <div>
+                                <strong>{{ meal_request.ward.name }}</strong><br>
+                                <small class="text-muted">{{ meal_request.department.name }}</small>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-info">{{ meal_request.items.count }} items</span>
+                            {% if meal_request.snacks.count > 0 %}
+                                <span class="badge bg-secondary">{{ meal_request.snacks.count }} snacks</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ meal_request.date|date:"M d, Y" }}</td>
+                        <td>{{ meal_request.requested_by.get_full_name|default:meal_request.requested_by.username }}</td>
+                        <td>{{ meal_request.get_status_display }}</td>
+                        <td class="text-nowrap">
+                            <a href="{% url 'logistics_view_request' meal_request.id %}" class="text-primary" title="View">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <nav class="p-3">
+            <ul class="pagination pagination-sm justify-content-center mb-0" id="mealReqPagination"></ul>
+        </nav>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+            <p class="text-muted mt-3">No meal requests found</p>
+            <p class="text-muted">Try adjusting your filters</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+new TablePaginator('mealReqTable', 'mealReqPagination', 'mealReqPerPage', 10);
+function exportToExcel() {
+    window.location.href = "{% url 'logistics_all_requests' %}?export=excel&{{ request.GET.urlencode }}";
+}
+
+// Quick date filter functions
+function setDateFilter(period) {
+    const today = new Date();
+    const dateFrom = document.getElementById('date_from');
+    const dateTo = document.getElementById('date_to');
+    const monthSelect = document.getElementById('month');
+    const yearSelect = document.getElementById('year');
+    
+    // Clear month and year when using date range
+    monthSelect.value = '';
+    yearSelect.value = '';
+    
+    // Format date as YYYY-MM-DD
+    const formatDate = (date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
+    
+    switch(period) {
+        case 'today':
+            dateFrom.value = formatDate(today);
+            dateTo.value = formatDate(today);
+            break;
+        case 'week':
+            const startOfWeek = new Date(today);
+            startOfWeek.setDate(today.getDate() - today.getDay()); // Sunday
+            const endOfWeek = new Date(today);
+            endOfWeek.setDate(startOfWeek.getDate() + 6); // Saturday
+            dateFrom.value = formatDate(startOfWeek);
+            dateTo.value = formatDate(endOfWeek);
+            break;
+        case 'month':
+            monthSelect.value = String(today.getMonth() + 1);
+            yearSelect.value = String(today.getFullYear());
+            dateFrom.value = '';
+            dateTo.value = '';
+            break;
+        case 'year':
+            yearSelect.value = String(today.getFullYear());
+            monthSelect.value = '';
+            dateFrom.value = '';
+            dateTo.value = '';
+            break;
+    }
+    
+    // Submit the form
+    document.getElementById('filterForm').submit();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,1097 @@
+{% extends 'meal_requests/base.html' %}
+{% load static %}
+
+{% block title %}Generate Reports & Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="bi bi-file-earmark-bar-graph"></i> Reports & Analytics
+    </h1>
+    <p class="text-muted">Generate detailed reports with trends and insights</p>
+</div>
+
+<!-- Report Generation Form -->
+<div class="row mb-2">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header py-2">
+                <h5 class="mb-0"><i class="bi bi-calendar-range"></i> Select Report Period</h5>
+            </div>
+            <div class="card-body py-2">
+                <form method="get" id="reportForm">
+                    <div class="row g-2">
+                        <div class="col-md-2">
+                            <label class="form-label mb-1">Start Date</label>
+                            <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label mb-1">End Date</label>
+                            <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label mb-1">Quick Select</label>
+                            <select class="form-select form-select-sm" id="quickSelect">
+                                <option value="">Custom Range</option>
+                                <option value="today">Today</option>
+                                <option value="week">This Week</option>
+                                <option value="month">This Month</option>
+                                <option value="last_month">Last Month</option>
+                                <option value="quarter">This Quarter</option>
+                                <option value="year">This Year</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end gap-1">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="bi bi-search"></i> Generate
+                            </button>
+                            <a href="{% url 'logistics_download_reports' %}?start_date={{ start_date }}&end_date={{ end_date }}" class="btn btn-success btn-sm" id="exportExcelBtn">
+                                <i class="bi bi-file-earmark-excel"></i> Export Excel
+                            </a>
+                            <a href="{% url 'download_meal_count_report' %}?year={{ start_date|date:'Y' }}" class="btn btn-info btn-sm">
+                                <i class="bi bi-calendar-month"></i> Monthly Excel (Horizontal)
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Horizontal Monthly Excel Report Section -->
+<div class="row mb-2">
+    <div class="col-12">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white py-2">
+                <h5 class="mb-0"><i class="bi bi-calendar-month"></i> Monthly Excel Report (Horizontal Layout)</h5>
+            </div>
+            <div class="card-body py-2">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <p class="mb-0 small">
+                            <strong>Generate comprehensive monthly Excel report with horizontal layout:</strong><br>
+                            • All 12 months displayed horizontally across columns<br>
+                            • Daily breakdown with dates in DD/MM/YYYY format<br>
+                            • Meal type analysis and weighted calculations
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="mb-2">
+                            <label class="form-label mb-1 small">Select Year:</label>
+                            <select id="yearSelect" class="form-select form-select-sm">
+                                {% for year_option in years %}
+                                    <option value="{{ year_option }}" {% if start_date and year_option == start_date|date:'Y' %}selected{% endif %}>{{ year_option }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button id="downloadMonthlyExcel" class="btn btn-info btn-sm w-100">
+                            <i class="bi bi-download"></i> Download Monthly Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if report_data %}
+<!-- Statistics Cards -->
+<div class="row mb-2 g-2">
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card p-2">
+            <div class="stat-icon">
+                <i class="bi bi-clipboard-data"></i>
+            </div>
+            <div class="stat-value">{{ report_data.total_requests }}</div>
+            <div class="stat-label">Total Requests</div>
+            <small class="text-muted d-block mt-1">{{ report_data.period_label }}</small>
+            <button class="btn btn-sm  mt-2 w-100" onclick="openStatModal('total_requests')" style="color: crimson;">
+                <i class="bi bi-info-circle"></i> View Details
+            </button>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card p-2">
+            <div class="stat-icon">
+                <i class="bi bi-egg-fried"></i>
+            </div>
+            <div class="stat-value">{{ report_data.total_meals }}</div>
+            <div class="stat-label">Total Meals</div>
+            <small class="text-muted d-block mt-1">Served</small>
+            <button class="btn btn-sm  mt-2 w-100" onclick="openStatModal('total_meals')" style="color: crimson;">
+                <i class="bi bi-info-circle"></i> View Details
+            </button>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card p-2">
+            <div class="stat-icon">
+                <i class="bi bi-cup-straw"></i>
+            </div>
+            <div class="stat-value">{{ report_data.total_snacks }}</div>
+            <div class="stat-label">Total Snacks</div>
+            <small class="text-muted d-block mt-1">Requested</small>
+            <button class="btn btn-sm  mt-2 w-100" onclick="openStatModal('total_snacks')" style="color: crimson;">
+                <i class="bi bi-info-circle"></i> View Details
+            </button>
+        </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6">
+        <div class="stat-card p-2">
+            <div class="stat-icon">
+                <i class="bi bi-calendar-check"></i>
+            </div>
+            <div class="stat-value">{{ report_data.avg_per_day|floatformat:0 }}</div>
+            <div class="stat-label">Avg. Requests/Day</div>
+            <small class="text-muted d-block mt-1">{{ report_data.days_in_period }} days</small>
+            <button class="btn btn-sm  mt-2 w-100" onclick="openStatModal('avg_per_day')" style="color: crimson;">
+                <i class="bi bi-info-circle"></i> View Details
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row mb-2 g-2">
+    <!-- Trend Chart -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> Request Trends</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="openStatModal('request_trends')">
+                    <i class="bi bi-info-circle"></i> View Details
+                </button>
+            </div>
+            <div class="card-body py-2">
+                <canvas id="trendChart" height="60"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Status Breakdown -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Status Breakdown</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="openStatModal('status_breakdown')">
+                    <i class="bi bi-info-circle"></i> View Details
+                </button>
+            </div>
+            <div class="card-body py-2">
+                <div style="max-width: 200px; margin: 0 auto;">
+                    <canvas id="statusChart" height="40"></canvas>
+                </div>
+                <div class="mt-2">
+                    {% for status in report_data.status_breakdown %}
+                    <div class="d-flex justify-content-between align-items-center mb-1 small">
+                        <span><i class="bi bi-circle-fill status-dot" data-color="{{ status.color }}"></i> {{ status.label }}</span>
+                        <strong>{{ status.value }}</strong>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row mb-2 g-2">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Meal Period Distribution</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="openStatModal('meal_period_distribution')">
+                    <i class="bi bi-info-circle"></i> View Details
+                </button>
+            </div>
+            <div class="card-body py-2">
+                <canvas id="mealPeriodChart" height="80"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-list-check"></i> Diet Type Analysis</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="openStatModal('diet_type_analysis')">
+                    <i class="bi bi-info-circle"></i> View Details
+                </button>
+            </div>
+            <div class="card-body py-2">
+                <canvas id="dietTypeChart" height="80"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Department & Ward Breakdown -->
+<div class="row mb-2 g-2">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-building"></i> Department Breakdown</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="openStatModal('department_breakdown')">
+                    <i class="bi bi-info-circle"></i> View Details
+                </button>
+            </div>
+            <div class="card-body py-2">
+                <canvas id="departmentChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-hospital"></i> Ward Breakdown</h5>
+                <button class="btn btn-sm btn-outline-primary" onclick="openStatModal('ward_breakdown')">
+                    <i class="bi bi-info-circle"></i> View Details
+                </button>
+            </div>
+            <div class="card-body py-2">
+                <canvas id="wardChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle"></i> Select a date range above to generate report with charts and analytics.
+</div>
+{% endif %}
+
+<!-- Statistics Detail Modal -->
+<div class="modal fade" id="statModal" tabindex="-1" aria-labelledby="statModalLabel" aria-hidden="true">
+    <div class="modal-dialog" style="max-width: 80%;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="statModalLabel">
+                    <i class="bi bi-clipboard-data"></i> Statistics Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-header py-2 bg-light">
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-3">
+                        <label class="form-label mb-0 small">Start Date:</label>
+                        <input type="date" id="modalStartDate" class="form-control form-control-sm" value="{{ start_date }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label mb-0 small">End Date:</label>
+                        <input type="date" id="modalEndDate" class="form-control form-control-sm" value="{{ end_date }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label mb-0 small">Date Range:</label>
+                        <div class="small text-muted" id="modalDateDisplay">{{ start_date|date:'d M Y' }} - {{ end_date|date:'d M Y' }}</div>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="button" class="btn btn-primary btn-sm w-100" onclick="applyModalDateFilter()">
+                            <i class="bi bi-search"></i> Apply Filter
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-body" id="statModalBody">
+                <div id="statModalTextContent">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Loading detailed statistics...</p>
+                    </div>
+                </div>
+                <div id="statModalChartContainer" class="mt-3" style="display: none; height: 250px;">
+                    <canvas id="statModalChart"></canvas>
+                </div>
+                <div id="statModalReportSection" class="mt-4">
+                    <div class="card bg-light">
+                        <div class="card-header py-2">
+                            <h6 class="mb-0"><i class="bi bi-file-text"></i> Detailed Report</h6>
+                        </div>
+                        <div class="card-body py-2">
+                            <p class="mb-1 small"><strong>Summary:</strong> This section provides a comprehensive analysis of the selected metric.</p>
+                            <p class="mb-0 small text-muted">Click on different cards to view detailed reports for each statistic.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="exportStatDetails()">
+                    <i class="bi bi-download"></i> Export Details
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+{% if report_data %}{{ report_data.chart_json|json_script:"reportChartData" }}{% endif %}
+<script>
+// Quick date selection
+document.getElementById('quickSelect').addEventListener('change', function() {
+    const value = this.value;
+    if (!value) return;
+    
+    const today = new Date();
+    let startDate, endDate;
+    
+    switch(value) {
+        case 'today':
+            startDate = endDate = today;
+            break;
+        case 'week':
+            startDate = new Date(today.setDate(today.getDate() - today.getDay()));
+            endDate = new Date();
+            break;
+        case 'month':
+            startDate = new Date(today.getFullYear(), today.getMonth(), 1);
+            endDate = new Date();
+            break;
+        case 'last_month':
+            startDate = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+            endDate = new Date(today.getFullYear(), today.getMonth(), 0);
+            break;
+        case 'quarter':
+            const quarter = Math.floor(today.getMonth() / 3);
+            startDate = new Date(today.getFullYear(), quarter * 3, 1);
+            endDate = new Date();
+            break;
+        case 'year':
+            startDate = new Date(today.getFullYear(), 0, 1);
+            endDate = new Date();
+            break;
+    }
+    
+    document.querySelector('input[name="start_date"]').value = startDate.toISOString().split('T')[0];
+    document.querySelector('input[name="end_date"]').value = endDate.toISOString().split('T')[0];
+});
+
+// Export Excel: always use the dates currently selected in the form
+document.getElementById('exportExcelBtn').addEventListener('click', function(e) {
+    e.preventDefault();
+    const startDate = document.querySelector('input[name="start_date"]').value;
+    const endDate = document.querySelector('input[name="end_date"]').value;
+    const exportBaseUrl = "{% url 'logistics_download_reports' %}";
+    window.location.href = exportBaseUrl + "?start_date=" + startDate + "&end_date=" + endDate;
+});
+
+// Monthly Excel Download
+document.getElementById('downloadMonthlyExcel').addEventListener('click', function() {
+    const selectedYear = document.getElementById('yearSelect').value;
+    const baseUrl = "{% url 'download_meal_count_report' %}";
+    const url = baseUrl + "?year=" + selectedYear;
+    window.location.href = url;
+});
+
+// Modal Functions
+let currentStatType = null;
+
+function openStatModal(statType) {
+    currentStatType = statType;
+    const modal = new bootstrap.Modal(document.getElementById('statModal'));
+    const modalBody = document.getElementById('statModalBody');
+    const modalLabel = document.getElementById('statModalLabel');
+
+    const titles = {
+        'total_requests': '<i class="bi bi-clipboard-data"></i> Total Requests Details',
+        'total_meals': '<i class="bi bi-egg-fried"></i> Total Meals Details',
+        'total_snacks': '<i class="bi bi-cup-straw"></i> Total Snacks Details',
+        'avg_per_day': '<i class="bi bi-calendar-check"></i> Average Daily Requests Details',
+        'request_trends': '<i class="bi bi-graph-up"></i> Request Trends Details',
+        'status_breakdown': '<i class="bi bi-pie-chart"></i> Status Breakdown Details',
+        'meal_period_distribution': '<i class="bi bi-bar-chart"></i> Meal Period Distribution Details',
+        'diet_type_analysis': '<i class="bi bi-list-check"></i> Diet Type Analysis Details',
+        'department_breakdown': '<i class="bi bi-building"></i> Department Breakdown Details',
+        'ward_breakdown': '<i class="bi bi-hospital"></i> Ward Breakdown Details'
+    };
+    modalLabel.innerHTML = titles[statType] || 'Statistics Details';
+
+    document.getElementById('statModalTextContent').innerHTML = `<div class="text-center"><div class="spinner-border text-primary" role="status"></div><p class="mt-2">Loading...</p></div>`;
+    document.getElementById('statModalChartContainer').style.display = 'none';
+    modal.show();
+    loadStatDetails(statType);
+}
+
+function loadStatDetails(statType) {
+    const modalBody = document.getElementById('statModalBody');
+    const details = statDetailsStore[statType];
+    
+    if (!details) {
+        console.error('Details not found for statType:', statType);
+        return;
+    }
+
+    setTimeout(() => {
+        const chartContainer = document.getElementById('statModalChartContainer');
+        const chartCanvas = document.getElementById('statModalChart');
+        
+        // Build text content
+        let html = `
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body text-center">
+                            <h3>${details.value}</h3>
+                            <p class="mb-0">${details.title}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <h6>Analysis</h6>
+                    <p>${details.analysis}</p>
+                </div>
+            </div>`;
+        
+        // Show chart for chart-type modals
+        const chartTypes = ['request_trends', 'status_breakdown', 'meal_period_distribution', 'diet_type_analysis', 'department_breakdown', 'ward_breakdown'];
+        if (chartTypes.includes(statType)) {
+            chartContainer.style.display = 'block';
+            // Destroy previous chart if exists
+            if (window.modalChart) {
+                window.modalChart.destroy();
+            }
+            // Get chart data from existing charts
+            let chartData, chartType, chartOptions;
+            if (statType === 'request_trends') {
+                chartType = 'line';
+                chartData = {
+                    labels: chartDataStore.trend.labels,
+                    datasets: [{
+                        label: 'Requests',
+                        data: chartDataStore.trend.data,
+                        borderColor: '#4472C4',
+                        backgroundColor: 'rgba(68, 114, 196, 0.2)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                };
+            } else if (statType === 'status_breakdown') {
+                chartType = 'doughnut';
+                chartData = {
+                    labels: chartDataStore.status.labels,
+                    datasets: [{
+                        data: chartDataStore.status.data,
+                        backgroundColor: chartDataStore.status.colors
+                    }]
+                };
+            } else if (statType === 'meal_period_distribution') {
+                chartType = 'bar';
+                chartData = {
+                    labels: chartDataStore.mealPeriod.labels,
+                    datasets: [{
+                        label: 'Meal Count',
+                        data: chartDataStore.mealPeriod.data,
+                        backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0']
+                    }]
+                };
+            } else if (statType === 'diet_type_analysis') {
+                chartType = 'bar';
+                // Assign colors: Children categories get distinct patient colors
+                const dietColors = chartDataStore.dietType.labels.map(label => {
+                    if (label === 'Children 4+') return '#FF9800';
+                    if (label === 'Children 2-4') return '#FFB74D';
+                    if (label === 'Normal') return '#4CAF50';
+                    if (label === 'Smatched') return '#2196F3';
+                    if (label === 'Light') return '#9C27B0';
+                    if (label === 'Liquid') return '#00BCD4';
+                    if (label === 'Relatives') return '#795548';
+                    return '#999';
+                });
+                chartData = {
+                    labels: chartDataStore.dietType.labels,
+                    datasets: [{
+                        label: 'Quantity',
+                        data: chartDataStore.dietType.data,
+                        backgroundColor: dietColors
+                    }]
+                };
+            } else if (statType === 'department_breakdown') {
+                chartType = 'bar';
+                chartData = {
+                    labels: chartDataStore.dept.labels,
+                    datasets: [{
+                        label: 'Requests',
+                        data: chartDataStore.dept.data,
+                        backgroundColor: '#D11E20'
+                    }]
+                };
+            } else if (statType === 'ward_breakdown') {
+                chartType = 'bar';
+                chartData = {
+                    labels: chartDataStore.ward.labels,
+                    datasets: [{
+                        label: 'Requests',
+                        data: chartDataStore.ward.data,
+                        backgroundColor: '#2E7D32'
+                    }]
+                };
+            }
+            
+            chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', labels: { boxWidth: 12, padding: 10 } },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleFont: { size: 14, weight: 'bold' },
+                        bodyFont: { size: 12 },
+                        padding: 12,
+                        displayColors: true,
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.parsed.y !== undefined ? context.parsed.y : context.parsed;
+                                const datasetLabel = context.dataset.label || '';
+                                return `${datasetLabel}: ${value}`;
+                            },
+                            afterLabel: function(context) {
+                                const value = context.parsed.y !== undefined ? context.parsed.y : context.parsed;
+                                return `Value: ${value}`;
+                            }
+                        }
+                    }
+                },
+                layout: {
+                    padding: { top: chartType === 'bar' ? 20 : 10 }
+                }
+            };
+            
+            // Add value labels on bars for bar charts
+            if (chartType === 'bar') {
+                chartOptions.animation = {
+                    onComplete: function() {
+                        const ctx = this.ctx;
+                        const chart = this;
+                        ctx.font = 'bold 11px Arial';
+                        ctx.fillStyle = '#333';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'bottom';
+                        
+                        chart.data.datasets.forEach(function(dataset, i) {
+                            const meta = chart.getDatasetMeta(i);
+                            meta.data.forEach(function(bar, index) {
+                                const value = dataset.data[index];
+                                if (value !== null && value !== 0) {
+                                    const x = bar.x;
+                                    const y = bar.y - 5;
+                                    ctx.fillText(value, x, y);
+                                }
+                            });
+                        });
+                    }
+                };
+            }
+            
+            window.modalChart = new Chart(chartCanvas.getContext('2d'), {
+                type: chartType,
+                data: chartData,
+                options: chartOptions
+            });
+        } else {
+            chartContainer.style.display = 'none';
+            if (window.modalChart) {
+                window.modalChart.destroy();
+                window.modalChart = null;
+            }
+        }
+        
+        document.getElementById('statModalTextContent').innerHTML = html;
+        
+        // Construct elaborated paragraph from breakdown data
+        let breakdownParagraph = '';
+        if (details.breakdownData && details.breakdownData.labels && details.breakdownData.values) {
+            const total = details.breakdownData.values.reduce((a, b) => a + b, 0);
+            const items = details.breakdownData.labels.map((label, i) => {
+                const val = details.breakdownData.values[i];
+                const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                return `${label} accounted for ${val} (${pct}%)`;
+            });
+            const lastItem = items.pop();
+            breakdownParagraph = items.length > 0 
+                ? items.join(', ') + ', and ' + lastItem + ' of the total.'
+                : lastItem + ' of the total.';
+        }
+        
+        // Update report section
+        const reportSection = document.getElementById('statModalReportSection');
+        const startDate = document.getElementById('modalStartDate').value;
+        const endDate = document.getElementById('modalEndDate').value;
+        const reportHtml = `
+            <div class="card bg-light">
+                <div class="card-header py-2">
+                    <h6 class="mb-0"><i class="bi bi-file-text"></i> Detailed Report - ${details.title}</h6>
+                </div>
+                <div class="card-body py-2">
+                    <div class="alert alert-info py-2">
+                        <i class="bi bi-calendar-range"></i> <strong>Report Period:</strong> ${startDate} to ${endDate}
+                    </div>
+                    <p class="mb-2 small">${details.analysis}</p>
+                    ${breakdownParagraph ? `<p class="mb-2 small">${breakdownParagraph}</p>` : ''}
+                    <p class="mb-2 small"><strong>Trend Insight:</strong> ${details.trends}</p>
+                    <p class="mb-2 small"><strong>Recommendation:</strong> ${details.recommendations}</p>
+                    <hr>
+                    <p class="mb-0 small text-muted">
+                        <strong>Report Generated:</strong> ${new Date().toLocaleString()}<br>
+                        <strong>Data Source:</strong> Hospital Meal Management System<br>
+                        <strong>Date Range:</strong> ${startDate} to ${endDate}
+                    </p>
+                </div>
+            </div>
+        `;
+        reportSection.innerHTML = reportHtml;
+    }, 300);
+}
+
+function exportStatDetails() {
+    if (!currentStatType) return;
+    const startDate = document.getElementById('modalStartDate').value;
+    const endDate = document.getElementById('modalEndDate').value;
+    const dateRange = `${startDate} to ${endDate}`;
+    const modalTitle = document.getElementById('statModalLabel').innerText;
+    const content = document.getElementById('statModalBody').innerHTML;
+
+    // Create HTML content for Word document
+    const wordContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <title>${modalTitle}</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 40px; }
+                h1 { color: #2E7D32; }
+                .header { background: #f0f0f0; padding: 20px; margin-bottom: 20px; }
+                .date-range { font-weight: bold; color: #666; }
+                table { border-collapse: collapse; width: 100%; margin: 20px 0; }
+                th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+                th { background: #366092; color: white; }
+                tr:nth-child(even) { background: #f9f9f9; }
+                .stat-value { font-size: 24px; font-weight: bold; color: #2E7D32; }
+                .stat-label { font-size: 14px; color: #666; }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>${modalTitle}</h1>
+                <p class="date-range"><i class="bi bi-calendar-range"></i> Report Period: ${dateRange}</p>
+                <p><small>Generated: ${new Date().toLocaleString()}</small></p>
+            </div>
+            <div class="content">
+                ${content}
+            </div>
+        </body>
+        </html>
+    `;
+
+    const blob = new Blob(['\ufeff', wordContent], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `report_${currentStatType}_${startDate}_${endDate}.doc`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+function applyModalDateFilter() {
+    const startDate = document.getElementById('modalStartDate').value;
+    const endDate = document.getElementById('modalEndDate').value;
+
+    // Update the date display
+    const startDateObj = new Date(startDate);
+    const endDateObj = new Date(endDate);
+    const options = { day: 'numeric', month: 'short', year: 'numeric' };
+    document.getElementById('modalDateDisplay').textContent = `${startDateObj.toLocaleDateString('en-GB', options)} - ${endDateObj.toLocaleDateString('en-GB', options)}`;
+
+    // Show loading indicator
+    document.getElementById('statModalTextContent').innerHTML = `<div class="text-center"><div class="spinner-border text-primary" role="status"></div><p class="mt-2">Loading data for new date range...</p></div>`;
+
+    // Get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    // Fetch new data via AJAX with CSRF token using POST
+    const baseUrl = "{% url 'generate_report_ajax' %}";
+    const formData = new FormData();
+    formData.append('start_date', startDate);
+    formData.append('end_date', endDate);
+
+    fetch(baseUrl, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrftoken,
+        },
+        body: formData,
+        credentials: 'same-origin'
+    })
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                document.getElementById('statModalTextContent').innerHTML = `<div class="alert alert-danger">Error: ${data.error}</div>`;
+                return;
+            }
+
+            // Update the main form date inputs so subsequent exports use the filtered range
+            document.querySelector('input[name="start_date"]').value = startDate;
+            document.querySelector('input[name="end_date"]').value = endDate;
+
+            // Update chartDataStore with new data
+            chartDataStore = {
+                trend: { labels: data.trend_labels, data: data.trend_data },
+                status: { labels: data.status_labels, data: data.status_data, colors: data.status_colors },
+                mealPeriod: { labels: data.meal_period_labels, data: data.meal_period_data },
+                dietType: { labels: data.diet_type_labels, data: data.diet_type_data },
+                dept: { labels: data.dept_labels, data: data.dept_data },
+                ward: { labels: data.ward_labels, data: data.ward_data }
+            };
+
+            // Update statDetailsStore with new data
+            statDetailsStore = {
+                'total_requests': {
+                    title: 'Total Requests',
+                    value: data.total_requests,
+                    analysis: `This represents the complete count of ${data.total_requests} meal requests submitted during the selected period. It includes all status types - pending, approved, delivered, and cancelled requests. This metric is essential for understanding overall meal service demand.`,
+                    trends: 'Request volumes typically fluctuate based on patient admissions and hospital activity. Weekdays generally show higher demand than weekends.',
+                    recommendations: 'Use this data to forecast kitchen staffing needs and ingredient procurement volumes.'
+                },
+                'total_meals': {
+                    title: 'Total Meals',
+                    value: data.total_meals,
+                    analysis: `This figure shows the total of ${data.total_meals} meals actually served, including breakfast, lunch, and dinner. It reflects the kitchen's production output and successful delivery to patients.`,
+                    trends: 'Lunch service usually accounts for the highest volume, followed by dinner and breakfast. Seasonal variations may occur.',
+                    recommendations: 'Align meal preparation schedules with these patterns to ensure timely service and minimize food waste.'
+                },
+                'total_snacks': {
+                    title: 'Total Snacks',
+                    value: data.total_snacks,
+                    analysis: `This count includes ${data.total_snacks} snack requests fulfilled during the period. Snacks are often requested between meals or for patients with specific dietary requirements.`,
+                    trends: 'Snack demand varies based on patient demographics, with pediatric and long-term care wards typically showing higher rates.',
+                    recommendations: 'Maintain a diverse snack inventory to cater to different dietary needs and patient preferences.'
+                },
+                'avg_per_day': {
+                    title: 'Avg/Day',
+                    value: data.avg_per_day.toFixed(0),
+                    analysis: `This daily average of ${data.avg_per_day.toFixed(0)} requests is calculated by dividing total requests by the number of days in the selected period. It provides a normalized view of daily demand.`,
+                    trends: 'Helps identify consistent baseline demand and spot anomalies. Useful for capacity planning and resource allocation.',
+                    recommendations: 'Use this metric for staff scheduling and to set daily production targets.'
+                },
+                'request_trends': {
+                    title: 'Request Trends',
+                    value: data.total_requests,
+                    analysis: `This visualization shows how ${data.total_requests} meal requests have changed over the selected time period. It reveals patterns such as daily fluctuations, weekly cycles, and overall growth or decline.`,
+                    trends: 'Peak days often coincide with higher hospital activity. Long-term trends may reflect changes in patient population or hospital operations.',
+                    recommendations: 'Use trend analysis to anticipate demand surges and adjust kitchen operations proactively.'
+                },
+                'status_breakdown': {
+                    title: 'Status Breakdown',
+                    value: data.total_requests,
+                    breakdownData: { labels: data.status_labels, values: data.status_data },
+                    analysis: `This breakdown shows the distribution of ${data.total_requests} requests by their current status. It indicates the efficiency of the meal request workflow.`,
+                    trends: 'High pending rates may indicate processing bottlenecks. High cancellation rates may require investigation into ordering processes.',
+                    recommendations: 'Monitor status ratios to identify workflow issues and improve request processing efficiency.'
+                },
+                'meal_period_distribution': {
+                    title: 'Meal Period Distribution',
+                    value: data.total_meals,
+                    breakdownData: { labels: data.meal_period_labels, values: data.meal_period_data },
+                    analysis: `This chart shows the distribution of ${data.total_meals} meals across different meal periods (breakfast, lunch, dinner). It helps identify peak service times and resource requirements.`,
+                    trends: 'Lunch typically has the highest demand, followed by dinner and breakfast. Patterns may vary by ward type.',
+                    recommendations: 'Schedule kitchen staff and prep work based on these distribution patterns.'
+                },
+                'diet_type_analysis': {
+                    title: 'Diet Type Analysis',
+                    value: data.total_meals,
+                    breakdownData: { labels: data.diet_type_labels, values: data.diet_type_data },
+                    analysis: `This analysis shows the distribution of ${data.total_meals} meals by diet type. It helps understand patient dietary requirements and inventory needs.`,
+                    trends: 'Normal diet is most common, followed by soft and liquid diets. Special diets may be required for specific patient populations.',
+                    recommendations: 'Maintain adequate inventory of ingredients for each diet type based on these patterns.'
+                },
+                'department_breakdown': {
+                    title: 'Department Breakdown',
+                    value: data.total_requests,
+                    breakdownData: { labels: data.dept_labels, values: data.dept_data },
+                    analysis: `This breakdown shows meal requests by department. It helps identify which departments have the highest meal service demand.`,
+                    trends: 'Demand varies by department size and patient acuity. Some departments may have more predictable patterns.',
+                    recommendations: 'Use department-specific data for targeted planning and resource allocation.'
+                },
+                'ward_breakdown': {
+                    title: 'Ward Breakdown',
+                    value: data.total_requests,
+                    breakdownData: { labels: data.ward_labels, values: data.ward_data },
+                    analysis: `This breakdown shows meal requests by ward. It provides granular insight into demand at the ward level.`,
+                    trends: 'Wards with higher patient occupancy or acuity typically have higher demand. Pediatric wards may have different patterns.',
+                    recommendations: 'Use ward-level data for fine-tuned planning and to identify wards that may need additional support.'
+                }
+            };
+
+            // Reload the modal content with new data
+            if (currentStatType) {
+                loadStatDetails(currentStatType);
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching data:', error);
+            document.getElementById('statModalTextContent').innerHTML = `<div class="alert alert-danger">Error loading data. Please try again.<br><small>${error.message}</small></div>`;
+        });
+}
+
+// Global data for modal
+const reportDataEl = document.getElementById('reportChartData');
+const R = reportDataEl ? JSON.parse(reportDataEl.textContent) : null;
+
+let chartDataStore = R ? {
+    trend: { labels: R.trend_labels, data: R.trend_data },
+    status: { labels: R.status_labels, data: R.status_data, colors: R.status_colors },
+    mealPeriod: { labels: R.meal_period_labels, data: R.meal_period_data },
+    dietType: { labels: R.diet_type_labels, data: R.diet_type_data },
+    dept: { labels: R.dept_labels, data: R.dept_data },
+    ward: { labels: R.ward_labels, data: R.ward_data }
+} : {};
+
+let statDetailsStore = R ? {
+    'total_requests': {
+        title: 'Total Requests',
+        value: String(R.total_requests),
+        analysis: `This represents the complete count of ${R.total_requests} meal requests submitted during the selected period. It includes all status types - pending, approved, delivered, and cancelled requests. This metric is essential for understanding overall meal service demand.`,
+        trends: 'Request volumes typically fluctuate based on patient admissions and hospital activity. Weekdays generally show higher demand than weekends.',
+        recommendations: 'Use this data to forecast kitchen staffing needs and ingredient procurement volumes.'
+    },
+    'total_meals': {
+        title: 'Total Meals',
+        value: String(R.total_meals),
+        analysis: `This figure shows the total of ${R.total_meals} meals actually served, including breakfast, lunch, and dinner. It reflects the kitchen's production output and successful delivery to patients.`,
+        trends: 'Lunch service usually accounts for the highest volume, followed by dinner and breakfast. Seasonal variations may occur.',
+        recommendations: 'Align meal preparation schedules with these patterns to ensure timely service and minimize food waste.'
+    },
+    'total_snacks': {
+        title: 'Total Snacks',
+        value: String(R.total_snacks),
+        analysis: `This count includes ${R.total_snacks} snack requests fulfilled during the period. Snacks are often requested between meals or for patients with specific dietary requirements.`,
+        trends: 'Snack demand varies based on patient demographics, with pediatric and long-term care wards typically showing higher rates.',
+        recommendations: 'Maintain a diverse snack inventory to cater to different dietary needs and patient preferences.'
+    },
+    'avg_per_day': {
+        title: 'Avg/Day',
+        value: String(R.avg_per_day),
+        analysis: `This daily average of ${R.avg_per_day} requests is calculated by dividing total requests by the number of days in the selected period. It provides a normalized view of daily demand.`,
+        trends: 'Helps identify consistent baseline demand and spot anomalies. Useful for capacity planning and resource allocation.',
+        recommendations: 'Use this metric for staff scheduling and to set daily production targets.'
+    },
+    'request_trends': {
+        title: 'Request Trends',
+        value: String(R.total_requests),
+        analysis: `This visualization shows how ${R.total_requests} meal requests have changed over the selected time period. It reveals patterns such as daily fluctuations, weekly cycles, and overall growth or decline.`,
+        trends: 'Peak days often coincide with higher hospital activity. Long-term trends may reflect changes in patient population or hospital operations.',
+        recommendations: 'Use trend analysis to anticipate demand surges and adjust kitchen operations proactively.'
+    },
+    'status_breakdown': {
+        title: 'Status Breakdown',
+        value: String(R.total_requests),
+        breakdownData: { labels: R.status_labels, values: R.status_data },
+        analysis: `This breakdown shows the distribution of ${R.total_requests} requests by their current status. It indicates the efficiency of the meal request workflow.`,
+        trends: 'High pending rates may indicate processing bottlenecks. High cancellation rates may require investigation into ordering processes.',
+        recommendations: 'Monitor status ratios to identify workflow issues and improve request processing efficiency.'
+    },
+    'meal_period_distribution': {
+        title: 'Meal Period Distribution',
+        value: String(R.total_meals),
+        breakdownData: { labels: R.meal_period_labels, values: R.meal_period_data },
+        analysis: `This shows how ${R.total_meals} meals are distributed across meal periods. It helps understand demand patterns throughout the day.`,
+        trends: 'Lunch typically has the highest volume, followed by dinner. Breakfast and snacks show more consistent but lower demand.',
+        recommendations: 'Schedule kitchen staff shifts to align with peak meal periods and optimize food preparation timelines.'
+    },
+    'diet_type_analysis': {
+        title: 'Diet Type Analysis',
+        value: String(R.total_meals),
+        breakdownData: { labels: R.diet_type_labels, values: R.diet_type_data },
+        analysis: `This categorizes ${R.total_meals} meals by dietary requirements across the hospital. The diet types include Normal, Smatched, Light, and Liquid diets for adult patients, as well as Children 4+ and Children 2-4 categories which represent child patients receiving age-appropriate nutritional care. It is important to note that Children 4+ and Children 2-4 are patients, not companions, and their meals are part of the hospital's patient nutritional program. The Relatives category covers meals provided to patient companions and family members.`,
+        trends: `Normal diet requests typically dominate, but special diet requirements vary by ward and patient population. The Children 4+ and Children 2-4 categories reflect the hospital's pediatric care load and should be monitored alongside adult diet types for comprehensive nutritional planning.`,
+        recommendations: 'Ensure adequate stock of special diet ingredients and train kitchen staff on dietary restrictions. Pay particular attention to the Children 4+ and Children 2-4 categories as these young patients require carefully portioned and nutritionally balanced meals appropriate for their age groups.'
+    },
+    'department_breakdown': {
+        title: 'Department Breakdown',
+        value: String(R.total_requests),
+        breakdownData: { labels: R.dept_labels, values: R.dept_data },
+        analysis: `This displays ${R.total_requests} meal requests grouped by department. It identifies which areas have the highest meal service demand.`,
+        trends: 'Inpatient wards typically have the highest demand, while outpatient and administrative areas show lower but consistent needs.',
+        recommendations: 'Allocate delivery staff and resources based on department-specific demand patterns.'
+    },
+    'ward_breakdown': {
+        title: 'Ward Breakdown',
+        value: String(R.total_requests),
+        breakdownData: { labels: R.ward_labels, values: R.ward_data },
+        analysis: `This provides a granular view of ${R.total_requests} meal requests by ward. It enables precise understanding of demand at the unit level.`,
+        trends: 'Different wards show distinct patterns based on patient types, length of stay, and care requirements.',
+        recommendations: 'Use ward-level data for targeted service improvements and resource optimization.'
+    }
+} : {};
+
+if (R) {
+// Trend Chart
+const trendCtx = document.getElementById('trendChart').getContext('2d');
+const trendChart = new Chart(trendCtx, {
+    type: 'line',
+    data: {
+        labels: R.trend_labels,
+        datasets: [{
+            label: 'Requests',
+            data: R.trend_data,
+            borderColor: '#4472C4',
+            backgroundColor: 'rgba(68, 114, 196, 0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+            legend: { display: true }
+        },
+        scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1 } }
+        }
+    }
+});
+
+// Status Chart
+const statusCtx = document.getElementById('statusChart').getContext('2d');
+const statusChart = new Chart(statusCtx, {
+    type: 'doughnut',
+    data: {
+        labels: R.status_labels,
+        datasets: [{
+            data: R.status_data,
+            backgroundColor: R.status_colors
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+            legend: { display: false }
+        }
+    }
+});
+
+// Meal Period Chart
+const mealCtx = document.getElementById('mealPeriodChart').getContext('2d');
+const mealChart = new Chart(mealCtx, {
+    type: 'bar',
+    data: {
+        labels: R.meal_period_labels,
+        datasets: [{
+            label: 'Meal Count',
+            data: R.meal_period_data,
+            backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0']
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+    }
+});
+
+// Diet Type Chart
+const dietLabels = R.diet_type_labels;
+const dietColors = dietLabels.map(label => {
+    if (label === 'Children 4+') return '#FF9800';
+    if (label === 'Children 2-4') return '#FFB74D';
+    if (label === 'Normal') return '#4CAF50';
+    if (label === 'Smatched') return '#2196F3';
+    if (label === 'Light') return '#9C27B0';
+    if (label === 'Liquid') return '#00BCD4';
+    if (label === 'Relatives') return '#795548';
+    return '#999';
+});
+const dietCtx = document.getElementById('dietTypeChart').getContext('2d');
+const dietChart = new Chart(dietCtx, {
+    type: 'bar',
+    data: {
+        labels: dietLabels,
+        datasets: [{
+            label: 'Quantity',
+            data: R.diet_type_data,
+            backgroundColor: dietColors
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true } }
+    }
+});
+
+// Department Chart
+const deptCtx = document.getElementById('departmentChart').getContext('2d');
+const deptChart = new Chart(deptCtx, {
+    type: 'bar',
+    data: {
+        labels: R.dept_labels,
+        datasets: [{
+            label: 'Requests',
+            data: R.dept_data,
+            backgroundColor: '#D11E20'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+    }
+});
+
+// Ward Chart
+const wardCtx = document.getElementById('wardChart').getContext('2d');
+const wardChart = new Chart(wardCtx, {
+    type: 'bar',
+    data: {
+        labels: R.ward_labels,
+        datasets: [{
+            label: 'Requests',
+            data: R.ward_data,
+            backgroundColor: '#2E7D32'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+    }
+});
+}
+
+document.querySelectorAll('.status-dot[data-color]').forEach(el => {
+    el.style.color = el.dataset.color;
+});
+</script>
+{% endblock %}

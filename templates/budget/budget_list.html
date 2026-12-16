@@ -1,0 +1,443 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Budgets - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-wallet2"></i> Budgets</h1>
+            <p class="mb-0">Manage budgets and track allocations</p>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createBudgetModal">
+            <i class="bi bi-plus-circle"></i> New Budget
+        </button>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon primary">
+                <i class="bi bi-wallet2"></i>
+            </div>
+            <div class="stat-value">{{ budgets.count }}</div>
+            <div class="stat-label">Total Budgets</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+            <div class="stat-value">UGX {% widthratio budgets|default:0 1 1 %}</div>
+            <div class="stat-label">Total Allocated</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-graph-down"></i>
+            </div>
+            <div class="stat-value">UGX 0</div>
+            <div class="stat-label">Total Spent</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon info">
+                <i class="bi bi-percent"></i>
+            </div>
+            <div class="stat-value">0%</div>
+            <div class="stat-label">Avg Utilization</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <input type="text" class="form-control" id="searchBudget" placeholder="Search budget name...">
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="filterPeriod">
+                    <option value="">All Periods</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="annual">Annual</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="filterStatus">
+                    <option value="">All Status</option>
+                    <option value="active">Active</option>
+                    <option value="exceeded">Exceeded</option>
+                    <option value="completed">Completed</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-secondary w-100" onclick="clearFilters()">
+                    <i class="bi bi-x-circle"></i> Clear Filters
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Budgets Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> All Budgets
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="budgetsTable">
+                <thead>
+                    <tr>
+                        <th>Budget Name</th>
+                        <th>Category</th>
+                        <th>Period</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Allocated</th>
+                        <th>Spent</th>
+                        <th>Remaining</th>
+                        <th>Progress</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for budget in budgets %}
+                    <tr>
+                        <td><strong>{{ budget.name }}</strong></td>
+                        <td>{{ budget.category.name }}</td>
+                        <td><span class="badge bg-info">{{ budget.get_period_type_display }}</span></td>
+                        <td>{{ budget.start_date|date:"d M Y" }}</td>
+                        <td>{{ budget.end_date|date:"d M Y" }}</td>
+                        <td><strong>UGX {{ budget.allocated_amount|floatformat:0 }}</strong></td>
+                        <td><strong class="text-danger">UGX {{ budget.spent_amount|floatformat:0 }}</strong></td>
+                        <td>
+                            <strong class="{% if budget.is_over_budget %}text-danger{% else %}text-success{% endif %}">
+                                UGX {{ budget.remaining_amount|floatformat:0 }}
+                            </strong>
+                        </td>
+                        <td>
+                            {% with percentage=budget.spent_amount|floatformat:0|default:"0" %}
+                            {% with total=budget.allocated_amount|floatformat:0|default:"1" %}
+                            {% widthratio percentage total 100 as prog %}
+                            <div class="progress" style="height: 20px;">
+                                <div class="progress-bar {% if prog > 100 %}bg-danger{% elif prog > 80 %}bg-warning{% else %}bg-success{% endif %}" 
+                                     role="progressbar" 
+                                     style="width: {% if prog > 100 %}100{% else %}{{ prog }}{% endif %}%"
+                                     aria-valuenow="{{ prog }}" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="100">
+                                    {{ prog }}%
+                                </div>
+                            </div>
+                            {% endwith %}
+                            {% endwith %}
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="viewBudget({{ budget.id }})" title="View Details">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-warning" onclick="editBudget({{ budget.id }})" title="Edit Budget">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteBudget({{ budget.id }}, '{{ budget.name }}')" title="Delete Budget">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create Budget Modal -->
+<div class="modal fade" id="createBudgetModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Create New Budget</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createBudgetForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Budget Name *</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Category *</label>
+                            <select class="form-select" name="category" required id="categorySelect">
+                                <option value="">Select Category</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Period Type *</label>
+                            <select class="form-select" name="period_type" required>
+                                <option value="">Select Period</option>
+                                <option value="monthly">Monthly</option>
+                                <option value="quarterly">Quarterly</option>
+                                <option value="annual">Annual</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Allocated Amount *</label>
+                            <input type="number" class="form-control" name="allocated_amount" step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Start Date *</label>
+                            <input type="date" class="form-control" name="start_date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">End Date *</label>
+                            <input type="date" class="form-control" name="end_date" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitCreateBudget()">
+                    <i class="bi bi-save"></i> Create Budget
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Budget Modal -->
+<div class="modal fade" id="editBudgetModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil"></i> Edit Budget</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editBudgetForm">
+                    <input type="hidden" name="budget_id" id="edit_budget_id">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Budget Name *</label>
+                            <input type="text" class="form-control" name="name" id="edit_budget_name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Category *</label>
+                            <select class="form-select" name="category" id="edit_budget_category" required>
+                                <option value="">Select Category</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Period Type *</label>
+                            <select class="form-select" name="period_type" id="edit_budget_period" required>
+                                <option value="monthly">Monthly</option>
+                                <option value="quarterly">Quarterly</option>
+                                <option value="annual">Annual</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Allocated Amount *</label>
+                            <input type="number" class="form-control" name="allocated_amount" id="edit_budget_amount" step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Start Date *</label>
+                            <input type="date" class="form-control" name="start_date" id="edit_budget_start" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">End Date *</label>
+                            <input type="date" class="form-control" name="end_date" id="edit_budget_end" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" id="edit_budget_notes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitEditBudget()">
+                    <i class="bi bi-save"></i> Update Budget
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize DataTable with proper configuration
+        $('#budgetsTable').DataTable({
+            order: [[3, 'desc']],
+            pageLength: 25,
+            columnDefs: [
+                { orderable: false, targets: -1 } // Disable sorting on Actions column
+            ],
+            language: {
+                emptyTable: "No budgets created yet. Click 'New Budget' to create one."
+            }
+        });
+        
+        // Load categories for dropdown
+        loadCategories();
+    });
+    
+    function loadCategories() {
+        fetch('/budget/ajax/categories/')
+            .then(response => response.json())
+            .then(data => {
+                const select = document.getElementById('categorySelect');
+                data.categories.forEach(cat => {
+                    const option = document.createElement('option');
+                    option.value = cat.id;
+                    option.textContent = cat.name;
+                    select.appendChild(option);
+                });
+            });
+    }
+    
+    function submitCreateBudget() {
+        const form = document.getElementById('createBudgetForm');
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+        
+        fetch('/budget/ajax/budget/create/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Budget created successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('Error creating budget: ' + error);
+        });
+    }
+    
+    function viewBudget(id) {
+        window.location.href = '/budget/budgets/' + id + '/detail/';
+    }
+    
+    function editBudget(id) {
+        fetch(`/budget/budgets/${id}/`)
+            .then(response => response.json())
+            .then(data => {
+                if (!data.success) {
+                    alert('Error loading budget: ' + (data.message || 'Unknown error'));
+                    return;
+                }
+                const b = data.budget;
+                document.getElementById('edit_budget_id').value = b.id;
+                document.getElementById('edit_budget_name').value = b.name;
+                document.getElementById('edit_budget_period').value = b.period_type;
+                document.getElementById('edit_budget_amount').value = b.allocated_amount;
+                document.getElementById('edit_budget_start').value = b.start_date;
+                document.getElementById('edit_budget_end').value = b.end_date;
+                document.getElementById('edit_budget_notes').value = b.notes || '';
+
+                const select = document.getElementById('edit_budget_category');
+                fetch('/budget/ajax/categories/')
+                    .then(r => r.json())
+                    .then(cdata => {
+                        select.innerHTML = '<option value="">Select Category</option>';
+                        cdata.categories.forEach(cat => {
+                            const option = document.createElement('option');
+                            option.value = cat.id;
+                            option.textContent = cat.name;
+                            if (cat.id == b.category_id) option.selected = true;
+                            select.appendChild(option);
+                        });
+                        select.value = b.category_id;
+                    });
+                new bootstrap.Modal(document.getElementById('editBudgetModal')).show();
+            })
+            .catch(error => alert('Error loading budget: ' + error));
+    }
+
+    function submitEditBudget() {
+        const budgetId = document.getElementById('edit_budget_id').value;
+        const data = Object.fromEntries(new FormData(document.getElementById('editBudgetForm')).entries());
+        delete data.budget_id;
+        fetch(`/budget/budgets/${budgetId}/update/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                bootstrap.Modal.getInstance(document.getElementById('editBudgetModal')).hide();
+                setTimeout(() => location.reload(), 600);
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => alert('Error updating budget: ' + error));
+    }
+
+    function deleteBudget(id, name) {
+        if (confirm('Are you sure you want to delete budget: ' + name + '?')) {
+            fetch(`/budget/budgets/${id}/delete/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => alert('Error deleting budget: ' + error));
+        }
+    }
+    
+    function clearFilters() {
+        document.getElementById('searchBudget').value = '';
+        document.getElementById('filterPeriod').value = '';
+        document.getElementById('filterStatus').value = '';
+        $('#budgetsTable').DataTable().search('').draw();
+    }
+</script>
+
+{% endblock %}

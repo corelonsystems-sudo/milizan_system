@@ -1,0 +1,136 @@
+{% extends 'detail_base.html' %}
+{% load static %}
+
+{% block title %}Material Details - {{ material.name }} - Milizan Investments{% endblock %}
+
+{% block caption %}Production / Material details{% endblock %}
+{% block icon %}bi-box{% endblock %}
+{% block record_name %}{{ material.name }}{% endblock %}
+{% block subtitle %}{{ material.supplier_name|default:"Raw material" }}{% endblock %}
+
+{% block actions %}
+<a href="{% url 'production:material_list' %}" class="btn btn-sm btn-light">
+    <i class="bi bi-arrow-left"></i> Back to List
+</a>
+{% endblock %}
+
+{% block metrics %}
+<div><dt>Current Stock ({{ material.unit }})</dt><dd>{{ material.current_stock }}</dd></div>
+<div><dt>Minimum Level ({{ material.unit }})</dt><dd>{{ material.minimum_stock }}</dd></div>
+<div><dt>Cost Per {{ material.unit }}</dt><dd>UGX {{ material.unit_cost|floatformat:0 }}</dd></div>
+<div><dt>Usage Records</dt><dd>{{ usage_history.count }}</dd></div>
+{% endblock %}
+
+{% block tabs %}
+{% include 'includes/detail_tab.html' with key='usage' label='Usage history' only %}
+{% endblock %}
+
+{% block overview %}
+<div class="row mb-3 g-2">
+    <div class="col-lg-7">
+        <div class="card mb-2">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Material Information</h6>
+            </div>
+            <div class="card-body py-3">
+                <div class="row">
+                    <div class="col-12">
+                        <div class="info-rows">
+                            <div class="info-row"><span class="info-label">Material Name</span><span class="info-value fw-bold">{{ material.name }}</span></div>
+                            <div class="info-row"><span class="info-label">Unit</span><span class="info-value">{{ material.unit }}</span></div>
+                            <div class="info-row"><span class="info-label">Unit Cost</span><span class="info-value fw-bold">UGX {{ material.unit_cost|floatformat:2 }}</span></div>
+                            <div class="info-row"><span class="info-label">Supplier</span><span class="info-value">{{ material.supplier_name|default:"N/A" }}</span></div>
+                            {% if material.supplier_contact %}
+                            <div class="info-row"><span class="info-label">Contact</span><span class="info-value"><small>{{ material.supplier_contact }}</small></span></div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="info-rows">
+                            <div class="info-row"><span class="info-label">Current Stock</span><span class="info-value"><span class="badge bg-primary">{{ material.current_stock }} {{ material.unit }}</span></span></div>
+                            <div class="info-row"><span class="info-label">Minimum Stock</span><span class="info-value"><span class="badge bg-warning">{{ material.minimum_stock }} {{ material.unit }}</span></span></div>
+                            <div class="info-row"><span class="info-label">Status</span><span class="info-value">{% if material.current_stock <= material.minimum_stock %}
+                                    <span class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> Low Stock</span>
+                                    {% else %}
+                                    <span class="badge bg-success">In Stock</span>
+                                    {% endif %}</span></div>
+                            <div class="info-row"><span class="info-label">Active</span><span class="info-value">{% if material.is_active %}
+                                    <span class="badge bg-success">Yes</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">No</span>
+                                    {% endif %}</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-5">
+        <div class="card mb-2">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="bi bi-cash-stack me-2"></i>Stock Value</h6>
+            </div>
+            <div class="card-body py-3">
+                <div class="mb-2">
+                    <small class="text-muted text-uppercase d-block mb-1">Calculation</small>
+                    <p class="mb-0 small">{{ material.current_stock }} {{ material.unit }} × UGX {{ material.unit_cost|floatformat:0 }}</p>
+                </div>
+                <hr class="my-2">
+                <div>
+                    <small class="text-muted text-uppercase d-block mb-1">Total Value</small>
+                    <div class="h5 text-success mb-0">UGX {% widthratio material.current_stock 1 material.unit_cost %}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block panels %}
+<div class="tab-pane" id="usage" role="tabpanel" aria-labelledby="usage-tab" tabindex="0">
+<div class="card">
+    <div class="card-header py-2">
+        <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>Usage History <span class="badge bg-secondary ms-2">{{ usage_history.count }}</span></h6>
+    </div>
+    <div class="card-body py-3">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width:12%">Date</th>
+                        <th style="width:15%">Batch</th>
+                        <th style="width:20%">Product</th>
+                        <th class="text-end" style="width:13%">Qty Used</th>
+                        <th class="text-end" style="width:13%">Cost</th>
+                        <th style="width:15%">Recorded By</th>
+                        <th style="width:12%">Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for usage in usage_history %}
+                    <tr>
+                        <td><small class="text-muted">{{ usage.recorded_at|date:"d M Y" }}</small></td>
+                        <td>
+                            <a href="{% url 'production:batch_detail' usage.batch.id %}" class="small fw-bold">
+                                {{ usage.batch.batch_number }}
+                            </a>
+                        </td>
+                        <td><small>{{ usage.batch.product.name }}</small></td>
+                        <td class="text-end"><span class="badge bg-secondary">{{ usage.quantity_used }} {{ material.unit }}</span></td>
+                        <td class="text-end fw-bold small">{{ usage.cost|floatformat:0 }}</td>
+                        <td><small>{{ usage.recorded_by.get_full_name|default:usage.recorded_by.username }}</small></td>
+                        <td><small class="text-muted">{{ usage.notes|default:"—"|truncatewords:3 }}</small></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-3"><em>No usage history yet</em></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}

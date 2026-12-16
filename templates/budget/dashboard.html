@@ -1,0 +1,414 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Budget Dashboard - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-cash-stack"></i> Budget & Expense Management</h1>
+            <p class="mb-0">Track budgets and manage company expenses</p>
+        </div>
+        <div>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBudgetModal">
+                <i class="bi bi-plus-circle"></i> New Budget
+            </button>
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
+                <i class="bi bi-receipt"></i> Record Expense
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon primary">
+                <i class="bi bi-wallet2"></i>
+            </div>
+            <div class="stat-value">{{ total_budgets }}</div>
+            <div class="stat-label">Active Budgets</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-currency-exchange"></i>
+            </div>
+            <div class="stat-value">UGX {{ total_expenses|floatformat:0 }}</div>
+            <div class="stat-label">Total Expenses</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div class="stat-value">{{ pending_expenses }}</div>
+            <div class="stat-label">Pending Approval</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon danger">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div class="stat-value">{{ over_budget_count }}</div>
+            <div class="stat-label">Over Budget</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning-fill"></i> Quick Actions
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#addBudgetModal">
+                            <i class="bi bi-wallet2"></i> New Budget
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
+                            <i class="bi bi-receipt"></i> Record Expense
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-info w-100" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                            <i class="bi bi-tags"></i> New Category
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'budget:budget_list' %}" class="btn btn-warning w-100">
+                            <i class="bi bi-list-ul"></i> View All Budgets
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Expenses -->
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> Recent Expenses
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Expense #</th>
+                                <th>Description</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in recent_expenses %}
+                            <tr>
+                                <td>{{ expense.expense_number }}</td>
+                                <td>{{ expense.description|truncatewords:5 }}</td>
+                                <td>UGX {{ expense.amount|floatformat:0 }}</td>
+                                <td>
+                                    {% if expense.status == 'paid' %}
+                                    <span class="badge bg-success">Paid</span>
+                                    {% elif expense.status == 'approved' %}
+                                    <span class="badge bg-info">Approved</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">No recent expenses</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> Budget Utilization
+            </div>
+            <div class="card-body">
+                {% for budget in budgets %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span><strong>{{ budget.name }}</strong></span>
+                        <span>{{ budget.utilization_percentage|floatformat:1 }}%</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar {% if budget.is_over_budget %}bg-danger{% elif budget.utilization_percentage > 80 %}bg-warning{% else %}bg-success{% endif %}" 
+                             style="width: {{ budget.utilization_percentage }}%"></div>
+                    </div>
+                    <small class="text-muted">UGX {{ budget.spent_amount|floatformat:0 }} / UGX {{ budget.allocated_amount|floatformat:0 }}</small>
+                </div>
+                {% empty %}
+                <p class="text-center text-muted">No budgets created yet</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Budget Modal -->
+<div class="modal fade" id="addBudgetModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-wallet2"></i> Create New Budget</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addBudgetForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Budget Name *</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Category *</label>
+                            <select class="form-select" name="category" required>
+                                <option value="">Select Category</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Period Type *</label>
+                            <select class="form-select" name="period_type" required>
+                                <option value="monthly">Monthly</option>
+                                <option value="quarterly">Quarterly</option>
+                                <option value="annual">Annual</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Start Date *</label>
+                            <input type="date" class="form-control" name="start_date" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">End Date *</label>
+                            <input type="date" class="form-control" name="end_date" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Allocated Amount (UGX) *</label>
+                        <input type="number" class="form-control" name="allocated_amount" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitBudgetForm()">
+                    <i class="bi bi-save"></i> Create Budget
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Expense Modal -->
+<div class="modal fade" id="addExpenseModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-receipt"></i> Record Expense</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addExpenseForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Expense Number *</label>
+                            <input type="text" class="form-control" name="expense_number" placeholder="EXP-001" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Expense Date *</label>
+                            <input type="date" class="form-control" name="expense_date" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Category *</label>
+                            <select class="form-select" name="category" required>
+                                <option value="">Select Category</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Budget (Optional)</label>
+                            <select class="form-select" name="budget">
+                                <option value="">Select Budget</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Expense Type *</label>
+                            <select class="form-select" name="expense_type" required>
+                                <option value="raw_materials">Raw Materials</option>
+                                <option value="utilities">Utilities</option>
+                                <option value="salaries">Salaries & Wages</option>
+                                <option value="transport">Transport</option>
+                                <option value="maintenance">Maintenance</option>
+                                <option value="marketing">Marketing</option>
+                                <option value="rent">Rent</option>
+                                <option value="equipment">Equipment</option>
+                                <option value="supplies">Office Supplies</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Amount (UGX) *</label>
+                            <input type="number" class="form-control" name="amount" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Vendor</label>
+                            <input type="text" class="form-control" name="vendor">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Payment Method</label>
+                            <select class="form-select" name="payment_method">
+                                <option value="">Not Paid Yet</option>
+                                <option value="cash">Cash</option>
+                                <option value="bank_transfer">Bank Transfer</option>
+                                <option value="mobile_money">Mobile Money</option>
+                                <option value="cheque">Cheque</option>
+                                <option value="card">Card</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description *</label>
+                        <textarea class="form-control" name="description" rows="2" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="submitExpenseForm()">
+                    <i class="bi bi-save"></i> Record Expense
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Category Modal -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-tags"></i> New Category</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addCategoryForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Category Name *</label>
+                        <input type="text" class="form-control" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-info" onclick="submitCategoryForm()">
+                    <i class="bi bi-save"></i> Create Category
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function submitBudgetForm() {
+    const data = getFormData('addBudgetForm');
+    submitAjaxForm('/budget/ajax/budget/create/', data, (response) => {
+        bootstrap.Modal.getInstance(document.getElementById('addBudgetModal')).hide();
+        setTimeout(() => location.reload(), 1000);
+    });
+}
+
+function submitExpenseForm() {
+    const data = getFormData('addExpenseForm');
+    submitAjaxForm('/budget/ajax/expense/create/', data, (response) => {
+        bootstrap.Modal.getInstance(document.getElementById('addExpenseModal')).hide();
+        setTimeout(() => location.reload(), 1000);
+    });
+}
+
+function submitCategoryForm() {
+    const data = getFormData('addCategoryForm');
+    submitAjaxForm('/budget/ajax/category/create/', data, (response) => {
+        bootstrap.Modal.getInstance(document.getElementById('addCategoryModal')).hide();
+        setTimeout(() => location.reload(), 1000);
+    });
+}
+
+// Load categories and budgets on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Load categories
+    fetch('/budget/ajax/categories/')
+        .then(response => response.json())
+        .then(data => {
+            const selects = document.querySelectorAll('select[name="category"]');
+            selects.forEach(select => {
+                data.categories.forEach(cat => {
+                    select.innerHTML += `<option value="${cat.id}">${cat.name}</option>`;
+                });
+            });
+        });
+    
+    // Load budgets
+    fetch('/budget/ajax/budgets/')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.querySelector('select[name="budget"]');
+            data.budgets.forEach(budget => {
+                select.innerHTML += `<option value="${budget.id}">${budget.name}</option>`;
+            });
+        });
+    
+    // Set today's date
+    const today = new Date().toISOString().split('T')[0];
+    document.querySelector('input[name="expense_date"]').value = today;
+});
+</script>
+{% endblock %}

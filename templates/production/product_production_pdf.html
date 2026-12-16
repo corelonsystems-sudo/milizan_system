@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Production History - {{ product.name }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #333;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #28a745;
+            padding-bottom: 15px;
+        }
+        .header h1 {
+            font-size: 24px;
+            color: #28a745;
+            margin-bottom: 5px;
+        }
+        .header .subtitle {
+            font-size: 14px;
+            color: #666;
+        }
+        .header .generated {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+        }
+        .product-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .product-info h3 {
+            color: #28a745;
+            margin-bottom: 10px;
+        }
+        .product-info p {
+            margin: 3px 0;
+        }
+        .summary {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .summary-item {
+            text-align: center;
+            padding: 15px 20px;
+            background: #e8f5e9;
+            border-radius: 5px;
+            margin: 5px;
+            min-width: 120px;
+        }
+        .summary-item .value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #28a745;
+        }
+        .summary-item .label {
+            font-size: 10px;
+            color: #666;
+            text-transform: uppercase;
+        }
+        .summary-item.danger .value {
+            color: #dc3545;
+        }
+        .summary-item.danger {
+            background: #ffebee;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th {
+            background: #28a745;
+            color: white;
+            padding: 10px 8px;
+            text-align: left;
+            font-weight: 600;
+        }
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
+        }
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        tr:hover {
+            background: #f0fff0;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .text-success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .text-danger {
+            color: #dc3545;
+        }
+        .badge {
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+        .badge-primary {
+            background: #cce5ff;
+            color: #004085;
+        }
+        .badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        .badge-secondary {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+        .badge-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 10px;
+            color: #999;
+            border-top: 1px solid #ddd;
+            padding-top: 15px;
+        }
+        @media print {
+            body {
+                padding: 0;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+        .print-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .print-btn:hover {
+            background: #218838;
+        }
+    </style>
+</head>
+<body>
+    <button class="print-btn no-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    
+    <div class="header">
+        <h1>Production History Report</h1>
+        <div class="subtitle">{{ product.name }}</div>
+        <div class="generated">Generated: {{ generated_at|date:"d M Y H:i" }}</div>
+    </div>
+    
+    <div class="product-info">
+        <h3>Product Information</h3>
+        <p><strong>Product:</strong> {{ product.name }}</p>
+        <p><strong>Type:</strong> {{ product.get_product_type_display }}</p>
+        <p><strong>Dimensions:</strong> {{ product.dimensions }}</p>
+        <p><strong>Production Cost:</strong> UGX {{ product.production_cost }}</p>
+    </div>
+    
+    <div class="summary">
+        <div class="summary-item">
+            <div class="value">{{ batches|length }}</div>
+            <div class="label">Total Batches</div>
+        </div>
+        <div class="summary-item">
+            <div class="value">{{ total_planned }}</div>
+            <div class="label">Planned</div>
+        </div>
+        <div class="summary-item">
+            <div class="value">{{ total_produced }}</div>
+            <div class="label">Produced</div>
+        </div>
+        <div class="summary-item danger">
+            <div class="value">{{ total_defective }}</div>
+            <div class="label">Defective</div>
+        </div>
+        <div class="summary-item">
+            <div class="value text-success">{{ total_good }}</div>
+            <div class="label">Good Units</div>
+        </div>
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Batch #</th>
+                <th class="text-right">Planned</th>
+                <th class="text-right">Produced</th>
+                <th class="text-right">Defective</th>
+                <th class="text-right">Good</th>
+                <th class="text-center">Status</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for batch in batches %}
+            <tr>
+                <td>{{ batch.batch_number }}</td>
+                <td class="text-right">{{ batch.quantity_planned }}</td>
+                <td class="text-right">{{ batch.quantity_produced }}</td>
+                <td class="text-right text-danger">{{ batch.quantity_defective }}</td>
+                <td class="text-right text-success">{{ batch.quantity_good }}</td>
+                <td class="text-center">
+                    <span class="badge {% if batch.status == 'completed' %}badge-success{% elif batch.status == 'in_progress' %}badge-primary{% elif batch.status == 'curing' %}badge-info{% elif batch.status == 'cancelled' %}badge-danger{% else %}badge-secondary{% endif %}">
+                        {{ batch.get_status_display }}
+                    </span>
+                </td>
+                <td>{{ batch.production_date|date:"d M Y" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" style="text-align: center; padding: 20px;">No production history available</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div class="footer">
+        <p>Milizan Investments - Production History Report</p>
+        <p>This report was automatically generated on {{ generated_at|date:"d M Y" }} at {{ generated_at|time:"H:i" }}</p>
+    </div>
+</body>
+</html>

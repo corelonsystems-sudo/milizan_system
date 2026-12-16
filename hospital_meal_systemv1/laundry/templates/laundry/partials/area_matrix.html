@@ -1,0 +1,150 @@
+{% load laundry_extras %}
+{% comment %}Renders an operation-area machine matrix in the workbook layout:
+cycles table on the left, kg table on the right, per machine.
+Expects: matrix (from workbook.machine_matrix), title, kg_label.{% endcomment %}
+<style>
+    .wb-sheet { font-size: .8rem; }
+    .wb-tbl { border-collapse: collapse; width: 100%; }
+    .wb-tbl th, .wb-tbl td { border: 1px solid #808080; padding: 1px 4px;
+        text-align: right; white-space: nowrap; }
+    .wb-tbl .wb-fab { text-align: left; }
+    .wb-band td { background: #FFC000; font-weight: 700; text-align: center;
+        color: #000; }
+    .wb-band-l td { background: #00B0F0; font-weight: 700; text-align: left;
+        color: #000; }
+    .wb-head th { background: #000; color: #fff; font-weight: 700;
+        text-align: right; }
+    .wb-head th.wb-fab, .wb-head th.wb-pct { text-align: left; }
+    .wb-total td { background: #FFC000; font-weight: 700; color: #000; }
+    .wb-pair { display: flex; gap: .5rem; }
+    .wb-pair > div { flex: 1; min-width: 0; }
+    @media (max-width: 1400px) { .wb-pair { flex-direction: column; } }
+</style>
+<div class="wb-sheet">
+{% for entry in matrix.machines %}
+<div class="card mb-3">
+    <div class="card-body p-2">
+        <div class="wb-pair">
+            <div class="table-responsive">
+                <table class="wb-tbl mb-0">
+                    <tr class="wb-band-l"><td colspan="14">Cycles Counting</td></tr>
+                    <tr class="wb-band"><td colspan="14">{{ entry.machine.name }}</td></tr>
+                    <tr class="wb-head">
+                        <th class="wb-fab">Type of Fabric</th>
+                        {% for m in month_labels %}<th>{{ m }}</th>{% endfor %}
+                        <th>total</th>
+                    </tr>
+                    {% for fabric in matrix.fabric_names %}
+                    {% with fd=entry.fabrics|get_item:fabric %}
+                    <tr>
+                        <td class="wb-fab">{{ fabric }}</td>
+                        {% for v in fd.cycles %}<td>{{ v|floatformat:0 }}</td>{% endfor %}
+                        <td><strong>{{ fd.cycles_total|floatformat:0 }}</strong></td>
+                    </tr>
+                    {% endwith %}
+                    {% endfor %}
+                    <tr class="wb-total">
+                        <td class="wb-fab">Tot Cycles {{ entry.machine.name }}</td>
+                        {% for v in entry.cycles %}<td>{{ v|floatformat:0 }}</td>{% endfor %}
+                        <td>{{ entry.total_cycles|floatformat:0 }}</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="table-responsive">
+                <table class="wb-tbl mb-0">
+                    <tr class="wb-band-l"><td colspan="15">Fabrics - {{ kg_label }}</td></tr>
+                    <tr class="wb-band"><td colspan="15">{{ entry.machine.name }}</td></tr>
+                    <tr class="wb-head">
+                        <th class="wb-fab">Type of Fabric</th>
+                        {% for m in month_labels %}<th>{{ m }}</th>{% endfor %}
+                        <th>Total Kg</th><th class="wb-pct">%</th>
+                    </tr>
+                    {% for fabric in matrix.fabric_names %}
+                    {% with fd=entry.fabrics|get_item:fabric %}
+                    <tr>
+                        <td class="wb-fab">{{ fabric }}</td>
+                        {% for v in fd.kg %}<td>{{ v|floatformat:0 }}</td>{% endfor %}
+                        <td><strong>{{ fd.kg_total|floatformat:0 }}</strong></td>
+                        <td class="wb-pct">{{ entry.fabric_shares|get_item:fabric|floatformat:0 }}%</td>
+                    </tr>
+                    {% endwith %}
+                    {% endfor %}
+                    <tr class="wb-total">
+                        <td class="wb-fab">Tot Kg/ machine</td>
+                        {% for v in entry.kg %}<td>{{ v|floatformat:0 }}</td>{% endfor %}
+                        <td>{{ entry.total_kg|floatformat:0 }}</td>
+                        <td></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% empty %}
+<div class="text-center py-4 text-muted">
+    <i class="bi bi-inbox fs-1"></i>
+    <p class="mt-2">No machines assigned to {{ title }}. Set the operation area on the Machine Types page.</p>
+</div>
+{% endfor %}
+
+{% if matrix.machines %}
+<div class="card border-warning">
+    <div class="card-body p-2">
+        <div class="wb-pair">
+            <div class="table-responsive">
+                <table class="wb-tbl mb-0">
+                    <tr class="wb-band-l"><td colspan="14">Cycles Counting</td></tr>
+                    <tr class="wb-band"><td colspan="14">{{ title }}</td></tr>
+                    <tr class="wb-head">
+                        <th class="wb-fab">Type of Fabric</th>
+                        {% for m in month_labels %}<th>{{ m }}</th>{% endfor %}
+                        <th>total</th>
+                    </tr>
+                    {% for fabric in matrix.fabric_names %}
+                    {% with fd=matrix.totals.fabrics|get_item:fabric %}
+                    <tr>
+                        <td class="wb-fab">{{ fabric }}</td>
+                        {% for v in fd.cycles %}<td>{{ v|floatformat:0 }}</td>{% endfor %}
+                        <td><strong>{{ fd.cycles_total|floatformat:0 }}</strong></td>
+                    </tr>
+                    {% endwith %}
+                    {% endfor %}
+                    <tr class="wb-total">
+                        <td class="wb-fab">Tot Cycles</td>
+                        {% for v in matrix.totals.cycles %}<td>{{ v|floatformat:0 }}</td>{% endfor %}
+                        <td>{{ matrix.totals.total_cycles|floatformat:0 }}</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="table-responsive">
+                <table class="wb-tbl mb-0">
+                    <tr class="wb-band-l"><td colspan="15">Fabrics - {{ kg_label }}</td></tr>
+                    <tr class="wb-band"><td colspan="15">{{ title }}</td></tr>
+                    <tr class="wb-head">
+                        <th class="wb-fab">Type of Fabric</th>
+                        {% for m in month_labels %}<th>{{ m }}</th>{% endfor %}
+                        <th>Total Kg</th><th class="wb-pct">%</th>
+                    </tr>
+                    {% for fabric in matrix.fabric_names %}
+                    {% with fd=matrix.totals.fabrics|get_item:fabric %}
+                    <tr>
+                        <td class="wb-fab">{{ fabric }}</td>
+                        {% for v in fd.kg %}<td>{{ v|floatformat:0 }}</td>{% endfor %}
+                        <td><strong>{{ fd.kg_total|floatformat:0 }}</strong></td>
+                        <td class="wb-pct">{{ matrix.totals.shares|get_item:fabric|floatformat:0 }}%</td>
+                    </tr>
+                    {% endwith %}
+                    {% endfor %}
+                    <tr class="wb-total">
+                        <td class="wb-fab">Tot Kg</td>
+                        {% for v in matrix.totals.kg %}<td>{{ v|floatformat:0 }}</td>{% endfor %}
+                        <td>{{ matrix.totals.total_kg|floatformat:0 }}</td>
+                        <td></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+</div>

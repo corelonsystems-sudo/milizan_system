@@ -1,0 +1,27 @@
+{% extends 'meal_requests/base.html' %}
+{% block title %}{{ stocktake.reference }}{% endblock %}
+{% block content %}
+<div class="container-fluid py-2">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div><h1 class="h4 mb-1">{{ stocktake.reference }} <span class="badge bg-secondary">{{ stocktake.get_status_display }}</span></h1><p class="small text-muted mb-0">Enter each physical count in the item's primary unit. Posting creates auditable adjustments.</p></div>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'logistics_stocktakes' %}">All stocktakes</a>
+    </div>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form method="post" class="card border-0 shadow-sm">{% csrf_token %}
+        <div class="table-responsive"><table class="table table-hover mb-0">
+            <thead class="table-light"><tr><th>Item</th><th>System balance</th><th>Physical count</th><th>Variance</th><th>Notes</th></tr></thead>
+            <tbody>{% for line in lines %}<tr>
+                <td><strong>{{ line.inventory_item.name }}</strong><div class="small text-muted">{{ line.inventory_item.category.name|default:"Uncategorized" }}</div></td>
+                <td>{{ line.system_quantity|floatformat:2 }} {{ line.inventory_item.unit }}</td>
+                <td><input type="number" name="count_{{ line.id }}" min="0" step="0.01" class="form-control form-control-sm" value="{{ line.counted_quantity|default_if_none:'' }}" {% if stocktake.status != 'OPEN' %}disabled{% endif %}></td>
+                <td>{% if line.variance is not None %}<span class="{% if line.variance != 0 %}text-danger fw-bold{% else %}text-success{% endif %}">{% if line.variance > 0 %}+{% endif %}{{ line.variance|floatformat:2 }}</span>{% else %}—{% endif %}</td>
+                <td><input type="text" name="note_{{ line.id }}" class="form-control form-control-sm" value="{{ line.notes }}" {% if stocktake.status != 'OPEN' %}disabled{% endif %}></td>
+            </tr>{% endfor %}</tbody>
+        </table></div>
+        {% if stocktake.status == 'OPEN' %}<div class="card-footer d-flex justify-content-end gap-2"><button name="action" value="save" class="btn btn-outline-primary">Save counts</button><button name="action" value="post" class="btn btn-danger" onclick="return confirm('Post all counts and reconcile stock balances? Large differences may require approval.');">Submit / post stocktake</button></div>
+        {% elif stocktake.status == 'PENDING_APPROVAL' %}
+            {% if user.profile.role == 'HOD' or user.profile.role == 'ADMIN' or user.is_superuser %}<div class="card-footer d-flex justify-content-between align-items-center"><span class="text-warning">Large variance requires approval before posting.</span><button name="action" value="approve_post" class="btn btn-danger">Approve and post</button></div>{% endif %}
+        {% endif %}
+    </form>
+</div>
+{% endblock %}

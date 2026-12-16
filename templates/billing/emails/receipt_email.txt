@@ -1,0 +1,27 @@
+PAYMENT RECEIPT #{{ payment.payment_number }}
+
+Dear {{ customer.name|title }},
+
+This is to confirm that we have received your payment of UGX {{ payment.amount|floatformat:0 }} on {{ payment.payment_date|date:"M d, Y" }}.
+
+PAYMENT DETAILS
+------------------------------------------------
+Receipt Number: {{ payment.payment_number }}
+Payment Date:   {{ payment.payment_date|date:"M d, Y" }}
+Payment Method: {{ payment.payment_method|title }}
+Reference:      {{ payment.reference_number|default:"N/A" }}
+
+INVOICE DETAILS
+------------------------------------------------
+Invoice Number: {{ invoice.invoice_number }}
+Total Invoice:  UGX {{ invoice.total_amount|floatformat:0 }}
+
+------------------------------------------------
+AMOUNT PAID:    UGX {{ payment.amount|floatformat:0 }}
+------------------------------------------------
+
+Thank you for your business.
+
+For any queries, please contact us at 0700123456 or info@milizan.com.
+
+Milizan Investments - Building Materials & Construction

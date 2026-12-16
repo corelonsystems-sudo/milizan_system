@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sales History - {{ product.name }} - Milizan Investments{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-cart-check"></i> Sales History</h1>
+            <p class="mb-0">{{ product.name }} - {{ product.get_product_type_display }}</p>
+        </div>
+        <div class="btn-group">
+            <a href="{% url 'production:product_detail' product.pk %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Product
+            </a>
+            <a href="{% url 'production:product_sales_excel' product.pk %}{% if start_date or end_date %}?start_date={{ start_date }}&end_date={{ end_date }}{% endif %}" class="btn btn-success" id="excelBtn">
+                <i class="bi bi-file-earmark-excel"></i> Excel
+            </a>
+            <a href="{% url 'production:product_sales_pdf' product.pk %}{% if start_date or end_date %}?start_date={{ start_date }}&end_date={{ end_date }}{% endif %}" class="btn btn-danger" id="pdfBtn">
+                <i class="bi bi-file-earmark-pdf"></i> PDF
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Date Filter -->
+<div class="card mb-4">
+    <div class="card-body py-3">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Start Date</label>
+                <input type="date" class="form-control" name="start_date" id="startDate" value="{{ start_date }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">End Date</label>
+                <input type="date" class="form-control" name="end_date" id="endDate" value="{{ end_date }}">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-funnel"></i> Filter
+                </button>
+                <a href="{% url 'production:product_sales_history' product.pk %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-circle"></i> Clear
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Time-Based & Summary Cards -->
+<div class="row mb-3 g-2">
+    <div class="col-6 col-md-2">
+        <div class="card border-primary h-100">
+            <div class="card-body py-2 px-2">
+                <div class="small text-muted">Today</div>
+                <div class="fw-bold text-primary">{{ today_quantity }}</div>
+                <div class="small text-success">{{ today_revenue|floatformat:0 }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card border-info h-100">
+            <div class="card-body py-2 px-2">
+                <div class="small text-muted">This Week</div>
+                <div class="fw-bold text-info">{{ weekly_quantity }}</div>
+                <div class="small text-success">{{ weekly_revenue|floatformat:0 }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card border-success h-100">
+            <div class="card-body py-2 px-2">
+                <div class="small text-muted">This Month</div>
+                <div class="fw-bold text-success">{{ monthly_quantity }}</div>
+                <div class="small text-success">{{ monthly_revenue|floatformat:0 }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card bg-light h-100">
+            <div class="card-body py-2 px-2">
+                <div class="small text-muted">{% if start_date or end_date %}Filtered{% else %}Total{% endif %}</div>
+                <div class="fw-bold">{{ sale_items|length }} sales</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card bg-light h-100">
+            <div class="card-body py-2 px-2">
+                <div class="small text-muted">Units</div>
+                <div class="fw-bold">{{ total_quantity }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card bg-light h-100">
+            <div class="card-body py-2 px-2">
+                <div class="small text-muted">Revenue</div>
+                <div class="fw-bold text-success">{{ total_revenue|floatformat:0 }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sales Table -->
+<div class="card">
+    <div class="card-header py-2">
+        <h6 class="mb-0"><i class="bi bi-table me-2"></i>{% if start_date or end_date %}Filtered{% else %}All{% endif %} Sales for {{ product.name }}</h6>
+    </div>
+    <div class="card-body p-0">
+        {% if sale_items %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="salesTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Sale #</th>
+                        <th>Customer</th>
+                        <th>Quantity</th>
+                        <th>Unit Price</th>
+                        <th>Total</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in sale_items %}
+                    <tr>
+                        <td class="fw-bold">{{ item.sale.sale_number }}</td>
+                        <td>{{ item.sale.customer.name }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>UGX {{ item.unit_price|floatformat:0 }}</td>
+                        <td class="fw-bold text-success">UGX {{ item.total_price|floatformat:0 }}</td>
+                        <td>{{ item.sale.sale_date|date:"d M Y" }}</td>
+                        <td>
+                            <a href="{% url 'sales:sale_detail' item.sale.pk %}" class="btn btn-sm btn-outline-primary" title="View Sale">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-cart-x text-muted" style="font-size: 3rem;"></i>
+            <p class="text-muted mb-0 mt-3">No sales history available{% if start_date or end_date %} for the selected date range{% endif %}</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#salesTable').DataTable({
+        order: [[5, 'desc']],
+        pageLength: 25,
+        language: {
+            search: "Search sales:"
+        }
+    });
+    
+    // Update export links when date filters change
+    function updateExportLinks() {
+        var startDate = $('#startDate').val();
+        var endDate = $('#endDate').val();
+        var baseExcelUrl = "{% url 'production:product_sales_excel' product.pk %}";
+        var basePdfUrl = "{% url 'production:product_sales_pdf' product.pk %}";
+        
+        var params = [];
+        if (startDate) params.push('start_date=' + startDate);
+        if (endDate) params.push('end_date=' + endDate);
+        
+        var queryString = params.length > 0 ? '?' + params.join('&') : '';
+        
+        $('#excelBtn').attr('href', baseExcelUrl + queryString);
+        $('#pdfBtn').attr('href', basePdfUrl + queryString);
+    }
+    
+    $('#startDate, #endDate').on('change', updateExportLinks);
+});
+</script>
+{% endblock %}

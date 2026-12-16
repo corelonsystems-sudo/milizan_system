@@ -1,0 +1,567 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+<style>
+.chart-container {
+    position: relative;
+    height: 300px;
+    margin-bottom: 20px;
+}
+
+/* Floating Action Button Styles */
+.fab-container {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    z-index: 1000;
+}
+
+.fab-main {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    transition: all 0.3s ease;
+}
+
+.fab-main:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 16px rgba(102, 126, 234, 0.6);
+}
+
+.fab-main.active {
+    background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    transform: rotate(45deg);
+}
+
+.fab-menu {
+    position: absolute;
+    bottom: 80px;
+    right: 0;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    min-width: 250px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+    opacity: 0;
+    visibility: hidden;
+}
+
+.fab-menu.active {
+    max-height: 600px;
+    opacity: 1;
+    visibility: visible;
+}
+
+.fab-menu-item {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #333;
+    text-decoration: none;
+    border-bottom: 1px solid #f0f0f0;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.fab-menu-item:last-child {
+    border-bottom: none;
+}
+
+.fab-menu-item:hover {
+    background-color: #f8f9fa;
+    padding-left: 20px;
+}
+
+.fab-menu-item i {
+    width: 20px;
+    text-align: center;
+    color: #667eea;
+}
+
+.fab-menu-title {
+    padding: 12px 16px;
+    font-weight: 600;
+    color: #333;
+    border-bottom: 2px solid #667eea;
+    font-size: 14px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="bi bi-speedometer2"></i> Dashboard</h1>
+    <p class="mb-0">Welcome to Milizan Investments Management System</p>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon primary">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div class="stat-value">{{ total_products }}</div>
+            <div class="stat-label">Active Products</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-gear-fill"></i>
+            </div>
+            <div class="stat-value">{{ active_batches }}</div>
+            <div class="stat-label">Active Batches</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div class="stat-value">{{ total_customers }}</div>
+            <div class="stat-label">Total Customers</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon danger">
+                <i class="bi bi-currency-exchange"></i>
+            </div>
+            <div class="stat-value">UGX {{ revenue_this_month|floatformat:0 }}</div>
+            <div class="stat-label">Revenue This Month</div>
+        </div>
+    </div>
+</div>
+
+<!-- Secondary Metrics -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card success">
+            <div class="card-body">
+                <h5 class="card-title">Production</h5>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stat-value">{{ completed_this_month }}</div>
+                        <div class="stat-label">Completed This Month</div>
+                    </div>
+                    <i class="bi bi-check-circle text-success" style="font-size: 3rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card warning">
+            <div class="card-body">
+                <h5 class="card-title">Inventory</h5>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stat-value">{{ low_stock_items }}</div>
+                        <div class="stat-label">Low Stock Items</div>
+                    </div>
+                    <i class="bi bi-exclamation-triangle text-warning" style="font-size: 3rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card stat-card danger">
+            <div class="card-body">
+                <h5 class="card-title">Billing</h5>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stat-value">{{ pending_invoices }}</div>
+                        <div class="stat-label">Pending Invoices</div>
+                    </div>
+                    <i class="bi bi-receipt text-danger" style="font-size: 3rem;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics Charts -->
+<div class="row mb-4">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> Sales Trend (Last 30 Days)
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="salesTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-cash-stack"></i> Revenue Trend (Last 6 Months)
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-gear-fill"></i> Production Output (Last 6 Months)
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="productionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-trophy-fill"></i> Top 5 Products by Revenue
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="topProductsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activities -->
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-cart-check"></i> Recent Sales
+            </div>
+            <div class="card-body">
+                {% if recent_sales %}
+                <div class="list-group list-group-flush">
+                    {% for sale in recent_sales %}
+                    <a href="{% url 'sales:sale_detail' sale.pk %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ sale.sale_number }}</strong><br>
+                                <small class="text-muted">{{ sale.customer.name }}</small>
+                            </div>
+                            <span class="badge bg-success">UGX {{ sale.total_amount|floatformat:0 }}</span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No recent sales</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-layers"></i> Recent Production
+            </div>
+            <div class="card-body">
+                {% if recent_batches %}
+                <div class="list-group list-group-flush">
+                    {% for batch in recent_batches %}
+                    <a href="{% url 'production:batch_detail' batch.pk %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ batch.batch_number }}</strong><br>
+                                <small class="text-muted">{{ batch.product.name }}</small>
+                            </div>
+                            <span class="status-badge status-{{ batch.status }}">{{ batch.get_status_display }}</span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No recent batches</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-cash-coin"></i> Recent Payments
+            </div>
+            <div class="card-body">
+                {% if recent_payments %}
+                <div class="list-group list-group-flush">
+                    {% for payment in recent_payments %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ payment.payment_number }}</strong><br>
+                                <small class="text-muted">{{ payment.invoice.sale.customer.name }}</small>
+                            </div>
+                            <span class="badge bg-success">UGX {{ payment.amount|floatformat:0 }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No recent payments</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning-fill"></i> Quick Actions
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'production:batch_create' %}" class="btn btn-primary w-100">
+                            <i class="bi bi-plus-circle"></i> New Production Batch
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'sales:sale_create' %}" class="btn btn-success w-100">
+                            <i class="bi bi-cart-plus"></i> New Sale
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'sales:customer_create' %}" class="btn btn-info w-100">
+                            <i class="bi bi-person-plus"></i> New Customer
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'billing:payment_create' %}" class="btn btn-warning w-100">
+                            <i class="bi bi-cash"></i> Record Payment
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Get data from Django context
+    const salesDates = {{ sales_dates_json|safe }};
+    const salesCounts = {{ sales_counts_json|safe }};
+    const salesRevenues = {{ sales_revenues_json|safe }};
+    const productionMonths = {{ production_months_json|safe }};
+    const productionQuantities = {{ production_quantities_json|safe }};
+    const revenueMonths = {{ revenue_months_json|safe }};
+    const revenueAmounts = {{ revenue_amounts_json|safe }};
+    const productNames = {{ product_names_json|safe }};
+    const productRevenues = {{ product_revenues_json|safe }};
+    
+    // Chart colors
+    const primaryColor = 'rgba(54, 162, 235, 0.8)';
+    const successColor = 'rgba(75, 192, 192, 0.8)';
+    const warningColor = 'rgba(255, 206, 86, 0.8)';
+    const dangerColor = 'rgba(255, 99, 132, 0.8)';
+    const infoColor = 'rgba(153, 102, 255, 0.8)';
+    
+    // Sales Trend Chart (Line)
+    const salesTrendCtx = document.getElementById('salesTrendChart').getContext('2d');
+    new Chart(salesTrendCtx, {
+        type: 'line',
+        data: {
+            labels: salesDates,
+            datasets: [{
+                label: 'Number of Sales',
+                data: salesCounts,
+                borderColor: primaryColor,
+                backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                tension: 0.3,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+    
+    // Revenue Chart (Bar)
+    const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+    new Chart(revenueCtx, {
+        type: 'bar',
+        data: {
+            labels: revenueMonths,
+            datasets: [{
+                label: 'Revenue (UGX)',
+                data: revenueAmounts,
+                backgroundColor: successColor,
+                borderColor: successColor,
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return 'UGX ' + context.parsed.y.toLocaleString();
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return 'UGX ' + value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+    
+    // Production Chart (Bar)
+    const productionCtx = document.getElementById('productionChart').getContext('2d');
+    new Chart(productionCtx, {
+        type: 'bar',
+        data: {
+            labels: productionMonths,
+            datasets: [{
+                label: 'Units Produced',
+                data: productionQuantities,
+                backgroundColor: warningColor,
+                borderColor: warningColor,
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.parsed.y.toLocaleString() + ' units';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value.toLocaleString();
+                        }
+                    }
+                }
+            }
+        }
+    });
+    
+    // Top Products Chart (Horizontal Bar)
+    const topProductsCtx = document.getElementById('topProductsChart').getContext('2d');
+    const productColors = [
+        'rgba(255, 99, 132, 0.8)',
+        'rgba(54, 162, 235, 0.8)',
+        'rgba(255, 206, 86, 0.8)',
+        'rgba(75, 192, 192, 0.8)',
+        'rgba(153, 102, 255, 0.8)'
+    ];
+    
+    new Chart(topProductsCtx, {
+        type: 'doughnut',
+        data: {
+            labels: productNames,
+            datasets: [{
+                label: 'Revenue (UGX)',
+                data: productRevenues,
+                backgroundColor: productColors,
+                borderColor: productColors,
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'right'
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = 'UGX ' + context.parsed.toLocaleString();
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((context.parsed / total) * 100).toFixed(1);
+                            return label + ': ' + value + ' (' + percentage + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+
+{% endblock %}

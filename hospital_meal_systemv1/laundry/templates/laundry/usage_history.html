@@ -1,0 +1,145 @@
+{% extends 'laundry/base.html' %}
+
+{% block laundry_content %}
+<div class="page-header mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="page-title">
+                <i class="bi bi-clock-history"></i> Usage History
+            </h1>
+            <p class="text-muted">View historical laundry usage records</p>
+        </div>
+        <div>
+            <a href="{% url 'laundry:dashboard' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-uppercase text-muted mb-2">Total Cycles</h6>
+                <div class="fs-4 fw-bold">{{ total_cycles }}</div>
+                <div class="text-muted small">In selected period</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-uppercase text-muted mb-2">Total Weight</h6>
+                <div class="fs-4 fw-bold">{{ total_fabric_weight }} kg</div>
+                <div class="text-muted small">Fabric processed</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-uppercase text-muted mb-2">Total Detergent</h6>
+                <div class="fs-4 fw-bold">{{ total_detergent }} ml</div>
+                <div class="text-muted small">Detergent used</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-2">
+                <label class="form-label">Date From</label>
+                <input type="date" class="form-control" name="date_from" value="{{ date_from }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Date To</label>
+                <input type="date" class="form-control" name="date_to" value="{{ date_to }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Machine</label>
+                <select class="form-select" name="machine">
+                    <option value="">All Machines</option>
+                    {% for machine in machines %}
+                    <option value="{{ machine.id }}" {% if selected_machine == machine.id|stringformat:"s" %}selected{% endif %}>{{ machine.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Machine Type</label>
+                <select class="form-select" name="machine_type">
+                    <option value="">All Types</option>
+                    {% for machine_type in machine_types %}
+                    <option value="{{ machine_type.id }}" {% if selected_machine_type == machine_type.id|stringformat:"s" %}selected{% endif %}>{{ machine_type.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a href="{% url 'laundry:usage_history' %}" class="btn btn-outline-secondary ms-2">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Usage Records -->
+<div class="card">
+    <div class="card-body p-0">
+        {% if usage_records %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Machine</th>
+                        <th>Type</th>
+                        <th>Program</th>
+                        <th>Start Time</th>
+                        <th>End Time</th>
+                        <th>Run (min)</th>
+                        <th>Cycles</th>
+                        <th>Temp (C)</th>
+                        <th>Fill %</th>
+                        <th>Shift</th>
+                        <th>Operator</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for usage in usage_records %}
+                    <tr>
+                        <td>{{ usage.date|date:"M d, Y" }}</td>
+                        <td><strong>{{ usage.machine.name }}</strong></td>
+                        <td>{{ usage.machine.machine_type.name|default:"-" }}</td>
+                        <td>{{ usage.program|default:"-" }}</td>
+                        <td>{{ usage.start_time }}</td>
+                        <td>{{ usage.end_time }}</td>
+                        <td>{{ usage.duration_minutes }}</td>
+                        <td>{{ usage.cycles }}</td>
+                        <td>{{ usage.temperature_c|default:"-" }}</td>
+                        <td>{{ usage.fill_percentage|default:"-" }}</td>
+                        <td>{{ usage.get_shift_display|default:"-" }}</td>
+                        <td>{{ usage.operator.username|default:"-" }}</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-usage-id="{{ usage.id }}">
+                                <i class="bi bi-eye"></i> View
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-inbox fs-1"></i>
+            <p class="mt-2">No usage records found</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

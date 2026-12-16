@@ -1,0 +1,551 @@
+{% load static %}
+{% load humanize %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Quotation {{ quotation.quotation_number }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #333;
+            padding: 40px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        /* Header Section */
+        .quotation-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+        }
+        
+        .company-section {
+            flex: 1;
+        }
+        
+        .company-logo {
+            font-size: 36px;
+            font-weight: 700;
+            color: #4a90e2;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+        }
+        
+        .company-details {
+            font-size: 12px;
+            line-height: 1.6;
+            color: #555;
+        }
+        
+        .quotation-meta {
+            text-align: right;
+            flex: 1;
+        }
+        
+        .quotation-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .meta-row {
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+        
+        .meta-label {
+            font-weight: 600;
+            color: #666;
+        }
+        
+        .meta-value {
+            color: #333;
+            font-weight: 600;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+        
+        .status-draft {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+        
+        .status-sent {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .status-accepted {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status-rejected {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .status-expired {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        
+        .separator-line {
+            border-bottom: 1px solid #e0e0e0;
+            margin: 25px 0;
+        }
+        
+        /* Customer Section */
+        .customer-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+        }
+        
+        .customer-to,
+        .quotation-details {
+            flex: 1;
+        }
+        
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+        
+        .customer-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .customer-details {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.6;
+        }
+        
+        .quotation-info {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.8;
+        }
+        
+        /* Items Table */
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 30px;
+        }
+        
+        .items-table thead {
+            border-bottom: 2px solid #333;
+        }
+        
+        .items-table th {
+            padding: 12px 8px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .items-table th.text-right {
+            text-align: right;
+        }
+        
+        .items-table tbody tr {
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .items-table td {
+            padding: 15px 8px;
+            vertical-align: top;
+        }
+        
+        .items-table td.text-right {
+            text-align: right;
+        }
+        
+        .item-description {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 3px;
+        }
+        
+        .item-details {
+            font-size: 11px;
+            color: #777;
+        }
+        
+        /* Totals Section */
+        .totals-section {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 30px;
+        }
+        
+        .totals-table {
+            width: 350px;
+        }
+        
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 14px;
+        }
+        
+        .total-label {
+            font-weight: 600;
+            color: #666;
+        }
+        
+        .total-value {
+            font-weight: 600;
+            color: #333;
+            text-align: right;
+        }
+        
+        .subtotal-separator {
+            border-top: 1px solid #e0e0e0;
+            margin: 5px 0;
+        }
+        
+        .grand-total-row {
+            border-top: 2px solid #333;
+            margin-top: 10px;
+            padding-top: 12px !important;
+        }
+        
+        .grand-total-row .total-label {
+            font-size: 16px;
+            font-weight: 700;
+            color: #333;
+        }
+        
+        .grand-total-row .total-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+        }
+        
+        /* Terms Section */
+        .terms-section {
+            margin-bottom: 30px;
+        }
+        
+        .terms-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+        
+        .terms-content {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.6;
+        }
+        
+        /* Notes Section */
+        .notes-section {
+            margin-bottom: 30px;
+        }
+        
+        .notes-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+        
+        .notes-content {
+            font-size: 12px;
+            color: #555;
+            line-height: 1.6;
+        }
+        
+        /* Footer Section */
+        .footer-section {
+            text-align: center;
+            margin: 40px 0 30px;
+        }
+        
+        .footer-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .footer-text {
+            font-size: 11px;
+            color: #777;
+            line-height: 1.6;
+            margin-bottom: 5px;
+        }
+        
+        .validity-notice {
+            background-color: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            margin: 30px 0;
+            font-size: 13px;
+        }
+        
+        .validity-notice strong {
+            color: #92400e;
+        }
+        
+        /* Print Styles */
+        @media print {
+            body {
+                padding: 20px;
+            }
+            
+            .no-print {
+                display: none !important;
+            }
+        }
+        
+        .print-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 24px;
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        
+        .print-button:hover {
+            background: #357abd;
+        }
+    </style>
+</head>
+<body>
+    <!-- Print Button -->
+    <button class="print-button no-print" onclick="window.print()">
+        Print Quotation
+    </button>
+    
+    <!-- Quotation Header -->
+    <div class="quotation-header">
+        <div class="company-section">
+            <div class="company-logo">MILIZAN</div>
+            <div class="company-details">
+                Milizan Investments<br>
+                Kampala, Uganda<br>
+                +256 700 123456<br>
+                info@milizan.com
+            </div>
+        </div>
+        
+        <div class="quotation-meta">
+            <div class="quotation-title">QUOTATION</div>
+            <div class="meta-row">
+                <span class="meta-label">Quotation #</span>
+                <span class="meta-value">{{ quotation.quotation_number }}</span>
+            </div>
+            <div class="meta-row">
+                <span class="meta-label">Date</span>
+                <span class="meta-value">{{ quotation.quotation_date|date:"M d, Y" }}</span>
+            </div>
+            <div class="meta-row">
+                <span class="meta-label">Valid Until</span>
+                <span class="meta-value">{{ quotation.valid_until|date:"M d, Y" }}</span>
+            </div>
+            <div class="meta-row">
+                <span class="meta-label">Total Amount</span>
+                <span class="meta-value">UGX {{ quotation.total_amount|floatformat:0|intcomma }}</span>
+            </div>
+            <div>
+                {% if quotation.status == 'draft' %}
+                    <span class="status-badge status-draft">Draft</span>
+                {% elif quotation.status == 'sent' %}
+                    <span class="status-badge status-sent">Sent</span>
+                {% elif quotation.status == 'accepted' %}
+                    <span class="status-badge status-accepted">Accepted</span>
+                {% elif quotation.status == 'rejected' %}
+                    <span class="status-badge status-rejected">Rejected</span>
+                {% elif quotation.status == 'expired' %}
+                    <span class="status-badge status-expired">Expired</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="separator-line"></div>
+    
+    <!-- Customer Section -->
+    <div class="customer-section">
+        <div class="customer-to">
+            <div class="section-title">QUOTATION FOR</div>
+            <div class="customer-name">{{ quotation.customer.name }}</div>
+            <div class="customer-details">
+                {% if quotation.delivery_address %}
+                    {{ quotation.delivery_address }}<br>
+                {% elif quotation.customer.address %}
+                    {{ quotation.customer.address }}<br>
+                {% endif %}
+                {% if quotation.customer.phone %}
+                    {{ quotation.customer.phone }}<br>
+                {% endif %}
+                {% if quotation.customer.email %}
+                    {{ quotation.customer.email }}
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="quotation-details">
+            <div class="section-title">QUOTATION DETAILS</div>
+            <div class="quotation-info">
+                <strong>Quotation Number:</strong> {{ quotation.quotation_number }}<br>
+                <strong>Date Issued:</strong> {{ quotation.quotation_date|date:"M d, Y" }}<br>
+                <strong>Valid Until:</strong> {{ quotation.valid_until|date:"M d, Y" }}<br>
+                <strong>Payment Terms:</strong> {{ quotation.get_payment_terms_display }}<br>
+                <strong>Prepared By:</strong> {{ quotation.created_by.get_full_name|default:quotation.created_by.username }}
+            </div>
+        </div>
+    </div>
+    
+    <div class="separator-line"></div>
+    
+    <!-- Items Table -->
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th>DESCRIPTION</th>
+                <th class="text-right">QTY</th>
+                <th class="text-right">UNIT PRICE</th>
+                <th class="text-right">DISCOUNT</th>
+                <th class="text-right">AMOUNT (UGX)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in quotation.items.all %}
+            <tr>
+                <td>
+                    <div class="item-description">{{ item.product.name }}</div>
+                    <div class="item-details">{{ item.product.category.name|default:"Product" }}</div>
+                </td>
+                <td class="text-right">{{ item.quantity }}</td>
+                <td class="text-right">UGX {{ item.unit_price|floatformat:0|intcomma }}</td>
+                <td class="text-right">{{ item.discount_percentage|floatformat:1 }}%</td>
+                <td class="text-right">UGX {{ item.total_price|floatformat:0|intcomma }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <!-- Totals Section -->
+    <div class="totals-section">
+        <div class="totals-table">
+            <div class="total-row">
+                <div class="total-label">Subtotal</div>
+                <div class="total-value">UGX {{ quotation.subtotal|floatformat:0|intcomma }}</div>
+            </div>
+            <div class="total-row">
+                <div class="total-label">VAT (18%)</div>
+                <div class="total-value">UGX {{ quotation.tax_amount|floatformat:0|intcomma }}</div>
+            </div>
+            <div class="subtotal-separator"></div>
+            <div class="total-row grand-total-row">
+                <div class="total-label">Total Amount (UGX)</div>
+                <div class="total-value">UGX {{ quotation.total_amount|floatformat:0|intcomma }}</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Validity Notice -->
+    <div class="validity-notice">
+        <strong>⚠ Important Notice:</strong> This quotation is valid until <strong>{{ quotation.valid_until|date:"d M, Y" }}</strong>. 
+        Prices and availability are subject to change after this date.
+    </div>
+    
+    <!-- Terms & Conditions Section -->
+    {% if quotation.terms_conditions %}
+    <div class="terms-section">
+        <div class="terms-title">TERMS & CONDITIONS</div>
+        <div class="terms-content">{{ quotation.terms_conditions|linebreaks }}</div>
+    </div>
+    {% else %}
+    <div class="terms-section">
+        <div class="terms-title">TERMS & CONDITIONS</div>
+        <div class="terms-content">
+            • Payment terms: {{ quotation.get_payment_terms_display }}<br>
+            • Prices are inclusive of 18% VAT<br>
+            • Delivery charges may apply depending on location<br>
+            • This quotation is valid for the period specified above<br>
+            • We reserve the right to modify prices without prior notice
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Notes Section -->
+    {% if quotation.notes %}
+    <div class="notes-section">
+        <div class="notes-title">ADDITIONAL NOTES</div>
+        <div class="notes-content">{{ quotation.notes|linebreaks }}</div>
+    </div>
+    {% endif %}
+    
+    <!-- Footer Section -->
+    <div class="footer-section">
+        <div class="footer-title">Thank you for considering us</div>
+        <div class="footer-text">
+            Milizan Investments is a registered company in Uganda.
+        </div>
+        <div class="footer-text">
+            Quality Building Materials & Professional Construction Services
+        </div>
+        <div class="footer-text">
+            For inquiries: info@milizan.com | +256 700 123456
+        </div>
+    </div>
+    
+    <!-- Back Button -->
+    <div class="text-center no-print" style="margin-top: 30px;">
+        <a href="{% url 'sales:quotation_list' %}" style="display: inline-block; padding: 10px 20px; background: #6c757d; color: white; text-decoration: none; border-radius: 5px;">
+            ← Back to Quotations
+        </a>
+    </div>
+</body>
+</html>

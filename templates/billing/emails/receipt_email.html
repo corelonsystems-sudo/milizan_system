@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            color: #333;
+            line-height: 1.5;
+        }
+        .amount {
+            font-weight: bold;
+        }
+        .footer {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #666;
+        }
+        .details-table {
+            margin-top: 15px;
+            margin-bottom: 15px;
+        }
+        .details-table td {
+            padding: 2px 10px 2px 0;
+        }
+        .label {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    {% load humanize %}
+    <p>Dear {{ customer.name|upper }},</p>
+
+    <p>This email is to inform you that <span class="amount">UGX {{ payment.amount|floatformat:0|intcomma }}</span> has been CREDITED to your account ending with **{{ customer.id|stringformat:"03d" }} on {{ payment.created_at|date:"Y-m-d" }} at {{ payment.created_at|date:"H:i" }} From: MILIZAN SYSTEM - Payment Received.</p>
+
+    <p><strong>Transaction Details:</strong></p>
+
+    <table class="details-table">
+        <tr>
+            <td class="label">Transaction Date:</td>
+            <td>{{ payment.created_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+        <tr>
+            <td class="label">Transaction Type:</td>
+            <td>CREDIT (PAYMENT)</td>
+        </tr>
+        <tr>
+            <td class="label">Transaction Amount:</td>
+            <td>UGX {{ payment.amount|floatformat:0|intcomma }}</td>
+        </tr>
+        <tr>
+            <td class="label">Transaction Description:</td>
+            <td>Payment via {{ payment.payment_method|title }}</td>
+        </tr>
+        <tr>
+            <td class="label">Transaction Ref:</td>
+            <td>{{ payment.payment_number }}</td>
+        </tr>
+    </table>
+
+    <p>For queries or more details, please call 0700123456.</p>
+
+    <p class="footer">
+        And in case you want information on how to unsubscribe from this service, please send an email to info@milizan.com. Thank you for doing business with us.
+    </p>
+
+    <p>
+        Kind Regards,<br>
+        Milizan Investments, Digital Messaging Platform Team
+    </p>
+</body>
+</html>

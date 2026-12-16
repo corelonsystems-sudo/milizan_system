@@ -1,0 +1,415 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Quotations - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-file-text"></i> Quotation Management</h1>
+            <p class="mb-0">Create and manage sales quotations</p>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addQuotationModal">
+            <i class="bi bi-plus-circle"></i> New Quotation
+        </button>
+    </div>
+</div>
+
+<!-- Compact Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon primary">
+                <i class="bi bi-file-text"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">{{ quotations.count }}</div>
+                <div class="stat-label">Total Quotations</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">0</div>
+                <div class="stat-label">Accepted</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">0</div>
+                <div class="stat-label">Pending</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon info">
+                <i class="bi bi-currency-exchange"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">UGX 0</div>
+                <div class="stat-label">Total Value</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <input type="text" class="form-control" id="searchQuotation" placeholder="Search quotation...">
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="filterStatus">
+                    <option value="">All Status</option>
+                    <option value="draft">Draft</option>
+                    <option value="sent">Sent</option>
+                    <option value="accepted">Accepted</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="expired">Expired</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="date" class="form-control" id="filterDate">
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-secondary w-100" onclick="clearFilters()">
+                    <i class="bi bi-x-circle"></i> Clear
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quotations Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> All Quotations
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Quotation #</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Valid Until</th>
+                        <th>Items</th>
+                        <th>Total Amount</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for quotation in quotations %}
+                    <tr>
+                        <td><strong>{{ quotation.quotation_number }}</strong></td>
+                        <td>{{ quotation.customer.name }}</td>
+                        <td>{{ quotation.quotation_date|date:"d M Y" }}</td>
+                        <td>{{ quotation.valid_until|date:"d M Y" }}</td>
+                        <td>{{ quotation.items.count }} items</td>
+                        <td><strong>UGX {{ quotation.total_amount|floatformat:0 }}</strong></td>
+                        <td>
+                            {% if quotation.status == 'accepted' %}
+                            <span class="status-badge status-completed">Accepted</span>
+                            {% elif quotation.status == 'sent' %}
+                            <span class="badge bg-info">Sent</span>
+                            {% elif quotation.status == 'rejected' %}
+                            <span class="status-badge status-cancelled">Rejected</span>
+                            {% elif quotation.status == 'expired' %}
+                            <span class="badge bg-secondary">Expired</span>
+                            {% else %}
+                            <span class="status-badge status-pending">Draft</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="viewQuotation({{ quotation.id }})">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-primary" onclick="printQuotation({{ quotation.id }})">
+                                <i class="bi bi-printer"></i>
+                            </button>
+                            <button class="btn btn-sm btn-success" onclick="convertToSale({{ quotation.id }})">
+                                <i class="bi bi-arrow-right-circle"></i>
+                            </button>
+                            <button class="btn btn-sm btn-warning" onclick="sendQuotation({{ quotation.id }})">
+                                <i class="bi bi-envelope"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted">No quotations found. Click "New Quotation" to create one.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Quotation Modal -->
+<div class="modal fade" id="addQuotationModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-file-text-fill"></i> New Quotation</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addQuotationForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Quotation Number *</label>
+                            <input type="text" class="form-control" name="quotation_number" placeholder="QUO-001" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Customer *</label>
+                            <select class="form-select" name="customer" required>
+                                <option value="">Select Customer</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Quotation Date *</label>
+                            <input type="date" class="form-control" name="quotation_date" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Valid Until *</label>
+                            <input type="date" class="form-control" name="valid_until" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Payment Terms</label>
+                            <select class="form-select" name="payment_terms">
+                                <option value="immediate">Immediate</option>
+                                <option value="net_7">Net 7 Days</option>
+                                <option value="net_15">Net 15 Days</option>
+                                <option value="net_30" selected>Net 30 Days</option>
+                                <option value="net_60">Net 60 Days</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Status *</label>
+                            <select class="form-select" name="status" required>
+                                <option value="draft">Draft</option>
+                                <option value="sent">Sent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Delivery Address</label>
+                        <textarea class="form-control" name="delivery_address" rows="2"></textarea>
+                    </div>
+                    <hr>
+                    <h6>Quotation Items</h6>
+                    <div id="quotationItemsContainer">
+                        <div class="row quotation-item mb-2">
+                            <div class="col-md-4">
+                                <label class="form-label">Product</label>
+                                <select class="form-select" name="product[]" required>
+                                    <option value="">Select Product</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Quantity</label>
+                                <input type="number" class="form-control" name="quantity[]" placeholder="Qty" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Unit Price</label>
+                                <input type="number" class="form-control" name="unit_price[]" placeholder="Price" step="0.01" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Discount %</label>
+                                <input type="number" class="form-control" name="discount[]" placeholder="0" step="0.01" value="0">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Action</label>
+                                <button type="button" class="btn btn-danger btn-sm w-100" onclick="removeQuotationItem(this)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-success" onclick="addQuotationItem()">
+                        <i class="bi bi-plus-circle"></i> Add Item
+                    </button>
+                    <hr>
+                    <div class="mb-3">
+                        <label class="form-label">Terms & Conditions</label>
+                        <textarea class="form-control" name="terms_conditions" rows="3" placeholder="Enter terms and conditions..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitQuotationForm()">
+                    <i class="bi bi-save"></i> Create Quotation
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Quotation Modal -->
+<div class="modal fade" id="viewQuotationModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-eye"></i> Quotation Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="quotationDetailsContent">
+                <!-- Quotation details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function addQuotationItem() {
+    const container = document.getElementById('quotationItemsContainer');
+    const newItem = container.firstElementChild.cloneNode(true);
+    newItem.querySelectorAll('input, select').forEach(input => input.value = '');
+    container.appendChild(newItem);
+}
+
+function removeQuotationItem(button) {
+    const container = document.getElementById('quotationItemsContainer');
+    if (container.children.length > 1) {
+        button.closest('.quotation-item').remove();
+    } else {
+        alert('At least one item is required');
+    }
+}
+
+function submitQuotationForm() {
+    const data = getFormData('addQuotationForm');
+    submitAjaxForm('/sales/ajax/quotation/create/', data, (response) => {
+        bootstrap.Modal.getInstance(document.getElementById('addQuotationModal')).hide();
+        setTimeout(() => location.reload(), 1000);
+    });
+}
+
+function viewQuotation(quotationId) {
+    fetch(`/sales/ajax/quotation/${quotationId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('quotationDetailsContent').innerHTML = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Quotation #:</strong> ${data.quotation.quotation_number}</p>
+                            <p><strong>Customer:</strong> ${data.quotation.customer_name}</p>
+                            <p><strong>Date:</strong> ${data.quotation.quotation_date}</p>
+                            <p><strong>Valid Until:</strong> ${data.quotation.valid_until}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Status:</strong> <span class="badge bg-info">${data.quotation.status}</span></p>
+                            <p><strong>Total:</strong> UGX ${data.quotation.total_amount}</p>
+                            <p><strong>Payment Terms:</strong> ${data.quotation.payment_terms}</p>
+                        </div>
+                    </div>
+                    <hr>
+                    <h6>Items:</h6>
+                    <table class="table table-sm">
+                        <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Discount</th><th>Total</th></tr></thead>
+                        <tbody>
+                            ${data.quotation.items.map(item => `
+                                <tr>
+                                    <td>${item.product_name}</td>
+                                    <td>${item.quantity}</td>
+                                    <td>UGX ${item.unit_price}</td>
+                                    <td>${item.discount_percentage}%</td>
+                                    <td>UGX ${item.total_price}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+                new bootstrap.Modal(document.getElementById('viewQuotationModal')).show();
+            }
+        });
+}
+
+function convertToSale(quotationId) {
+    if (confirm('Convert this quotation to a sale?')) {
+        fetch(`/sales/ajax/quotation/${quotationId}/convert/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('Quotation converted to sale successfully!', 'success');
+                setTimeout(() => location.reload(), 1500);
+            }
+        });
+    }
+}
+
+function sendQuotation(quotationId) {
+    if (confirm('Send quotation via email?')) {
+        showAlert('Email functionality coming soon!', 'info');
+    }
+}
+
+function clearFilters() {
+    document.getElementById('searchQuotation').value = '';
+    document.getElementById('filterStatus').value = '';
+    document.getElementById('filterDate').value = '';
+}
+
+// Load customers and products when modal opens
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.querySelector('input[name="quotation_date"]').value = today;
+    
+    // Set valid until (30 days from today)
+    const validUntil = new Date();
+    validUntil.setDate(validUntil.getDate() + 30);
+    document.querySelector('input[name="valid_until"]').value = validUntil.toISOString().split('T')[0];
+    
+    // Load customers and products when modal opens (not on page load for better performance)
+    const addQuotationModal = document.getElementById('addQuotationModal');
+    if (addQuotationModal) {
+        addQuotationModal.addEventListener('show.bs.modal', function() {
+            if (typeof loadCustomers === 'function') {
+                loadCustomers();
+            }
+            if (typeof loadProducts === 'function') {
+                loadProducts();
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

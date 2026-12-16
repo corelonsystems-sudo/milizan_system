@@ -1,0 +1,221 @@
+{% extends 'laundry/base.html' %}
+
+{% block laundry_content %}
+<style>
+    .dl-page { --dl-ink:#263238; --dl-muted:#748094; --dl-line:#e5e9ef; display:grid; gap:.7rem; color:var(--dl-ink); }
+    .dl-hero {
+        background:
+            radial-gradient(circle at 88% 12%, rgba(255,255,255,.16), transparent 23%),
+            linear-gradient(115deg, var(--primary-color,#D11E20), var(--primary-dark,#A01518) 72%, #781114);
+        color:#fff; border-left:5px solid rgba(255,255,255,.78); border-radius:.5rem; padding:.7rem 1.1rem;
+        display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+        box-shadow:0 5px 14px rgba(161,21,24,.16);
+    }
+    .dl-hero h1 { margin:0; font-size:1.25rem; font-weight:750; letter-spacing:-.02em; }
+    .dl-hero p { margin:.15rem 0 0; color:rgba(255,255,255,.84); font-size:.75rem; }
+    .dl-kicker { display:block; margin-bottom:.15rem; color:#ffe0e0; font-size:.6rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .dl-hero-actions { display:flex; flex-wrap:wrap; gap:.4rem; }
+    .dl-hero-actions .btn { border-radius:.4rem; font-size:.72rem; padding:.38rem .65rem; }
+    .dl-hero-actions .btn-light { color:var(--primary-dark,#A01518); font-weight:700; }
+
+    .dl-label { display:flex; align-items:center; gap:.55rem; margin:0 0 -.3rem; color:#6d7b76; font-size:.64rem; font-weight:750; letter-spacing:.1em; text-transform:uppercase; }
+    .dl-label::after { content:""; flex:1; height:1px; background:var(--dl-line); }
+
+    .dl-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; }
+    .dl-stat { padding:.6rem .8rem; border:1px solid var(--dl-line); border-radius:.5rem; background:#fff; box-shadow:0 2px 8px rgba(31,41,55,.045); display:flex; align-items:center; gap:.65rem; min-height:56px; }
+    .dl-stat-icon { display:grid; place-items:center; flex:0 0 32px; height:32px; color:#fff; border-radius:.4rem; font-size:.95rem; }
+    .dl-stat-value { font-size:1.1rem; font-weight:750; line-height:1.1; }
+    .dl-stat-label { margin-top:.1rem; color:var(--dl-muted); font-size:.6rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+
+    .dl-toolbar { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
+    .dl-search { position:relative; max-width:340px; flex:1 1 240px; }
+    .dl-search i { position:absolute; left:.7rem; top:50%; transform:translateY(-50%); color:#9aa5b1; font-size:.85rem; }
+    .dl-search input { padding-left:2rem; font-size:.8rem; border-radius:.4rem; }
+    .dl-count { margin-left:auto; color:var(--dl-muted); font-size:.72rem; }
+
+    .dl-panel { overflow:hidden; border:1px solid var(--dl-line); border-radius:.5rem; background:#fff; box-shadow:0 3px 9px rgba(31,41,55,.045); }
+    .dl-panel .table { margin:0; font-size:.76rem; }
+    .dl-panel .table th { padding:.45rem .6rem; background:#f4f6f9; color:#6c7886; font-size:.62rem; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
+    .dl-panel .table td { padding:.45rem .6rem; vertical-align:middle; border-color:#eef1f4; }
+    .dl-panel .table tbody tr:hover { background:#fff7f7; }
+
+    .dl-badge { display:inline-block; padding:.16rem .5rem; border-radius:1rem; font-size:.62rem; font-weight:700; }
+    .dl-badge.p1 { background:#dbe9ff; color:#1d4fa1; }
+    .dl-badge.p2 { background:#efe1fb; color:#6c2bb0; }
+    .dl-badge.all { background:#eef1f4; color:#5c6b78; }
+
+    .dl-empty { padding:2rem 1rem; color:#89949f; text-align:center; font-size:.82rem; }
+    .dl-empty i { display:block; margin-bottom:.35rem; color:#aeb8c1; font-size:1.6rem; }
+
+    @media (max-width:700px) { .dl-stats { grid-template-columns:1fr; } }
+</style>
+
+<div class="dl-page">
+    <section class="dl-hero">
+        <div>
+            <span class="dl-kicker">Laundry Setup</span>
+            <h1><i class="bi bi-droplet me-2"></i>Detergents</h1>
+            <p>Products, dosing standards and purchase costs</p>
+        </div>
+        <div class="dl-hero-actions">
+            <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#addDetergentModal">
+                <i class="bi bi-plus-lg me-1"></i>Add Detergent
+            </button>
+            <a href="{% url 'laundry:detergent_stock' %}" class="btn btn-outline-light"><i class="bi bi-box-seam me-1"></i>Stock &amp; Dosing</a>
+            <a href="{% url 'laundry:monthly_closing' %}" class="btn btn-outline-light"><i class="bi bi-calendar-check me-1"></i>Monthly Closing</a>
+            <a href="{% url 'laundry:dashboard' %}" class="btn btn-outline-light"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+        </div>
+    </section>
+
+    <div class="dl-label">Overview</div>
+    <div class="dl-stats">
+        <div class="dl-stat">
+            <div class="dl-stat-icon" style="background:#1f6feb;"><i class="bi bi-droplet"></i></div>
+            <div><div class="dl-stat-value">{{ total_detergents }}</div><div class="dl-stat-label">Total Detergents</div></div>
+        </div>
+        <div class="dl-stat">
+            <div class="dl-stat-icon" style="background:#2e9e5b;"><i class="bi bi-journal-check"></i></div>
+            <div><div class="dl-stat-value">{{ total_detergent_records }}</div><div class="dl-stat-label">Usage Records</div></div>
+        </div>
+        <div class="dl-stat">
+            <div class="dl-stat-icon" style="background:#e08a00;"><i class="bi bi-box-seam"></i></div>
+            <div><div class="dl-stat-value">{{ total_detergent_all }} ml</div><div class="dl-stat-label">Total Usage</div></div>
+        </div>
+    </div>
+
+    <div class="dl-label">Registered Detergents</div>
+    {% if detergents %}
+    <div class="dl-toolbar">
+        <div class="dl-search">
+            <i class="bi bi-search"></i>
+            <input type="search" id="dlSearch" class="form-control form-control-sm" placeholder="Search name, brand or program...">
+        </div>
+        <span class="dl-count"><span id="dlShown">{{ detergents|length }}</span> of {{ detergents|length }} products</span>
+    </div>
+
+    <div class="dl-panel">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Detergent</th>
+                        <th>Brand</th>
+                        <th>Program</th>
+                        <th class="text-end">g/kg</th>
+                        <th class="text-end">Container</th>
+                        <th class="text-end">UGX / container</th>
+                        <th class="text-end">EUR / L (Italy)</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for detergent in detergents %}
+                    <tr data-search="{{ detergent.name|lower }} {{ detergent.brand|lower }} {{ detergent.applied_program.name|lower|default:'all programs' }}">
+                        <td><a href="{% url 'laundry:detergent_detail' detergent.id %}"><strong>{{ detergent.name }}</strong></a>
+                            {% if detergent.description %}<div class="text-muted" style="font-size:.68rem">{{ detergent.description|truncatechars:60 }}</div>{% endif %}
+                        </td>
+                        <td>{{ detergent.brand|default:"-" }}</td>
+                        <td>
+                            {% if detergent.applied_program %}
+                                <span class="dl-badge {% if detergent.applied_program.code == 'P1' %}p1{% else %}p2{% endif %}">{{ detergent.applied_program.name }}</span>
+                            {% else %}
+                                <span class="dl-badge all">All programs</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">{{ detergent.standard_dose_grams_per_kg|default:"-" }}</td>
+                        <td class="text-end">{% if detergent.container_size_liters %}{{ detergent.container_size_liters }} L{% else %}-{% endif %}</td>
+                        <td class="text-end">{% if detergent.local_price_per_container %}{{ detergent.local_price_per_container|floatformat:0 }}{% else %}-{% endif %}</td>
+                        <td class="text-end">{% if detergent.cost_per_liter_eur %}&euro;{{ detergent.cost_per_liter_eur }}{% else %}-{% endif %}</td>
+                        <td class="text-muted">{{ detergent.notes|truncatechars:40|default:"-" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="dl-panel"><div class="dl-empty"><i class="bi bi-inbox"></i>No detergents registered yet</div></div>
+    {% endif %}
+</div>
+
+<!-- Add Detergent Modal -->
+<div class="modal fade" id="addDetergentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-plus-circle me-1"></i>Add Detergent</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Detergent Name <span class="text-danger">*</span></label>
+                            {{ detergent_form.name }}
+                            {% if detergent_form.name.errors %}<div class="text-danger small">{{ detergent_form.name.errors }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Brand</label>
+                            {{ detergent_form.brand }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Applies to Program</label>
+                            {{ detergent_form.applied_program }}
+                            <div class="form-text">Empty = all programs</div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Standard Dose (g/kg)</label>
+                            {{ detergent_form.standard_dose_grams_per_kg }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Container Size (L)</label>
+                            {{ detergent_form.container_size_liters }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Local Price / Container (UGX)</label>
+                            {{ detergent_form.local_price_per_container }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Italian Cost (EUR/L)</label>
+                            {{ detergent_form.cost_per_liter_eur }}
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Description</label>
+                            {{ detergent_form.description }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Notes</label>
+                            {{ detergent_form.notes }}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Add Detergent</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if detergent_form.errors %}
+<script>document.addEventListener('DOMContentLoaded', () => new bootstrap.Modal('#addDetergentModal').show());</script>
+{% endif %}
+
+<script>
+const dlSearch = document.getElementById('dlSearch');
+if (dlSearch) {
+    dlSearch.addEventListener('input', () => {
+        const term = dlSearch.value.trim().toLowerCase();
+        let shown = 0;
+        document.querySelectorAll('[data-search]').forEach(el => {
+            const hit = !term || el.dataset.search.includes(term);
+            el.style.display = hit ? '' : 'none';
+            if (hit) shown++;
+        });
+        document.getElementById('dlShown').textContent = shown;
+    });
+}
+</script>
+{% endblock %}

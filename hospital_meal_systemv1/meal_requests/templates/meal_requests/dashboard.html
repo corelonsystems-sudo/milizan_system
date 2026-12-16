@@ -1,0 +1,31 @@
+{% extends 'meal_requests/base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="bi bi-speedometer2"></i> Welcome to Hospital Meal Request System
+    </h1>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-hospital" style="font-size: 5rem; color: #0d6efd;"></i>
+                <h2 class="mt-4">Hospital Meal Request Management</h2>
+                <p class="lead text-muted">
+                    Please contact your administrator to set up your user role.
+                </p>
+                
+                <div class="mt-5">
+                    <a href="/admin/" class="btn btn-primary" target="_blank">
+                        <i class="bi bi-gear"></i> Go to Admin Panel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

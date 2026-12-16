@@ -1,0 +1,23 @@
+{% extends 'meal_requests/base.html' %}
+{% block title %}Confirm Inventory Item Deletion{% endblock %}
+{% block content %}
+<div class="container py-4">
+    <div class="card border-0 shadow-sm mx-auto" style="max-width:560px">
+        <div class="card-body p-4">
+            <h1 class="h5"><i class="bi bi-trash text-danger me-2"></i>Delete inventory item?</h1>
+            <p>Remove <strong>{{ item.name }}</strong> from the catalogue?</p>
+            {% if not can_delete %}
+            <div class="alert alert-warning">This item has a balance or movement/batch history and cannot be deleted. Preserve its audit trail.</div>
+            {% else %}
+            <div class="alert alert-danger">This action is permanent. Only empty items with no ledger history can be deleted.</div>
+            {% endif %}
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'kitchen_inventory_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                {% if can_delete %}
+                <form method="post">{% csrf_token %}<button class="btn btn-danger">Confirm delete</button></form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

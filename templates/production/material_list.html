@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Raw Materials - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-box"></i> Raw Material Management</h1>
+            <p class="mb-0">Manage cement, sand, aggregates and other materials</p>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addMaterialModal">
+            <i class="bi bi-plus-circle"></i> Add Material
+        </button>
+    </div>
+</div>
+
+<!-- Compact Analytics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon primary">
+                <i class="bi bi-box"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">{{ materials.count }}</div>
+                <div class="stat-label">Total Materials</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">0</div>
+                <div class="stat-label">In Stock</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">0</div>
+                <div class="stat-label">Low Stock</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon info">
+                <i class="bi bi-currency-exchange"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">UGX 0</div>
+                <div class="stat-label">Total Value</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Materials Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> All Raw Materials
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Material Name</th>
+                        <th>Current Stock</th>
+                        <th>Minimum Stock</th>
+                        <th>Unit Cost</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for material in materials %}
+                    <tr>
+                        <td><strong>{{ material.name }}</strong></td>
+                        <td>{{ material.current_stock }} {{ material.unit }}</td>
+                        <td>{{ material.minimum_stock }} {{ material.unit }}</td>
+                        <td>UGX {{ material.unit_cost|floatformat:0 }}</td>
+                        <td>
+                            {% if material.current_stock <= material.minimum_stock %}
+                            <span class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> Low Stock</span>
+                            {% else %}
+                            <span class="badge bg-success">In Stock</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'production:material_detail' material.id %}" class="btn btn-sm btn-info">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#adjustStockModal" onclick="loadMaterial({{ material.id }})">
+                                <i class="bi bi-arrow-repeat"></i> Adjust
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">No materials found. Click "Add Material" to create one.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Material Modal -->
+<div class="modal fade" id="addMaterialModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Add New Material</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addMaterialForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Material Name *</label>
+                        <input type="text" class="form-control" name="name" placeholder="e.g., Cement, Sand" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Unit of Measure *</label>
+                        <input type="text" class="form-control" name="unit_of_measure" placeholder="e.g., bags, tons, liters" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Current Stock *</label>
+                            <input type="number" class="form-control" name="current_stock" step="0.01" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Minimum Stock *</label>
+                            <input type="number" class="form-control" name="minimum_stock" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Unit Cost (UGX) *</label>
+                        <input type="number" class="form-control" name="unit_cost" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Supplier</label>
+                        <input type="text" class="form-control" name="supplier">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitMaterialForm()">
+                    <i class="bi bi-save"></i> Save Material
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Adjust Stock Modal -->
+<div class="modal fade" id="adjustStockModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title"><i class="bi bi-arrow-repeat"></i> Adjust Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="adjustStockForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="material_id" id="adjust_material_id">
+                    <div class="mb-3">
+                        <label class="form-label">Material</label>
+                        <input type="text" class="form-control" id="adjust_material_name" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Current Stock</label>
+                        <input type="text" class="form-control" id="adjust_current_stock" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Adjustment Type *</label>
+                        <select class="form-select" name="adjustment_type" required>
+                            <option value="add">Add Stock</option>
+                            <option value="remove">Remove Stock</option>
+                            <option value="set">Set Stock Level</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Quantity *</label>
+                        <input type="number" class="form-control" name="quantity" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reason *</label>
+                        <select class="form-select" name="reason" required>
+                            <option value="purchase">Purchase</option>
+                            <option value="return">Return</option>
+                            <option value="damage">Damage</option>
+                            <option value="correction">Stock Correction</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" onclick="submitStockAdjustment()">
+                    <i class="bi bi-save"></i> Adjust Stock
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function loadMaterial(materialId) {
+    fetch(`/production/ajax/material/${materialId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (!data.success) {
+                alert('Error loading material: ' + data.message);
+                return;
+            }
+            const m = data.material;
+            document.getElementById('adjust_material_id').value = m.id;
+            document.getElementById('adjust_material_name').value = `${m.name} (${m.unit})`;
+            document.getElementById('adjust_current_stock').value = m.current_stock;
+            new bootstrap.Modal(document.getElementById('adjustStockModal')).show();
+        })
+        .catch(error => alert('Error loading material: ' + error));
+}
+
+function submitStockAdjustment() {
+    const materialId = document.getElementById('adjust_material_id').value;
+    if (!materialId) {
+        alert('Please select a material first.');
+        return;
+    }
+    const data = getFormData('adjustStockForm');
+    delete data.material_id;
+    submitAjaxForm(`/production/ajax/material/${materialId}/adjust/`, data, (response) => {
+        bootstrap.Modal.getInstance(document.getElementById('adjustStockModal')).hide();
+        setTimeout(() => location.reload(), 800);
+    });
+}
+</script>
+{% endblock %}

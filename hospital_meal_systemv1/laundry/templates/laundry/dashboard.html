@@ -1,0 +1,1157 @@
+{% extends 'laundry/base.html' %}
+
+{% block laundry_content %}
+<style>
+    .laundry-dashboard {
+        --laundry-ink: #263238;
+        --laundry-muted: #748094;
+        --laundry-line: #e5e9ef;
+        display: grid;
+        gap: 1rem;
+        color: var(--laundry-ink);
+        font-family: "Segoe UI", "Aptos", Arial, sans-serif;
+    }
+    .laundry-hero {
+        background:
+            radial-gradient(circle at 88% 12%, rgba(255,255,255,.16), transparent 23%),
+            linear-gradient(115deg, var(--primary-color, #D11E20), var(--primary-dark, #A01518) 72%, #781114);
+        color: #fff;
+        border-left: 5px solid rgba(255,255,255,.78);
+        border-radius: .5rem;
+        padding: 1.25rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        box-shadow: 0 7px 20px rgba(161,21,24,.17);
+    }
+    .laundry-hero h1 { margin: 0; font-size: clamp(1.4rem, 2vw, 1.9rem); font-weight: 750; letter-spacing: -.02em; }
+    .laundry-hero p { margin: .25rem 0 0; color: rgba(255,255,255,.84); font-size: .85rem; }
+    .laundry-kicker { display:block; margin-bottom:.3rem; color:#ffe0e0; font-size:.65rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .laundry-hero-actions { display:flex; flex-wrap:wrap; gap:.45rem; }
+    .laundry-hero-actions .btn { border-radius:.4rem; font-size:.75rem; padding:.5rem .75rem; }
+    .laundry-hero-actions .btn-light { color:var(--primary-dark,#A01518); font-weight:700; }
+
+    .laundry-section-label { display:flex; align-items:center; gap:.55rem; margin:.05rem 0 -.35rem; color:#6d7b76; font-size:.68rem; font-weight:750; letter-spacing:.1em; text-transform:uppercase; }
+    .laundry-section-label::after { content:""; flex:1; height:1px; background:var(--laundry-line); }
+    .laundry-stats { row-gap:.65rem; margin-bottom:0 !important; }
+    .laundry-stat {
+        position:relative;
+        height:100%;
+        min-height:96px;
+        padding:1rem;
+        border:1px solid var(--laundry-line);
+        border-radius:.55rem;
+        background:#fff;
+        box-shadow:0 2px 8px rgba(31,41,55,.045);
+        display:flex;
+        align-items:center;
+        gap:.75rem;
+    }
+    .laundry-stat-icon { display:grid; place-items:center; flex:0 0 40px; height:40px; color:#fff; border-radius:.45rem; font-size:1.05rem; }
+    .laundry-stat-value { color:#263238; font-size:1.35rem; font-weight:750; line-height:1.15; }
+    .laundry-stat-label { margin-top:.2rem; color:var(--laundry-muted); font-size:.66rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+
+    .laundry-links { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.55rem; }
+    .laundry-link {
+        min-width:0;
+        padding:.75rem .8rem;
+        border:1px solid var(--laundry-line);
+        border-radius:.5rem;
+        background:#fff;
+        color:#34423d;
+        text-decoration:none;
+        box-shadow:0 2px 6px rgba(31,41,55,.035);
+        transition:transform .16s, box-shadow .16s, border-color .16s;
+    }
+    .laundry-link:hover { transform:translateY(-2px); border-color:#e4a5a6; box-shadow:0 6px 14px rgba(31,41,55,.09); color:var(--primary-dark,#A01518); }
+    .laundry-link i { display:block; margin-bottom:.35rem; color:var(--primary-color,#D11E20); font-size:1.05rem; }
+    .laundry-link strong { display:block; font-size:.76rem; }
+    .laundry-link span { display:block; margin-top:.12rem; color:var(--laundry-muted); font-size:.65rem; line-height:1.35; }
+
+    .laundry-home-grid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr); gap:.8rem; align-items:start; }
+    .laundry-panel { min-width:0; overflow:hidden; border:1px solid var(--laundry-line); border-radius:.55rem; background:#fff; box-shadow:0 3px 9px rgba(31,41,55,.045); }
+    .laundry-panel .card-header { padding:.75rem .95rem; border-bottom:1px solid var(--laundry-line); background:#fff; }
+    .laundry-panel .card-header h5 { margin:0; color:#2d3d37; font-size:.88rem; font-weight:700; }
+    .laundry-panel .card-body { padding:.4rem 0; }
+    .laundry-panel .table { margin:0; font-size:.76rem; }
+    .laundry-panel .table th { position:sticky; top:0; z-index:1; padding:.5rem .7rem; background:#f4f6f9; color:#6c7886; font-size:.63rem; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
+    .laundry-panel .table td { padding:.48rem .7rem; vertical-align:middle; border-color:#eef1f4; white-space:nowrap; }
+    .laundry-panel .table tbody tr:hover { background:#fff7f7; }
+    .laundry-panel .badge { border-radius:.3rem; font-size:.65rem; }
+    .laundry-panel .table-responsive { max-height:390px; }
+    .laundry-panel .btn { border-radius:.35rem; font-size:.7rem; }
+    .laundry-empty { padding:2rem 1rem; color:#89949f; text-align:center; font-size:.82rem; }
+    .laundry-empty i { display:block; margin-bottom:.4rem; color:#aeb8c1; font-size:1.5rem; }
+
+    @media (max-width: 1100px) { .laundry-links { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (max-width: 850px) { .laundry-home-grid { grid-template-columns:1fr; } }
+    @media (max-width: 575.98px) {
+        .laundry-hero { padding:1rem; }
+        .laundry-hero-actions { width:100%; }
+        .laundry-hero-actions .btn { flex:1 1 auto; }
+        .laundry-links { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .laundry-stat { min-height:82px; padding:.7rem; gap:.55rem; }
+        .laundry-stat-icon { flex-basis:34px; height:34px; }
+        .laundry-stat-value { font-size:1.12rem; }
+    }
+</style>
+
+<div class="laundry-dashboard">
+    <header class="laundry-hero">
+        <div>
+            <span class="laundry-kicker">Laundry operations / {{ today|date:"l, d M Y" }}</span>
+            <h1><i class="bi bi-water me-2"></i>Laundry control center</h1>
+            <p>Machine runs, fabric loads, and process performance in one place.</p>
+        </div>
+        <div class="laundry-hero-actions">
+            <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#addUsageModal">
+                <i class="bi bi-plus-circle me-1"></i>Record operation
+            </button>
+            <button type="button" class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#addMachineModal">
+                <i class="bi bi-cpu me-1"></i>Add machine
+            </button>
+            <button type="button" class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#addMachineTypeModal">
+                <i class="bi bi-tags me-1"></i>Add type
+            </button>
+            <button type="button" class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#addFabricModal">
+                <i class="bi bi-layers me-1"></i>Add fabric
+            </button>
+            <button type="button" class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#addDetergentModal">
+                <i class="bi bi-droplet me-1"></i>Add detergent
+            </button>
+        </div>
+    </header>
+
+    <div class="laundry-section-label"><i class="bi bi-speedometer2"></i> Today's performance</div>
+    <div class="row laundry-stats">
+    <div class="col-md-3 mb-3">
+        <div class="laundry-stat">
+            <span class="laundry-stat-icon" style="background:#D11E20;"><i class="bi bi-arrow-repeat"></i></span>
+            <div><div class="laundry-stat-value">{{ total_cycles_today }}</div><div class="laundry-stat-label">Cycles today</div></div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="laundry-stat">
+            <span class="laundry-stat-icon" style="background:#2E7D32;"><i class="bi bi-box-seam"></i></span>
+            <div><div class="laundry-stat-value">{{ total_weight_today|floatformat:1 }} kg</div><div class="laundry-stat-label">Fabric processed</div></div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="laundry-stat">
+            <span class="laundry-stat-icon" style="background:#0277BD;"><i class="bi bi-droplet"></i></span>
+            <div><div class="laundry-stat-value">{{ total_detergent_today|floatformat:0 }} ml</div><div class="laundry-stat-label">Detergent used</div></div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="laundry-stat">
+            <span class="laundry-stat-icon" style="background:#F57C00;"><i class="bi bi-cpu"></i></span>
+            <div><div class="laundry-stat-value">{{ active_machines_today }} / {{ total_machines }}</div><div class="laundry-stat-label">Machines used / registered</div></div>
+        </div>
+    </div>
+    </div>
+
+    <div class="laundry-section-label"><i class="bi bi-grid"></i> Operations workspace</div>
+    <div class="laundry-links">
+        <a href="{% url 'laundry:machine_list' %}" class="laundry-link">
+            <i class="bi bi-cpu"></i><strong>Machines</strong><span>Equipment and capacity</span>
+        </a>
+        <a href="{% url 'laundry:machine_types' %}" class="laundry-link">
+            <i class="bi bi-tags"></i><strong>Machine Types</strong><span>Wash, hydro, dryer</span>
+        </a>
+        <a href="{% url 'laundry:usage_history' %}" class="laundry-link">
+            <i class="bi bi-clock-history"></i><strong>Usage History</strong><span>Search operations</span>
+        </a>
+        <a href="{% url 'laundry:fabric_types' %}" class="laundry-link">
+            <i class="bi bi-layers"></i><strong>Fabric Categories</strong><span>Log sheet categories</span>
+        </a>
+        <a href="{% url 'laundry:detergent_list' %}" class="laundry-link">
+            <i class="bi bi-droplet"></i><strong>Detergents</strong><span>Registered products</span>
+        </a>
+        <a href="{% url 'laundry:detergent_stock' %}" class="laundry-link">
+            <i class="bi bi-box-seam"></i><strong>Detergent Stock</strong><span>Stock, arrivals, dosing</span>
+        </a>
+        <a href="{% url 'laundry:shoes' %}" class="laundry-link">
+            <i class="bi bi-minecart-loaded"></i><strong>Shoes</strong><span>Pairs washed per day</span>
+        </a>
+        <a href="{% url 'laundry:reports' %}" class="laundry-link">
+            <i class="bi bi-graph-up"></i><strong>Reports</strong><span>Cycles, load and time</span>
+        </a>
+        <a href="{% url 'laundry:annual_report' %}" class="laundry-link">
+            <i class="bi bi-file-earmark-spreadsheet"></i><strong>Annual Report</strong><span>Workbook view & Excel</span>
+        </a>
+        <a href="{% url 'laundry:import_workbook' %}" class="laundry-link">
+            <i class="bi bi-upload"></i><strong>Import Workbook</strong><span>Load Excel data</span>
+        </a>
+    </div>
+
+<!-- Today's Usage -->
+<section class="laundry-panel mb-1">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-calendar2-check text-danger me-2"></i>Today's machine runs</h5>
+    </div>
+    <div class="card-body p-0">
+        {% if today_usage %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Machine</th>
+                        <th>Type</th>
+                        <th>Start Time</th>
+                        <th>End Time</th>
+                        <th>Cycles</th>
+                        <th>Program</th>
+                        <th>Temp</th>
+                        <th>Load %</th>
+                        <th>Avg Cycle</th>
+                        <th>Shift</th>
+                        <th>Cycle Check</th>
+                        <th>Operator</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for usage in today_usage %}
+                    <tr>
+                        <td><strong>{{ usage.machine.name }}</strong></td>
+                        <td>{{ usage.machine.machine_type.name|default:"-" }}</td>
+                        <td>{{ usage.start_time }}</td>
+                        <td>{{ usage.end_time }}</td>
+                        <td>{{ usage.cycles }}</td>
+                        <td>{{ usage.program|default:"-" }}</td>
+                        <td>{{ usage.temperature_c|default:"-" }}</td>
+                        <td>{{ usage.fill_percentage|default:"-" }}</td>
+                        <td>{{ usage.average_cycle_minutes|floatformat:1 }} min</td>
+                        <td>{{ usage.get_shift_display|default:"-" }}</td>
+                        <td>{{ usage.cycle_time_status }}</td>
+                        <td>{{ usage.operator.username|default:"-" }}</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-usage-id="{{ usage.id }}">
+                                <i class="bi bi-eye"></i> View
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-inbox fs-1"></i>
+            <p class="mt-2">No usage records for today</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Recent Usage -->
+<div class="laundry-home-grid">
+<section class="laundry-panel">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-clock-history text-danger me-2"></i>Recent operations</h5>
+    </div>
+    <div class="card-body p-0">
+        {% if recent_usage %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Machine</th>
+                        <th>Type</th>
+                        <th>Start Time</th>
+                        <th>End Time</th>
+                        <th>Cycles</th>
+                        <th>Program</th>
+                        <th>Temp</th>
+                        <th>Load %</th>
+                        <th>Shift</th>
+                        <th>Operator</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for usage in recent_usage %}
+                    <tr>
+                        <td>{{ usage.date|date:"M d, Y" }}</td>
+                        <td><strong>{{ usage.machine.name }}</strong></td>
+                        <td>{{ usage.machine.machine_type.name|default:"-" }}</td>
+                        <td>{{ usage.start_time }}</td>
+                        <td>{{ usage.end_time }}</td>
+                        <td>{{ usage.cycles }}</td>
+                        <td>{{ usage.program|default:"-" }}</td>
+                        <td>{{ usage.temperature_c|default:"-" }}</td>
+                        <td>{{ usage.fill_percentage|default:"-" }}</td>
+                        <td>{{ usage.get_shift_display|default:"-" }}</td>
+                        <td>{{ usage.operator.username|default:"-" }}</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-usage-id="{{ usage.id }}">
+                                <i class="bi bi-eye"></i> View
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-inbox fs-1"></i>
+            <p class="mt-2">No recent usage records</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+<section class="laundry-panel">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-cpu text-danger me-2"></i>Machine activity</h5>
+    </div>
+    <div class="card-body p-0">
+        {% if machine_activity %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr><th>Equipment</th><th>Type</th><th>Cycles</th><th>Fabric (kg)</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    {% for activity in machine_activity %}
+                    <tr>
+                        <td><a class="fw-semibold text-decoration-none" href="{% url 'laundry:view_machine' activity.machine.id %}">{{ activity.machine.name }}</a></td>
+                        <td>{{ activity.machine.machine_type.name|default:"-" }}</td>
+                        <td>{{ activity.cycles }}</td>
+                        <td>{{ activity.fabric_weight|floatformat:1 }}</td>
+                        <td>
+                            {% if activity.cycles %}
+                            <span class="badge text-bg-success">Used</span>
+                            {% else %}
+                            <span class="badge text-bg-light">Idle</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="laundry-empty"><i class="bi bi-cpu"></i>No active machines registered.</div>
+        {% endif %}
+    </div>
+</section>
+</div>
+
+<!-- Add Machine Modal -->
+<div class="modal fade" id="addMachineModal" tabindex="-1" aria-labelledby="addMachineModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addMachineModalLabel">
+                    <i class="bi bi-cpu"></i> Add New Machine
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="addMachineForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Machine Type</label>
+                        <select class="form-select" id="machineType">
+                            <option value="">Select machine type</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Machine Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="machineName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Model</label>
+                        <input type="text" class="form-control" id="machineModel">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Capacity (kg) <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="machineCapacity" step="0.01" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Location</label>
+                        <input type="text" class="form-control" id="machineLocation">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" id="machineNotes" rows="2"></textarea>
+                    </div>
+                    <div id="machineError" class="alert alert-danger py-2" style="display: none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="machineSaveBtn">
+                        <i class="bi bi-check-lg"></i> Save Machine
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Machine Type Modal -->
+<div class="modal fade" id="addMachineTypeModal" tabindex="-1" aria-labelledby="addMachineTypeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addMachineTypeModalLabel">
+                    <i class="bi bi-tags"></i> Add Machine Type
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="addMachineTypeForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Machine Type Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="machineTypeName" required placeholder="e.g., Washing Machine, Hydroextractor, Dryer">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="machineTypeDescription" rows="2" placeholder="Brief description of the machine type..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" id="machineTypeNotes" rows="2"></textarea>
+                    </div>
+                    <div id="machineTypeError" class="alert alert-danger py-2" style="display: none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="machineTypeSaveBtn">
+                        <i class="bi bi-check-lg"></i> Save Machine Type
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Fabric Type Modal -->
+<div class="modal fade" id="addFabricModal" tabindex="-1" aria-labelledby="addFabricModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addFabricModalLabel">
+                    <i class="bi bi-tags"></i> Add Fabric Type
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="addFabricForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Fabric Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="fabricName" required placeholder="e.g., Cotton, Polyester, Wool">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Wash Temperature</label>
+                        <input type="text" class="form-control" id="fabricTemperature" placeholder="e.g., 30°C, 40°C, Cold">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="fabricDescription" rows="2" placeholder="Brief description..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" id="fabricNotes" rows="2"></textarea>
+                    </div>
+                    <div id="fabricError" class="alert alert-danger py-2" style="display: none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="fabricSaveBtn">
+                        <i class="bi bi-check-lg"></i> Save Fabric Type
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Detergent Modal -->
+<div class="modal fade" id="addDetergentModal" tabindex="-1" aria-labelledby="addDetergentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addDetergentModalLabel">
+                    <i class="bi bi-droplet"></i> Add Detergent
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="addDetergentForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Detergent Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="detergentName" required placeholder="e.g., Tide, Ariel">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Brand</label>
+                        <input type="text" class="form-control" id="detergentBrand" placeholder="e.g., Procter & Gamble">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" id="detergentDescription" rows="2" placeholder="Brief description..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" id="detergentNotes" rows="2"></textarea>
+                    </div>
+                    <div id="detergentError" class="alert alert-danger py-2" style="display: none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="detergentSaveBtn">
+                        <i class="bi bi-check-lg"></i> Save Detergent
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Usage Record Modal -->
+<div class="modal fade" id="addUsageModal" tabindex="-1" aria-labelledby="addUsageModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addUsageModalLabel">
+                    <i class="bi bi-plus-circle"></i> Add Usage Record
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="addUsageForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <!-- Basic Information -->
+                    <h6 class="mb-3">Basic Information</h6>
+                    <div class="row mb-3">
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label">Machine <span class="text-danger">*</span></label>
+                            <select class="form-select" id="usageMachine" required>
+                                <option value="">Select a machine</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <label class="form-label">Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="usageDate" value="{{ today }}" required>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label">Start Time <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control" id="usageStartTime" required>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label">End Time <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control" id="usageEndTime" required>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label">Program</label>
+                            <select class="form-select" id="usageProgram">
+                                <option value="">Not specified</option>
+                                {% for prog in programs %}
+                                <option value="{{ prog.code }}">{{ prog.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label">Temperature (C)</label>
+                            <input type="number" class="form-control" id="usageTemperature" step="0.1" min="0" placeholder="e.g. 45">
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label">Load filling (%)</label>
+                            <input type="number" class="form-control" id="usageFillPercentage" step="0.01" min="0" max="100" placeholder="0-100">
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label">Shift</label>
+                            <select class="form-select" id="usageShift">
+                                <option value="">Not specified</option>
+                                <option value="DAY">Day</option>
+                                <option value="NIGHT">Night</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <label class="form-label">Standard cycle (minutes)</label>
+                            <input type="number" class="form-control" id="usageStandardCycle" min="1" placeholder="Expected duration">
+                        </div>
+                        <div class="col-12 mb-2">
+                            <small class="text-muted">For washing loads, selecting a fabric suggests the workbook's program and temperature defaults; you can change them.</small>
+                        </div>
+                        <div class="col-12 mb-2">
+                            <label class="form-label">Notes</label>
+                            <textarea class="form-control" id="usageNotes" rows="2"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Fabric Records -->
+                    <h6 class="mb-3">Fabric Records</h6>
+                    <div id="fabricRecords">
+                        <div class="row fabric-row mb-2">
+                            <div class="col-md-4 mb-2">
+                                <label class="form-label">Fabric Type</label>
+                                <select class="form-select fabric-type" id="fabricType">
+                                    <option value="">Select fabric type</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <label class="form-label">Weight (kg)</label>
+                                <input type="number" class="form-control fabric-weight" id="fabricWeight" step="0.01" min="0">
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <label class="form-label">Notes</label>
+                                <input type="text" class="form-control fabric-notes" id="fabricNotes">
+                            </div>
+                            <div class="col-md-1 mb-2">
+                                <label class="form-label">&nbsp;</label>
+                                <button type="button" class="btn btn-outline-danger remove-fabric w-100">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-outline-primary btn-sm mb-3" id="addFabric">
+                        <i class="bi bi-plus"></i> Add Fabric Record
+                    </button>
+
+                    <!-- Detergent Records -->
+                    <h6 class="mb-3">Detergent Usage</h6>
+                    <div id="detergentRecords">
+                        <div class="row detergent-row mb-2">
+                            <div class="col-md-4 mb-2">
+                                <label class="form-label">Detergent</label>
+                                <select class="form-select detergent" id="detergent">
+                                    <option value="">Select detergent</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-2">
+                                <label class="form-label">Quantity (ml)</label>
+                                <input type="number" class="form-control detergent-quantity" id="detergentQuantity" step="0.01" min="0">
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <label class="form-label">Notes</label>
+                                <input type="text" class="form-control detergent-notes" id="detergentNotes">
+                            </div>
+                            <div class="col-md-1 mb-2">
+                                <label class="form-label">&nbsp;</label>
+                                <button type="button" class="btn btn-outline-danger remove-detergent w-100">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-outline-primary btn-sm mb-3" id="addDetergent">
+                        <i class="bi bi-plus"></i> Add Detergent Record
+                    </button>
+
+                    <div id="usageError" class="alert alert-danger py-2" style="display: none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="usageSaveBtn">
+                        <i class="bi bi-check-lg"></i> Save Usage Record
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Load machines, fabric types, and detergents when usage modal opens
+document.getElementById('addUsageModal').addEventListener('show.bs.modal', loadMachinesAndFabrics);
+
+// Load machine types when machine modal opens
+document.getElementById('addMachineModal').addEventListener('show.bs.modal', loadMachineTypes);
+
+function loadMachinesAndFabrics() {
+    // Load machines
+    fetch('/laundry/api/machines/')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.getElementById('usageMachine');
+            select.innerHTML = '<option value="">Select a machine</option>';
+            data.forEach(machine => {
+                if (machine.is_active) {
+                    const typeLabel = machine.machine_type ? `${machine.machine_type} / ` : '';
+                    select.innerHTML += `<option value="${machine.id}" data-machine-type="${machine.machine_type || ''}" data-machine-name="${machine.name}">${typeLabel}${machine.name} (${machine.capacity_kg}kg)</option>`;
+                }
+            });
+        });
+
+    // Load fabric types
+    fetch('/laundry/api/fabric-types/')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.getElementById('fabricType');
+            select.innerHTML = '<option value="">Select fabric type</option>';
+            data.forEach(fabric => {
+                select.innerHTML += `<option value="${fabric.id}">${fabric.name}</option>`;
+            });
+        });
+
+    // Load detergents
+    fetch('/laundry/api/detergents/')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.getElementById('detergent');
+            select.innerHTML = '<option value="">Select detergent</option>';
+            data.forEach(detergent => {
+                select.innerHTML += `<option value="${detergent.id}">${detergent.name}</option>`;
+            });
+        });
+}
+
+function loadMachineTypes() {
+    // Load machine types
+    fetch('/laundry/api/machine-types/')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.getElementById('machineType');
+            select.innerHTML = '<option value="">Select machine type</option>';
+            data.forEach(type => {
+                select.innerHTML += `<option value="${type.id}">${type.name}</option>`;
+            });
+        });
+}
+
+function applyWorkbookWashDefaults() {
+    const machineOption = document.querySelector('#usageMachine option:checked');
+    const machineType = (machineOption?.dataset.machineType || '').toLowerCase();
+    if (!machineType.includes('wash')) return;
+
+    const fabricSelect = document.querySelector('.fabric-row .fabric-type');
+    const fabricName = fabricSelect?.selectedOptions[0]?.text.trim().toUpperCase();
+    const delicateGroups = ['YELLOW', 'DRESSES', 'PIJAMAS'];
+    const programTwoGroups = ['NON MEDICAL', 'BLANKET', 'PLURITEX'];
+    if (fabricName && fabricSelect.value) {
+        document.getElementById('usageTemperature').value = delicateGroups.includes(fabricName) ? '45' : '60';
+        document.getElementById('usageProgram').value = programTwoGroups.includes(fabricName) ? 'P2' : 'P1';
+    }
+
+    updateWorkbookStandardCycle(machineOption);
+}
+
+function updateWorkbookStandardCycle(machineOption) {
+    machineOption = machineOption || document.querySelector('#usageMachine option:checked');
+    const machineType = (machineOption?.dataset.machineType || '').toLowerCase();
+    if (!machineType.includes('wash')) return;
+    const program = document.getElementById('usageProgram').value;
+    const machineNumber = parseInt((machineOption.dataset.machineName || '').match(/\d+/)?.[0], 10);
+    if (program && machineNumber) {
+        const standard = machineNumber === 3 ? (program === '2' ? 70 : 135) : (program === '2' ? 75 : 135);
+        document.getElementById('usageStandardCycle').value = standard;
+    }
+}
+
+document.getElementById('addUsageForm').addEventListener('change', function(event) {
+    if (event.target.id === 'usageMachine' || event.target.matches('.fabric-type')) {
+        applyWorkbookWashDefaults();
+    } else if (event.target.id === 'usageProgram') {
+        updateWorkbookStandardCycle();
+    }
+});
+
+// Add Machine Type Form
+document.getElementById('addMachineTypeForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const errorDiv = document.getElementById('machineTypeError');
+    const saveBtn = document.getElementById('machineTypeSaveBtn');
+    
+    errorDiv.style.display = 'none';
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Saving...';
+
+    // Get CSRF token from multiple sources
+    let csrfToken = '';
+    const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (csrfInput) {
+        csrfToken = csrfInput.value;
+    }
+    
+    // Fallback to get from cookie
+    if (!csrfToken) {
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            const [name, value] = cookie.trim().split('=');
+            if (name === 'csrftoken') {
+                csrfToken = value;
+                break;
+            }
+        }
+    }
+
+    const formData = new FormData();
+    formData.append('name', document.getElementById('machineTypeName').value);
+    formData.append('description', document.getElementById('machineTypeDescription').value);
+    formData.append('notes', document.getElementById('machineTypeNotes').value);
+    formData.append('csrfmiddlewaretoken', csrfToken);
+
+    fetch('/laundry/api/add-machine-type/', {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin',
+        headers: {
+            'X-CSRFToken': csrfToken,
+        },
+    })
+    .then(response => {
+        if (!response.ok) {
+            return response.text().then(text => {
+                console.error('Server returned error:', response.status, text);
+                throw new Error(`Server error: ${response.status}`);
+            });
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addMachineTypeModal'));
+            modal.hide();
+            this.reset();
+            location.reload();
+        } else {
+            errorDiv.textContent = data.error || 'An error occurred.';
+            errorDiv.style.display = 'block';
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Machine Type';
+        }
+    })
+    .catch((error) => {
+        console.error('Error:', error);
+        errorDiv.textContent = 'Network error. Please try again.';
+        errorDiv.style.display = 'block';
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Machine Type';
+    });
+});
+
+// Add Machine Form
+document.getElementById('addMachineForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const errorDiv = document.getElementById('machineError');
+    const saveBtn = document.getElementById('machineSaveBtn');
+    
+    errorDiv.style.display = 'none';
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Saving...';
+
+    // Get CSRF token
+    let csrfToken = '';
+    const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (csrfInput) {
+        csrfToken = csrfInput.value;
+    }
+    if (!csrfToken) {
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            const [name, value] = cookie.trim().split('=');
+            if (name === 'csrftoken') {
+                csrfToken = value;
+                break;
+            }
+        }
+    }
+
+    const formData = new FormData();
+    formData.append('machine_type', document.getElementById('machineType').value);
+    formData.append('name', document.getElementById('machineName').value);
+    formData.append('model', document.getElementById('machineModel').value);
+    formData.append('capacity_kg', document.getElementById('machineCapacity').value);
+    formData.append('location', document.getElementById('machineLocation').value);
+    formData.append('notes', document.getElementById('machineNotes').value);
+    formData.append('csrfmiddlewaretoken', csrfToken);
+
+    fetch('/laundry/api/add-machine/', {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin',
+        headers: {
+            'X-CSRFToken': csrfToken,
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addMachineModal'));
+            modal.hide();
+            this.reset();
+            location.reload();
+        } else {
+            errorDiv.textContent = data.error || 'An error occurred.';
+            errorDiv.style.display = 'block';
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Machine';
+        }
+    })
+    .catch((error) => {
+        console.error('Error:', error);
+        errorDiv.textContent = 'Network error. Please try again.';
+        errorDiv.style.display = 'block';
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Machine';
+    });
+});
+
+// Add Fabric Type Form
+document.getElementById('addFabricForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const errorDiv = document.getElementById('fabricError');
+    const saveBtn = document.getElementById('fabricSaveBtn');
+    
+    errorDiv.style.display = 'none';
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Saving...';
+
+    const formData = new FormData();
+    formData.append('name', document.getElementById('fabricName').value);
+    formData.append('wash_temperature', document.getElementById('fabricTemperature').value);
+    formData.append('description', document.getElementById('fabricDescription').value);
+    formData.append('notes', document.getElementById('fabricNotes').value);
+
+    fetch('/laundry/api/add-fabric/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addFabricModal'));
+            modal.hide();
+            this.reset();
+            location.reload();
+        } else {
+            errorDiv.textContent = data.error || 'An error occurred.';
+            errorDiv.style.display = 'block';
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Fabric Type';
+        }
+    })
+    .catch(() => {
+        errorDiv.textContent = 'Network error. Please try again.';
+        errorDiv.style.display = 'block';
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Fabric Type';
+    });
+});
+
+// Add Detergent Form
+document.getElementById('addDetergentForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const errorDiv = document.getElementById('detergentError');
+    const saveBtn = document.getElementById('detergentSaveBtn');
+    
+    errorDiv.style.display = 'none';
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Saving...';
+
+    const formData = new FormData();
+    formData.append('name', document.getElementById('detergentName').value);
+    formData.append('brand', document.getElementById('detergentBrand').value);
+    formData.append('description', document.getElementById('detergentDescription').value);
+    formData.append('notes', document.getElementById('detergentNotes').value);
+
+    fetch('/laundry/api/add-detergent/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addDetergentModal'));
+            modal.hide();
+            this.reset();
+            location.reload();
+        } else {
+            errorDiv.textContent = data.error || 'An error occurred.';
+            errorDiv.style.display = 'block';
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Detergent';
+        }
+    })
+    .catch(() => {
+        errorDiv.textContent = 'Network error. Please try again.';
+        errorDiv.style.display = 'block';
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Detergent';
+    });
+});
+
+// Add Fabric Record Row
+document.getElementById('addFabric').addEventListener('click', function() {
+    const container = document.getElementById('fabricRecords');
+    const newRow = document.createElement('div');
+    newRow.className = 'row fabric-row mb-2';
+    newRow.innerHTML = `
+        <div class="col-md-4 mb-2">
+            <label class="form-label">Fabric Type</label>
+            <select class="form-select fabric-type">
+                <option value="">Select fabric type</option>
+            </select>
+        </div>
+        <div class="col-md-3 mb-2">
+            <label class="form-label">Weight (kg)</label>
+            <input type="number" class="form-control fabric-weight" step="0.01" min="0">
+        </div>
+        <div class="col-md-4 mb-2">
+            <label class="form-label">Notes</label>
+            <input type="text" class="form-control fabric-notes">
+        </div>
+        <div class="col-md-1 mb-2">
+            <label class="form-label">&nbsp;</label>
+            <button type="button" class="btn btn-outline-danger remove-fabric w-100">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+    `;
+    container.appendChild(newRow);
+    
+    // Load fabric types for new row
+    fetch('/laundry/api/fabric-types/')
+        .then(response => response.json())
+        .then(data => {
+            const select = newRow.querySelector('.fabric-type');
+            data.forEach(fabric => {
+                select.innerHTML += `<option value="${fabric.id}">${fabric.name}</option>`;
+            });
+        });
+});
+
+// Add Detergent Record Row
+document.getElementById('addDetergent').addEventListener('click', function() {
+    const container = document.getElementById('detergentRecords');
+    const newRow = document.createElement('div');
+    newRow.className = 'row detergent-row mb-2';
+    newRow.innerHTML = `
+        <div class="col-md-4 mb-2">
+            <label class="form-label">Detergent</label>
+            <select class="form-select detergent">
+                <option value="">Select detergent</option>
+            </select>
+        </div>
+        <div class="col-md-3 mb-2">
+            <label class="form-label">Quantity (ml)</label>
+            <input type="number" class="form-control detergent-quantity" step="0.01" min="0">
+        </div>
+        <div class="col-md-4 mb-2">
+            <label class="form-label">Notes</label>
+            <input type="text" class="form-control detergent-notes">
+        </div>
+        <div class="col-md-1 mb-2">
+            <label class="form-label">&nbsp;</label>
+            <button type="button" class="btn btn-outline-danger remove-detergent w-100">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+    `;
+    container.appendChild(newRow);
+    
+    // Load detergents for new row
+    fetch('/laundry/api/detergents/')
+        .then(response => response.json())
+        .then(data => {
+            const select = newRow.querySelector('.detergent');
+            data.forEach(detergent => {
+                select.innerHTML += `<option value="${detergent.id}">${detergent.name}</option>`;
+            });
+        });
+});
+
+// Remove fabric/detergent rows
+document.addEventListener('click', function(e) {
+    if (e.target.closest('.remove-fabric')) {
+        e.target.closest('.fabric-row').remove();
+    }
+    if (e.target.closest('.remove-detergent')) {
+        e.target.closest('.detergent-row').remove();
+    }
+});
+
+// Add Usage Record Form
+document.getElementById('addUsageForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const errorDiv = document.getElementById('usageError');
+    const saveBtn = document.getElementById('usageSaveBtn');
+    
+    errorDiv.style.display = 'none';
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Saving...';
+
+    const formData = new FormData();
+    formData.append('machine', document.getElementById('usageMachine').value);
+    formData.append('date', document.getElementById('usageDate').value);
+    formData.append('start_time', document.getElementById('usageStartTime').value);
+    formData.append('end_time', document.getElementById('usageEndTime').value);
+    formData.append('cycles', '1');
+    formData.append('program', document.getElementById('usageProgram').value || '');
+    formData.append('temperature_c', document.getElementById('usageTemperature').value);
+    formData.append('fill_percentage', document.getElementById('usageFillPercentage').value);
+    formData.append('shift', document.getElementById('usageShift').value);
+    formData.append('standard_cycle_minutes', document.getElementById('usageStandardCycle').value);
+    formData.append('notes', document.getElementById('usageNotes').value);
+
+    // Add fabric records
+    document.querySelectorAll('.fabric-row').forEach((row, index) => {
+        const fabricType = row.querySelector('.fabric-type').value;
+        const fabricWeight = row.querySelector('.fabric-weight').value;
+        const fabricNotes = row.querySelector('.fabric-notes').value;
+        
+        if (fabricType && fabricWeight) {
+            formData.append('fabric_type', fabricType);
+            formData.append('fabric_weight', fabricWeight);
+            formData.append('fabric_notes', fabricNotes);
+        }
+    });
+
+    // Add detergent records
+    document.querySelectorAll('.detergent-row').forEach((row, index) => {
+        const detergent = row.querySelector('.detergent').value;
+        const detergentQuantity = row.querySelector('.detergent-quantity').value;
+        const detergentNotes = row.querySelector('.detergent-notes').value;
+        
+        if (detergent && detergentQuantity) {
+            formData.append('detergent', detergent);
+            formData.append('detergent_quantity', detergentQuantity);
+            formData.append('detergent_notes', detergentNotes);
+        }
+    });
+
+    fetch('/laundry/api/add-usage/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addUsageModal'));
+            modal.hide();
+            this.reset();
+            location.reload();
+        } else {
+            errorDiv.textContent = data.error || 'An error occurred.';
+            errorDiv.style.display = 'block';
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Usage Record';
+        }
+    })
+    .catch(() => {
+        errorDiv.textContent = 'Network error. Please try again.';
+        errorDiv.style.display = 'block';
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Usage Record';
+    });
+});
+</script>
+{% endblock %}

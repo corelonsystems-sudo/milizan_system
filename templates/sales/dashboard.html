@@ -1,0 +1,1118 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Sales Dashboard - Milizan Investments{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-cart-check"></i> Sales Dashboard</h1>
+            <p class="mb-0">Manage sales, customers, and quotations</p>
+        </div>
+        <div>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addSaleModal">
+                <i class="bi bi-plus-circle"></i> New Sale
+            </button>
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
+                <i class="bi bi-person-plus"></i> New Customer
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form id="salesFilterForm" class="row g-3">
+            <div class="col-md-3">
+                <label for="dateRange" class="form-label">Date Range</label>
+                <select class="form-select" id="dateRange" name="date_range">
+                    <option value="today">Today</option>
+                    <option value="yesterday">Yesterday</option>
+                    <option value="this_week" selected>This Week</option>
+                    <option value="last_week">Last Week</option>
+                    <option value="this_month">This Month</option>
+                    <option value="last_month">Last Month</option>
+                    <option value="this_year">This Year</option>
+                    <option value="custom">Custom Range</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-none" id="customDateRange">
+                <label for="startDate" class="form-label">Start Date</label>
+                <input type="date" class="form-control" id="startDate" name="start_date">
+            </div>
+            <div class="col-md-3 d-none" id="endDateContainer">
+                <label for="endDate" class="form-label">End Date</label>
+                <input type="date" class="form-control" id="endDate" name="end_date">
+            </div>
+            <div class="col-md-3">
+                <label for="statusFilter" class="form-label">Status</label>
+                <select class="form-select" id="statusFilter" name="status">
+                    <option value="">All Statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-funnel"></i> Apply Filters
+                </button>
+                <button type="reset" class="btn btn-outline-secondary" id="resetFilters">
+                    <i class="bi bi-arrow-counterclockwise"></i> Reset
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Metrics -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total Sales (Monthly)</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">UGX <span id="monthlySales">0</span></div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-calendar fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Total Customers</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800" id="totalCustomers">0</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Pending Quotations</div>
+                        <div class="row no-gutters align-items-center">
+                            <div class="col-auto">
+                                <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800" id="pendingQuotations">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clipboard-list fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Average Order Value</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">UGX <span id="avgOrderValue">0</span></div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row mb-4">
+    <!-- Sales Trend Chart -->
+    <div class="col-xl-8 col-lg-7 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Sales Trend</h6>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-primary active" data-period="daily">Daily</button>
+                    <button type="button" class="btn btn-outline-primary" data-period="weekly">Weekly</button>
+                    <button type="button" class="btn btn-outline-primary" data-period="monthly">Monthly</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="salesTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Sales by Status Pie Chart -->
+    <div class="col-xl-4 col-lg-5 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Sales by Status</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="salesStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <!-- Product Sales Distribution -->
+    <div class="col-xl-6 col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Sales by Product</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="productSalesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Top Customers Chart -->
+    <div class="col-xl-6 col-lg-6 mb-4">
+        <div class="card shadow h-100">
+            <div class="card-header py-3">
+                <h6 className="m-0 font-weight-bold text-primary">Top 5 Customers</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="topCustomersChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Sales -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">Recent Sales</h6>
+        <div>
+            <button class="btn btn-sm btn-outline-primary me-2" id="exportExcel">
+                <i class="bi bi-file-earmark-excel"></i> Export
+            </button>
+            <button class="btn btn-sm btn-outline-secondary" id="printTable">
+                <i class="bi bi-printer"></i> Print
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover" id="salesTable" width="100%" cellspacing="0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Date <i class="bi bi-arrow-down-up"></i></th>
+                        <th>Invoice #</th>
+                        <th>Customer</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="8" class="text-center">Loading sales data...</td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="5" class="text-end">Total:</th>
+                        <th id="totalSalesAmount">UGX 0</th>
+                        <th colspan="2"></th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning-fill"></i> Quick Actions
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-primary w-100" data-bs-toggle="modal" data-bs-target="#addSaleModal">
+                            <i class="bi bi-cart-plus"></i> New Sale
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#addCustomerModal">
+                            <i class="bi bi-person-plus"></i> New Customer
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <button class="btn btn-info w-100" data-bs-toggle="modal" data-bs-target="#addQuotationModal">
+                            <i class="bi bi-file-text"></i> New Quotation
+                        </button>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <a href="{% url 'sales:sale_list' %}" class="btn btn-warning w-100">
+                            <i class="bi bi-list-ul"></i> View All Sales
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Sale Modal -->
+<div class="modal fade" id="addSaleModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-cart-plus"></i> New Sale</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addSaleForm">
+                    {% csrf_token %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Sale number will be auto-generated
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Customer *</label>
+                            <select class="form-select" name="customer" required>
+                                <option value="">Select Customer</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Sale Date *</label>
+                            <input type="date" class="form-control" name="sale_date" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Delivery Address</label>
+                            <textarea class="form-control" name="delivery_address" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status *</label>
+                            <select class="form-select" name="status" required>
+                                <option value="pending">Pending</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="delivered">Delivered</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+                    <hr>
+                    <h6>Sale Items</h6>
+                    <div id="saleItemsContainer">
+                        <div class="row sale-item mb-2">
+                            <div class="col-md-5">
+                                <select class="form-select" name="product[]" required>
+                                    <option value="">Select Product</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <input type="number" class="form-control" name="quantity[]" placeholder="Quantity" required>
+                            </div>
+                            <div class="col-md-2">
+                                <input type="number" class="form-control" name="unit_price[]" placeholder="Unit Price" step="0.01" required>
+                            </div>
+                            <div class="col-md-2">
+                                <input type="number" class="form-control" name="discount[]" placeholder="Discount %" step="0.01" value="0">
+                            </div>
+                            <div class="col-md-1">
+                                <button type="button" class="btn btn-danger btn-sm" onclick="removeSaleItem(this)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-success" onclick="addSaleItem()">
+                        <i class="bi bi-plus-circle"></i> Add Item
+                    </button>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitSaleForm(this)">
+                    <i class="bi bi-save"></i> Create Sale
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Customer Modal -->
+<div class="modal fade" id="addCustomerModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-person-plus"></i> New Customer</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addCustomerForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Customer Name *</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Customer Type *</label>
+                            <select class="form-select" name="customer_type" required>
+                                <option value="individual">Individual</option>
+                                <option value="company">Company</option>
+                                <option value="contractor">Contractor</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Phone *</label>
+                            <input type="tel" class="form-control" name="phone" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" name="email">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Address</label>
+                        <textarea class="form-control" name="address" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">TIN Number</label>
+                        <input type="text" class="form-control" name="tin_number">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="submitCustomerForm(this)">
+                    <i class="bi bi-save"></i> Save Customer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Quotation Modal -->
+<div class="modal fade" id="addQuotationModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-file-text"></i> New Quotation</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addQuotationForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Customer *</label>
+                            <select class="form-select" name="customer" required>
+                                <option value="">Select Customer</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Quotation Date *</label>
+                            <input type="date" class="form-control" name="quotation_date" required>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label">Valid Until *</label>
+                            <input type="date" class="form-control" name="valid_until" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">Delivery Address</label>
+                            <textarea class="form-control" name="delivery_address" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Payment Terms</label>
+                            <select class="form-select" name="payment_terms">
+                                <option value="immediate">Immediate</option>
+                                <option value="net_7">Net 7 Days</option>
+                                <option value="net_15">Net 15 Days</option>
+                                <option value="net_30" selected>Net 30 Days</option>
+                                <option value="net_60">Net 60 Days</option>
+                                <option value="net_90">Net 90 Days</option>
+                            </select>
+                        </div>
+                    </div>
+                    <hr>
+                    <h6>Quotation Items</h6>
+                    <div id="quotationItemsContainer">
+                        <div class="row quotation-item mb-2 align-items-end">
+                            <div class="col-md-5">
+                                <label class="form-label">Product</label>
+                                <select class="form-select q-product-select" name="product[]" required>
+                                    <option value="">Select Product</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Quantity</label>
+                                <input type="number" class="form-control" name="quantity[]" placeholder="Qty" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Unit Price</label>
+                                <input type="number" class="form-control" name="unit_price[]" placeholder="Price" step="0.01" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Disc %</label>
+                                <input type="number" class="form-control" name="discount[]" placeholder="0" step="0.01" value="0">
+                            </div>
+                            <div class="col-md-1">
+                                <button type="button" class="btn btn-danger btn-sm w-100" onclick="removeQuotationItem(this)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-success" onclick="addQuotationItem()">
+                        <i class="bi bi-plus-circle"></i> Add Another Item
+                    </button>
+                    <div class="mb-3 mt-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-info" onclick="submitQuotationForm()">
+                    <i class="bi bi-save"></i> Create Quotation
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function addSaleItem() {
+    const container = document.getElementById('saleItemsContainer');
+    const newItem = container.querySelector('.sale-item').cloneNode(true);
+    container.appendChild(newItem);
+}
+
+function removeSaleItem(btn) {
+    const container = document.getElementById('saleItemsContainer');
+    if (container.querySelectorAll('.sale-item').length > 1) {
+        btn.closest('.sale-item').remove();
+    }
+}
+
+// Load data when modals open
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    const saleDateInput = document.querySelector('#addSaleForm input[name="sale_date"]');
+    if (saleDateInput) {
+        saleDateInput.value = today;
+    }
+    
+    // Load products and customers when sale modal opens
+    const addSaleModal = document.getElementById('addSaleModal');
+    if (addSaleModal) {
+        addSaleModal.addEventListener('show.bs.modal', function() {
+            if (typeof loadProducts === 'function') {
+                loadProducts();
+            }
+            if (typeof loadCustomers === 'function') {
+                loadCustomers();
+            }
+        });
+    }
+});
+</script>
+
+{% endblock %}
+{% block extra_js %}
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// Global chart variables
+let salesTrendChart, salesStatusChart, productSalesChart, topCustomersChart;
+
+$(document).ready(function() {
+    // Initialize Charts
+    initializeCharts();
+    
+    // Initialize date pickers
+    const today = new Date().toISOString().split('T')[0];
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    
+    // Set default date range
+    $('#startDate').val(thirtyDaysAgo.toISOString().split('T')[0]);
+    $('#endDate').val(today);
+    
+    // Handle date range selection
+    $('#dateRange').on('change', function() {
+        const value = $(this).val();
+        const customRange = $('#customDateRange');
+        const endDateContainer = $('#endDateContainer');
+        
+        if (value === 'custom') {
+            customRange.removeClass('d-none');
+            endDateContainer.removeClass('d-none');
+        } else {
+            customRange.addClass('d-none');
+            endDateContainer.addClass('d-none');
+            
+            // Set dates based on selection
+            const endDate = new Date();
+            let startDate = new Date();
+            
+            switch(value) {
+                case 'yesterday':
+                    startDate.setDate(endDate.getDate() - 1);
+                    endDate.setDate(endDate.getDate() - 1);
+                    break;
+                case 'this_week':
+                    startDate.setDate(endDate.getDate() - endDate.getDay());
+                    break;
+                case 'last_week':
+                    startDate.setDate(endDate.getDate() - endDate.getDay() - 7);
+                    endDate.setDate(endDate.getDate() - endDate.getDay() - 1);
+                    break;
+                case 'this_month':
+                    startDate = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
+                    break;
+                case 'last_month':
+                    startDate = new Date(endDate.getFullYear(), endDate.getMonth() - 1, 1);
+                    endDate = new Date(endDate.getFullYear(), endDate.getMonth(), 0);
+                    break;
+                case 'this_year':
+                    startDate = new Date(endDate.getFullYear(), 0, 1);
+                    break;
+            }
+            
+            $('#startDate').val(startDate.toISOString().split('T')[0]);
+            $('#endDate').val(endDate.toISOString().split('T')[0]);
+        }
+    });
+    
+    // Initialize DataTable
+    const salesTable = $('#salesTable').DataTable({
+        processing: true,
+        serverSide: true,
+        ajax: {
+            url: '{% url "sales:ajax_sales_list" %}',
+            type: 'GET',
+            data: function(d) {
+                d.date_range = $('#dateRange').val();
+                d.start_date = $('#startDate').val();
+                d.end_date = $('#endDate').val();
+                d.status = $('#statusFilter').val();
+            }
+        },
+        columns: [
+            { data: 'id' },
+            { data: 'sale_date' },
+            { data: 'sale_number' },
+            { data: 'customer_name' },
+            { data: 'items_count' },
+            { 
+                data: 'total_amount',
+                render: function(data) {
+                    return 'UGX ' + parseFloat(data).toLocaleString();
+                }
+            },
+            { 
+                data: 'status',
+                render: function(data) {
+                    let className = 'secondary';
+                    if (data === 'completed') className = 'success';
+                    else if (data === 'cancelled') className = 'danger';
+                    return `<span class="badge bg-${className}">${data.charAt(0).toUpperCase() + data.slice(1)}</span>`;
+                }
+            },
+            {
+                data: null,
+                orderable: false,
+                render: function(data) {
+                    return `
+                        <div class="btn-group">
+                            <a href="/sales/sales/${data.id}/" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <button class="btn btn-sm btn-outline-secondary print-invoice" data-id="${data.id}">
+                                <i class="bi bi-printer"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+        ],
+        order: [[1, 'desc']],
+        drawCallback: function() {
+            // Update total sales amount
+            const total = this.api().column(5, {search:'applied'}).data().sum();
+            $('#totalSalesAmount').text('UGX ' + total.toLocaleString());
+        }
+    });
+    
+    // Refresh table when filters change
+    $('#salesFilterForm').on('submit', function(e) {
+        e.preventDefault();
+        salesTable.ajax.reload();
+        updateDashboardStats();
+    });
+    
+    // Reset filters
+    $('#resetFilters').on('click', function() {
+        $('#salesFilterForm')[0].reset();
+        $('#dateRange').trigger('change');
+        salesTable.ajax.reload();
+        updateDashboardStats();
+    });
+    
+    // Update dashboard statistics
+    function updateDashboardStats() {
+        // This would be an AJAX call to get updated stats based on filters
+        $.ajax({
+            url: '{% url "sales:ajax_dashboard_stats" %}',
+            data: {
+                date_range: $('#dateRange').val(),
+                start_date: $('#startDate').val(),
+                end_date: $('#endDate').val(),
+                status: $('#statusFilter').val()
+            },
+            success: function(response) {
+                $('#monthlySales').text(response.monthly_sales.toLocaleString());
+                $('#totalCustomers').text(response.total_customers);
+                $('#pendingQuotations').text(response.pending_quotations);
+                $('#avgOrderValue').text(response.avg_order_value.toLocaleString());
+            }
+        });
+    }
+    
+    // Export to Excel
+    $('#exportExcel').on('click', function() {
+        const params = new URLSearchParams({
+            date_range: $('#dateRange').val(),
+            start_date: $('#startDate').val(),
+            end_date: $('#endDate').val(),
+            status: $('#statusFilter').val(),
+            export: 'excel'
+        });
+        window.location.href = `{% url 'sales:export_sales' %}?${params.toString()}`;
+    });
+    
+    // Print functionality
+    $('#printTable').on('click', function() {
+        window.print();
+    });
+    
+    // Print invoice - event delegation for dynamically loaded buttons
+    $(document).on('click', '.print-invoice', function() {
+        const saleId = $(this).data('id');
+        // Get invoice ID from sale and print
+        $.get(`/sales/ajax/sale/${saleId}/`, function(response) {
+            if (response.sale && response.sale.invoice_id) {
+                printInvoice(response.sale.invoice_id);
+            } else {
+                alert('No invoice found for this sale');
+            }
+        }).fail(function() {
+            alert('Error loading sale information');
+        });
+    });
+    
+    // Initial load
+    updateDashboardStats();
+    
+    // Chart initialization function
+    function initializeCharts() {
+        // Sales Trend Line Chart
+        const trendCtx = document.getElementById('salesTrendChart');
+        if (trendCtx) {
+            salesTrendChart = new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Sales Amount (UGX)',
+                        data: [],
+                        borderColor: 'rgb(75, 192, 192)',
+                        backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return 'UGX ' + context.parsed.y.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'UGX ' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Sales by Status Pie Chart
+        const statusCtx = document.getElementById('salesStatusChart');
+        if (statusCtx) {
+            salesStatusChart = new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pending', 'Confirmed', 'Delivered', 'Cancelled'],
+                    datasets: [{
+                        data: [0, 0, 0, 0],
+                        backgroundColor: [
+                            'rgba(255, 206, 86, 0.8)',
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(75, 192, 192, 0.8)',
+                            'rgba(255, 99, 132, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(255, 99, 132, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Product Sales Bar Chart
+        const productCtx = document.getElementById('productSalesChart');
+        if (productCtx) {
+            productSalesChart = new Chart(productCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Sales Amount (UGX)',
+                        data: [],
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.8)',
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(255, 206, 86, 0.8)',
+                            'rgba(75, 192, 192, 0.8)',
+                            'rgba(153, 102, 255, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(153, 102, 255, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'UGX ' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Top Customers Horizontal Bar Chart
+        const customersCtx = document.getElementById('topCustomersChart');
+        if (customersCtx) {
+            topCustomersChart = new Chart(customersCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Total Purchases (UGX)',
+                        data: [],
+                        backgroundColor: 'rgba(75, 192, 192, 0.8)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'UGX ' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Load initial chart data
+        loadChartData();
+    }
+    
+    // Load chart data from API
+    function loadChartData() {
+        $.ajax({
+            url: '{% url "sales:ajax_dashboard_stats" %}',
+            data: {
+                date_range: $('#dateRange').val(),
+                start_date: $('#startDate').val(),
+                end_date: $('#endDate').val(),
+                status: $('#statusFilter').val(),
+                include_charts: true
+            },
+            success: function(response) {
+                // Update sales trend chart
+                if (salesTrendChart && response.sales_trend) {
+                    salesTrendChart.data.labels = response.sales_trend.labels || [];
+                    salesTrendChart.data.datasets[0].data = response.sales_trend.data || [];
+                    salesTrendChart.update();
+                }
+                
+                // Update status chart
+                if (salesStatusChart && response.sales_by_status) {
+                    salesStatusChart.data.datasets[0].data = [
+                        response.sales_by_status.pending || 0,
+                        response.sales_by_status.confirmed || 0,
+                        response.sales_by_status.delivered || 0,
+                        response.sales_by_status.cancelled || 0
+                    ];
+                    salesStatusChart.update();
+                }
+                
+                // Update product sales chart
+                if (productSalesChart && response.sales_by_product) {
+                    productSalesChart.data.labels = response.sales_by_product.labels || [];
+                    productSalesChart.data.datasets[0].data = response.sales_by_product.data || [];
+                    productSalesChart.update();
+                }
+                
+                // Update top customers chart
+                if (topCustomersChart && response.top_customers) {
+                    topCustomersChart.data.labels = response.top_customers.labels || [];
+                    topCustomersChart.data.datasets[0].data = response.top_customers.data || [];
+                    topCustomersChart.update();
+                }
+            },
+            error: function() {
+                console.error('Failed to load chart data');
+            }
+        });
+    }
+    
+    // Period selector for sales trend
+    $('[data-period]').on('click', function() {
+        $('[data-period]').removeClass('active');
+        $(this).addClass('active');
+        const period = $(this).data('period');
+        // Reload chart with new period
+        loadChartData();
+    });
+});
+
+// Quotation creation
+function quotationProductOptions() {
+    return fetch('/production/ajax/products/')
+        .then(r => r.json())
+        .then(data => {
+            let options = '<option value="">Select Product</option>';
+            (data.products || []).forEach(p => {
+                options += `<option value="${p.id}" data-price="${p.unit_price}">${p.name} - UGX ${parseFloat(p.unit_price).toLocaleString()}</option>`;
+            });
+            return options;
+        });
+}
+
+function fillQuotationSelects() {
+    quotationProductOptions().then(options => {
+        document.querySelectorAll('#addQuotationForm select.q-product-select').forEach(sel => {
+            sel.innerHTML = options;
+        });
+    });
+    fetch('/sales/ajax/customers/')
+        .then(r => r.json())
+        .then(data => {
+            const sel = document.querySelector('#addQuotationForm select[name="customer"]');
+            if (sel) {
+                sel.innerHTML = '<option value="">Select Customer</option>';
+                (data.customers || []).forEach(c => {
+                    sel.innerHTML += `<option value="${c.id}">${c.name} - ${c.phone || ''}</option>`;
+                });
+            }
+        });
+}
+
+function addQuotationItem() {
+    const container = document.getElementById('quotationItemsContainer');
+    const row = document.createElement('div');
+    row.className = 'row quotation-item mb-2 align-items-end';
+    row.innerHTML = `
+        <div class="col-md-5">
+            <label class="form-label">Product</label>
+            <select class="form-select q-product-select" name="product[]" required>
+                <option value="">Select Product</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Quantity</label>
+            <input type="number" class="form-control" name="quantity[]" placeholder="Qty" required>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Unit Price</label>
+            <input type="number" class="form-control" name="unit_price[]" placeholder="Price" step="0.01" required>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Disc %</label>
+            <input type="number" class="form-control" name="discount[]" placeholder="0" step="0.01" value="0">
+        </div>
+        <div class="col-md-1">
+            <button type="button" class="btn btn-danger btn-sm w-100" onclick="removeQuotationItem(this)">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+    `;
+    container.appendChild(row);
+    const select = row.querySelector('.q-product-select');
+    quotationProductOptions().then(options => { select.innerHTML = options; });
+    select.addEventListener('change', function() {
+        const opt = this.options[this.selectedIndex];
+        if (opt && opt.dataset.price) {
+            row.querySelector('input[name="unit_price[]"]').value = opt.dataset.price;
+        }
+    });
+}
+
+function removeQuotationItem(btn) {
+    const container = document.getElementById('quotationItemsContainer');
+    if (container.children.length > 1) {
+        btn.closest('.quotation-item').remove();
+    } else {
+        alert('At least one item is required');
+    }
+}
+
+function submitQuotationForm() {
+    const data = getFormData('addQuotationForm');
+    data.status = 'draft';
+    submitAjaxForm('/sales/ajax/quotation/create/', data, (response) => {
+        bootstrap.Modal.getInstance(document.getElementById('addQuotationModal')).hide();
+        setTimeout(() => location.reload(), 800);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    const qd = document.querySelector('#addQuotationForm input[name="quotation_date"]');
+    const vu = document.querySelector('#addQuotationForm input[name="valid_until"]');
+    if (qd) qd.value = today;
+    if (vu) {
+        const d = new Date(); d.setDate(d.getDate() + 30);
+        vu.value = d.toISOString().split('T')[0];
+    }
+    const firstSelect = document.querySelector('#addQuotationForm select.q-product-select');
+    if (firstSelect) {
+        firstSelect.addEventListener('change', function() {
+            const opt = this.options[this.selectedIndex];
+            if (opt && opt.dataset.price) {
+                this.closest('.quotation-item').querySelector('input[name="unit_price[]"]').value = opt.dataset.price;
+            }
+        });
+    }
+    const modal = document.getElementById('addQuotationModal');
+    if (modal) {
+        modal.addEventListener('show.bs.modal', fillQuotationSelects);
+    }
+});
+</script>
+{% endblock %}
+{% block extra_css %}
+<style>
+.chart-container {
+    position: relative;
+    height: 350px;
+    margin-bottom: 20px;
+}
+.stat-card {
+    transition: transform 0.2s;
+}
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+</style>
+{% endblock %}

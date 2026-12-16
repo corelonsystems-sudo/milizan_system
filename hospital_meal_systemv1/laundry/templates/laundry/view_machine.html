@@ -1,0 +1,1573 @@
+{% extends 'laundry/base.html' %}
+{% load static %}
+
+{% block laundry_content %}
+<style>
+    .vm-page { --vm-ink:#263238; --vm-muted:#748094; --vm-line:#e5e9ef; display:grid; gap:.55rem; color:var(--vm-ink); font-family:"Segoe UI","Aptos",Arial,sans-serif; }
+    .vm-hero {
+        background:
+            radial-gradient(circle at 88% 12%, rgba(255,255,255,.16), transparent 23%),
+            linear-gradient(115deg, var(--primary-color,#D11E20), var(--primary-dark,#A01518) 72%, #781114);
+        color:#fff; border-left:4px solid rgba(255,255,255,.78); border-radius:.45rem; padding:.55rem .9rem;
+        display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap;
+        box-shadow:0 4px 12px rgba(161,21,24,.15);
+    }
+    .vm-hero h1 { margin:0; font-size:1.15rem; font-weight:750; letter-spacing:-.02em; }
+    .vm-hero p { margin:.1rem 0 0; color:rgba(255,255,255,.84); font-size:.72rem; }
+    .vm-kicker { display:block; margin-bottom:.1rem; color:#ffe0e0; font-size:.58rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .vm-hero-actions { display:flex; flex-wrap:wrap; gap:.35rem; }
+    .vm-hero-actions .btn { border-radius:.35rem; font-size:.68rem; padding:.3rem .55rem; }
+    .vm-hero-actions .btn-light { color:var(--primary-dark,#A01518); font-weight:700; }
+    .vm-pill { display:inline-block; padding:.12rem .5rem; border-radius:1rem; font-size:.56rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; vertical-align:middle; }
+    .vm-pill.on { background:rgba(255,255,255,.22); color:#fff; }
+    .vm-pill.off { background:rgba(0,0,0,.28); color:#e8e8e8; }
+
+    .vm-label { display:flex; align-items:center; gap:.45rem; margin:0 0 -.3rem; color:#6d7b76; font-size:.62rem; font-weight:750; letter-spacing:.1em; text-transform:uppercase; }
+    .vm-label::after { content:""; flex:1; height:1px; background:var(--vm-line); }
+
+    .vm-filterbar { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; padding:.4rem .7rem; border:1px solid var(--vm-line); border-radius:.45rem; background:#fff; box-shadow:0 2px 8px rgba(31,41,55,.045); }
+    .vm-filterbar .form-label { margin-bottom:0; margin-right:.3rem; font-size:.62rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--vm-muted); }
+    .vm-filterbar input { font-size:.74rem; border-radius:.35rem; max-width:150px; padding:.2rem .45rem; }
+    .vm-filterbar .btn { font-size:.7rem; border-radius:.35rem; padding:.28rem .6rem; }
+    .vm-filterbar-period { margin-left:auto; color:var(--vm-muted); font-size:.68rem; align-self:center; }
+
+    .vm-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.5rem; }
+    .vm-stat { padding:.45rem .65rem; border:1px solid var(--vm-line); border-radius:.45rem; background:#fff; box-shadow:0 2px 8px rgba(31,41,55,.045); display:flex; align-items:center; gap:.55rem; min-height:52px; }
+    .vm-stat-icon { display:grid; place-items:center; flex:0 0 28px; height:28px; color:#fff; border-radius:.35rem; font-size:.85rem; }
+    .vm-stat-value { font-size:1rem; font-weight:750; line-height:1.1; }
+    .vm-stat-label { margin-top:.08rem; color:var(--vm-muted); font-size:.58rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
+
+    .vm-tabs { display:flex; flex-wrap:wrap; gap:.2rem; border-bottom:1px solid var(--vm-line); }
+    .tab-btn { border:none; background:transparent; padding:.4rem .75rem; font-family:inherit; font-size:.76rem; font-weight:600; color:#7a8591; cursor:pointer; transition:color .15s; border-bottom:2px solid transparent; margin-bottom:-1px; }
+    .tab-btn.active { color:var(--primary-color,#D11E20); border-bottom:2px solid var(--primary-color,#D11E20); }
+    .tab-btn:hover { color:var(--primary-color,#D11E20); }
+    .tab-pane { display:none; padding-top:.55rem; }
+    .tab-pane.active { display:block; }
+
+    .vm-grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+    .vm-panel { overflow:hidden; min-width:0; border:1px solid var(--vm-line); border-radius:.45rem; background:#fff; box-shadow:0 3px 9px rgba(31,41,55,.045); }
+    .tab-pane, .vm-grid-2 { min-width:0; }
+    .vm-panel-body .table-responsive { max-width:100%; overflow-x:auto; }
+    .vm-panel-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.4rem .65rem; border-bottom:1px solid var(--vm-line); background:#f8f9fb; font-size:.72rem; font-weight:700; }
+    .vm-panel-body { padding:.5rem .65rem; }
+    .vm-panel .table { margin:0; font-size:.74rem; }
+    .vm-panel .table th { padding:.35rem .5rem; background:#f4f6f9; color:#6c7886; font-size:.6rem; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
+    .vm-panel .table td { padding:.35rem .5rem; vertical-align:middle; border-color:#eef1f4; }
+    .vm-panel .table tbody tr:hover { background:#fff7f7; }
+    .vm-panel .table .btn { font-size:.64rem; padding:.2rem .45rem; }
+
+    .vm-info-row { display:flex; justify-content:space-between; gap:.6rem; padding:.26rem 0; border-bottom:1px solid #f1f3f6; font-size:.74rem; }
+    .vm-info-row:last-child { border-bottom:none; }
+    .vm-info-row .lbl { color:var(--vm-muted); font-weight:600; }
+    .vm-info-row .val { text-align:right; }
+
+    .vm-perf-row { padding:.35rem 0; border-bottom:1px solid #f1f3f6; }
+    .vm-perf-row:last-child { border-bottom:none; }
+    .vm-perf-row .top { display:flex; justify-content:space-between; gap:.6rem; font-size:.74rem; }
+    .vm-perf-row .top .lbl { color:var(--vm-muted); font-weight:600; }
+    .vm-perf-row .cap { margin-top:.1rem; color:#98a2ad; font-size:.62rem; }
+    .vm-bar { margin-top:.25rem; height:5px; border-radius:3px; background:#eef1f4; overflow:hidden; }
+    .vm-bar-fill { height:100%; width:0; border-radius:3px; background:linear-gradient(90deg,var(--primary-color,#D11E20),#e4665f); transition:width .4s ease; }
+    .vm-badge { display:inline-block; padding:.14rem .45rem; border-radius:1rem; font-size:.6rem; font-weight:700; margin-right:.25rem; }
+    .vm-badge.ok { background:#e5f6ec; color:#217a46; }
+    .vm-badge.warn { background:#fdeeee; color:#b02a2a; }
+    .vm-badge.mut { background:#eef1f4; color:#7a8591; }
+    .vm-chip { display:inline-block; padding:.12rem .4rem; border:1px solid var(--vm-line); border-radius:1rem; background:#fff; color:#34423d; font-size:.62rem; margin:0 .2rem .15rem 0; }
+
+    .vm-empty { padding:1.4rem .8rem; color:#89949f; text-align:center; font-size:.8rem; }
+    .vm-empty i { display:block; margin-bottom:.3rem; color:#aeb8c1; font-size:1.4rem; }
+
+    .vm-chart { position:relative; height:190px; }
+    .vm-chart-sm { position:relative; height:170px; }
+
+    .vm-matrix td:first-child, .vm-matrix th:first-child { position:sticky; left:0; background:#fff; z-index:1; }
+    .vm-matrix thead th:first-child { background:#f4f6f9; }
+
+    .wb-sheet { font-size: .76rem; }
+    .wb-tbl { border-collapse: collapse; width: 100%; }
+    .wb-tbl th, .wb-tbl td { border: 1px solid #808080; padding: 1px 4px;
+        text-align: right; white-space: nowrap; }
+    .wb-tbl .wb-fab { text-align: left; }
+    .wb-band td { background: #FFC000; font-weight: 700; text-align: center; color: #000; }
+    .wb-band-l td { background: #00B0F0; font-weight: 700; text-align: left; color: #000; }
+    .wb-head th { background: #000; color: #fff; font-weight: 700; text-align: right; }
+    .wb-head th.wb-fab, .wb-head th.wb-pct { text-align: left; }
+    .wb-total td { background: #FFC000; font-weight: 700; color: #000; }
+    .wb-pair { display: flex; gap: .5rem; }
+    .wb-pair > div { flex: 1; min-width: 0; }
+    @media (max-width: 1400px) { .wb-pair { flex-direction: column; } }
+
+    @media (max-width: 900px) { .vm-stats, .vm-grid-2 { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width: 700px) { .vm-grid-2 { grid-template-columns:1fr; } }
+    @media (max-width: 600px) { .vm-stats { grid-template-columns:1fr 1fr; } }
+    @media (max-width: 575.98px) {
+        .vm-hero { padding:1rem; }
+        .vm-hero-actions, .vm-hero-actions .btn { width:100%; }
+        .vm-filterbar-period { margin-left:0; width:100%; }
+    }
+</style>
+
+<!-- Chart.js Library -->
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+
+<div class="vm-page">
+    <div id="analyticsData"
+         data-fabric-matrix="{{ fabric_matrix_json|escape }}"
+         data-month-names="{{ month_names_json|escape }}"
+         data-machine-id="{{ machine.id }}"
+         style="display:none;"></div>
+    <section class="vm-hero">
+        <div>
+            <span class="vm-kicker">Laundry Machine</span>
+            <h1><i class="bi bi-cpu me-2"></i>{{ machine.name }}
+                {% if machine.is_active %}<span class="vm-pill on">Active</span>{% else %}<span class="vm-pill off">Inactive</span>{% endif %}
+            </h1>
+            <p>{{ machine.machine_type.name|default:"Unassigned" }} &middot; {{ machine.model|default:"&mdash;" }} &middot; {{ machine.location|default:"&mdash;" }}</p>
+        </div>
+        <div class="vm-hero-actions">
+            <button type="button" class="btn btn-light" data-bs-toggle="modal" data-bs-target="#editMachineModal" data-machine-id="{{ machine.id }}" data-machine-name="{{ machine.name }}" data-machine-type="{{ machine.machine_type.id|default:'' }}" data-machine-model="{{ machine.model|default:'' }}" data-machine-capacity="{{ machine.capacity_kg }}" data-machine-location="{{ machine.location|default:'' }}" data-machine-active="{{ machine.is_active }}" data-machine-notes="{{ machine.notes|default:'' }}">
+                <i class="bi bi-pencil me-1"></i>Edit
+            </button>
+            <a href="{% url 'laundry:machine_list' %}" class="btn btn-outline-light"><i class="bi bi-cpu me-1"></i>Machines</a>
+            <a href="{% url 'laundry:dashboard' %}" class="btn btn-outline-light"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+        </div>
+    </section>
+
+    <form method="get" class="vm-filterbar">
+        <div>
+            <label class="form-label">Date From</label>
+            <input type="date" class="form-control form-control-sm" name="date_from" value="{{ date_from }}">
+        </div>
+        <div>
+            <label class="form-label">Date To</label>
+            <input type="date" class="form-control form-control-sm" name="date_to" value="{{ date_to }}">
+        </div>
+        <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-funnel me-1"></i>Filter</button>
+        <a href="{% url 'laundry:view_machine' machine.id %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        <span class="vm-filterbar-period"><i class="bi bi-calendar3 me-1"></i>{{ date_from }} &ndash; {{ date_to }}</span>
+    </form>
+
+    <div class="vm-label">Overview</div>
+    <div class="vm-stats">
+        <div class="vm-stat">
+            <div class="vm-stat-icon" style="background:#1f6feb;"><i class="bi bi-arrow-repeat"></i></div>
+            <div>
+                <div class="vm-stat-value">{{ total_cycles }}</div>
+                <div class="vm-stat-label">Total Cycles{% if total_runs %} &middot; {{ total_runs }} run{{ total_runs|pluralize }}{% endif %}</div>
+            </div>
+        </div>
+        <div class="vm-stat">
+            <div class="vm-stat-icon" style="background:#2e9e5b;"><i class="bi bi-calendar-check"></i></div>
+            <div>
+                <div class="vm-stat-value">{{ days_used }}</div>
+                <div class="vm-stat-label">Days Used &middot; {% if last_used %}last {{ last_used|date:"M d, Y" }}{% else %}Never used{% endif %}</div>
+            </div>
+        </div>
+        <div class="vm-stat">
+            <div class="vm-stat-icon" style="background:#e08a00;"><i class="bi bi-stopwatch"></i></div>
+            <div>
+                <div class="vm-stat-value">{{ total_duration }} min</div>
+                <div class="vm-stat-label">Run Time &middot; {{ total_hours }} h</div>
+            </div>
+        </div>
+        <div class="vm-stat">
+            <div class="vm-stat-icon" style="background:#D11E20;"><i class="bi bi-layers"></i></div>
+            <div><div class="vm-stat-value">{{ total_fabric_weight|floatformat:1 }} kg</div><div class="vm-stat-label">Fabric Processed</div></div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="vm-tabs">
+        <button class="tab-btn active" data-target="tab-info">Overview</button>
+        <button class="tab-btn" data-target="tab-history">Usage History</button>
+        <button class="tab-btn" data-target="tab-report">Usage Report</button>
+    </div>
+
+    <!-- Overview Tab -->
+    <div class="tab-pane active" id="tab-info">
+        <div class="vm-grid-2">
+            <div class="vm-panel">
+                <div class="vm-panel-head"><span><i class="bi bi-info-circle me-1"></i>Machine Details</span></div>
+                <div class="vm-panel-body">
+                    <div class="vm-info-row"><span class="lbl">Machine Name</span><span class="val"><strong>{{ machine.name }}</strong></span></div>
+                    <div class="vm-info-row"><span class="lbl">Machine Type</span><span class="val">{{ machine.machine_type.name|default:"&mdash;" }}</span></div>
+                    <div class="vm-info-row"><span class="lbl">Model</span><span class="val">{{ machine.model|default:"&mdash;" }}</span></div>
+                    <div class="vm-info-row"><span class="lbl">Capacity</span><span class="val">{{ machine.capacity_kg }} kg</span></div>
+                    <div class="vm-info-row"><span class="lbl">Location</span><span class="val">{{ machine.location|default:"&mdash;" }}</span></div>
+                    <div class="vm-info-row"><span class="lbl">Status</span><span class="val">
+                        {% if machine.is_active %}<span class="vm-badge ok">Active</span>{% else %}<span class="vm-badge mut">Inactive</span>{% endif %}
+                    </span></div>
+                    <div class="vm-info-row"><span class="lbl">Created At</span><span class="val">{{ machine.created_at|date:"M d, Y H:i" }}</span></div>
+                    {% if machine.notes %}
+                    <div class="vm-info-row"><span class="lbl">Notes</span><span class="val">{{ machine.notes }}</span></div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="vm-panel">
+                <div class="vm-panel-head"><span><i class="bi bi-graph-up-arrow me-1"></i>Performance</span></div>
+                <div class="vm-panel-body">
+                    <div class="vm-perf-row">
+                        <div class="top"><span class="lbl">Capacity Utilization</span><strong>{{ capacity_utilization }}%</strong></div>
+                        <div class="vm-bar"><div class="vm-bar-fill" data-width="{{ capacity_utilization }}"></div></div>
+                        <div class="cap">{{ total_fabric_weight|floatformat:1 }} / {{ capacity_theoretical|floatformat:0 }} kg processed vs theoretical</div>
+                    </div>
+                    <div class="vm-perf-row">
+                        <div class="top"><span class="lbl">Average Load</span><strong>{% if avg_load_pct is not None %}{{ avg_load_pct }}%{% else %}Not recorded{% endif %}</strong></div>
+                        {% if avg_load_pct is not None %}
+                        <div class="vm-bar"><div class="vm-bar-fill" data-width="{{ avg_load_pct }}"></div></div>
+                        {% endif %}
+                    </div>
+                    <div class="vm-perf-row">
+                        <div class="top"><span class="lbl">Avg Cycles / Day</span><strong>{{ average_cycles_per_day }}</strong></div>
+                    </div>
+                    <div class="vm-perf-row">
+                        <div class="top"><span class="lbl">Avg Minutes / Cycle</span><strong>{{ avg_cycle_minutes }} min</strong></div>
+                        {% if avg_standard_minutes is not None %}<div class="cap">standard {{ avg_standard_minutes }} min</div>{% endif %}
+                    </div>
+                    <div class="vm-perf-row">
+                        <div class="top"><span class="lbl">Avg Fabric / Cycle</span><strong>{{ average_fabric_per_cycle }} kg</strong></div>
+                    </div>
+                    <div class="vm-perf-row">
+                        <div class="top"><span class="lbl">Cycle-time standard</span><span>
+                            <span class="vm-badge ok">{{ runs_on_or_below_standard }} on/below</span>
+                            <span class="vm-badge warn">{{ runs_above_standard }} above</span>
+                            <span class="vm-badge mut">{{ runs_without_standard }} not set</span>
+                        </span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="vm-panel mt-3">
+            <div class="vm-panel-head"><span><i class="bi bi-clock-history me-1"></i>Recent Operations</span></div>
+            {% if recent_usage %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th class="text-center">Duration (min)</th>
+                            <th class="text-center">Cycles</th>
+                            <th>Program</th>
+                            <th class="text-center">Load %</th>
+                            <th>Shift</th>
+                            <th>Fabrics</th>
+                            <th>Operator</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for usage in recent_usage %}
+                        <tr>
+                            <td class="text-nowrap">{{ usage.date|date:"M d, Y" }}</td>
+                            <td class="text-nowrap">{{ usage.start_time|time:"H:i" }} &ndash; {{ usage.end_time|time:"H:i" }}</td>
+                            <td class="text-center">{{ usage.duration_minutes }}</td>
+                            <td class="text-center">{{ usage.cycles }}</td>
+                            <td>{{ usage.program|default:"-" }}</td>
+                            <td class="text-center">{% if usage.fill_percentage is not None %}{{ usage.fill_percentage }}%{% else %}-{% endif %}</td>
+                            <td>{{ usage.get_shift_display|default:"-" }}</td>
+                            <td>
+                                {% for fr in usage.fabric_records.all %}
+                                <span class="vm-chip">{{ fr.fabric_type.name }} {{ fr.weight_kg|floatformat:1 }} kg</span>
+                                {% empty %}-{% endfor %}
+                            </td>
+                            <td>{{ usage.operator|default:"-" }}</td>
+                            <td><button type="button" class="btn btn-outline-primary" data-usage-id="{{ usage.id }}"><i class="bi bi-eye"></i> View</button></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="vm-empty"><i class="bi bi-inbox"></i>No usage records in the selected period</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Usage History Tab -->
+    <div class="tab-pane" id="tab-history">
+        <div class="vm-panel">
+            <div class="vm-panel-head">
+                <span><i class="bi bi-clock-history me-1"></i>Usage History by Fabric Type</span>
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-primary active" id="showTableView">
+                        <i class="bi bi-table"></i> Table
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" id="showGraphView">
+                        <i class="bi bi-graph-up"></i> Graph
+                    </button>
+                </div>
+            </div>
+            <div class="vm-panel-body">
+                <div class="mb-3">
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-outline-secondary active" id="showAnnualBreakdown">
+                            <i class="bi bi-calendar-month"></i> Annual Monthly Breakdown
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" id="showDailyBreakdown" data-bs-toggle="modal" data-bs-target="#dailyBreakdownModal">
+                            <i class="bi bi-calendar-day"></i> Monthly Daily Breakdown
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Annual Monthly Breakdown -->
+                <div id="annualBreakdown">
+                    <!-- Table View -->
+                    <div id="tableView">
+                        {% if fabric_matrix %}
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover vm-matrix">
+                                <thead>
+                                    <tr>
+                                        <th style="min-width: 150px;">Fabric Type</th>
+                                        {% for month_name in month_names %}
+                                        <th colspan="3" class="text-center">{{ month_name }}</th>
+                                        {% endfor %}
+                                        <th colspan="3" class="text-center">Total</th>
+                                    </tr>
+                                    <tr>
+                                        <th></th>
+                                        {% for month_name in month_names %}
+                                        <th class="text-center small">Cycles</th>
+                                        <th class="text-center small">Weight (kg)</th>
+                                        <th class="text-center small">Time (min)</th>
+                                        {% endfor %}
+                                        <th class="text-center small">Cycles</th>
+                                        <th class="text-center small">Weight (kg)</th>
+                                        <th class="text-center small">Time (min)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in fabric_matrix %}
+                                    <tr>
+                                        <td><strong>{{ row.fabric.name }}</strong></td>
+                                        {% for month_data in row.months %}
+                                        <td class="text-center">{{ month_data.cycles }}</td>
+                                        <td class="text-center">{{ month_data.weight }}</td>
+                                        <td class="text-center">{{ month_data.duration }}</td>
+                                        {% endfor %}
+                                        <td class="text-center fw-bold">{{ row.total_cycles }}</td>
+                                        <td class="text-center fw-bold">{{ row.total_weight }}</td>
+                                        <td class="text-center fw-bold">{{ row.total_duration }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                    <tr class="table-secondary fw-bold">
+                                        <td>Grand Totals</td>
+                                        {% for month_total in monthly_totals_list %}
+                                        <td class="text-center">{{ month_total.cycles }}</td>
+                                        <td class="text-center">{{ month_total.weight }}</td>
+                                        <td class="text-center">{{ month_total.duration }}</td>
+                                        {% endfor %}
+                                        <td class="text-center">{{ grand_total_cycles }}</td>
+                                        <td class="text-center">{{ grand_total_weight }}</td>
+                                        <td class="text-center">{{ grand_total_duration }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="vm-empty"><i class="bi bi-inbox"></i>No usage records found for this machine in the selected period.</div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Graph View -->
+                    <div id="graphView" style="display: none;">
+                        {% if fabric_matrix %}
+                        <div class="vm-panel mb-2">
+                            <div class="vm-panel-head"><span><i class="bi bi-bar-chart-line me-1"></i>Monthly Usage Trends</span></div>
+                            <div class="vm-panel-body"><div class="vm-chart"><canvas id="historyMonthlyChart"></canvas></div></div>
+                        </div>
+                        <div class="vm-grid-2 mb-2">
+                            <div class="vm-panel">
+                                <div class="vm-panel-head"><span><i class="bi bi-pie-chart me-1"></i>Fabric Type Distribution</span></div>
+                                <div class="vm-panel-body"><div class="vm-chart-sm"><canvas id="historyFabricDistributionChart"></canvas></div></div>
+                            </div>
+                            <div class="vm-panel">
+                                <div class="vm-panel-head"><span><i class="bi bi-graph-up me-1"></i>Performance by Fabric Type</span></div>
+                                <div class="vm-panel-body"><div class="vm-chart-sm"><canvas id="historyFabricPerformanceChart"></canvas></div></div>
+                            </div>
+                        </div>
+                        <div class="vm-panel">
+                            <div class="vm-panel-head"><span><i class="bi bi-bar-chart me-1"></i>Fabric Cycles by Month (Grouped)</span></div>
+                            <div class="vm-panel-body"><div class="vm-chart"><canvas id="historyStackedChart"></canvas></div></div>
+                        </div>
+                        {% else %}
+                        <div class="vm-empty"><i class="bi bi-inbox"></i>No usage records found for this machine in the selected period.</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Usage Report Tab -->
+    <div class="tab-pane" id="tab-report">
+        <div class="vm-panel">
+            <div class="vm-panel-head">
+                <span><i class="bi bi-file-earmark-bar-graph me-1"></i>Machine Usage Report</span>
+                <span class="text-muted small">{{ date_from }} &ndash; {{ date_to }}</span>
+            </div>
+            <div class="card-body p-2 wb-sheet">
+                {% if report_fabrics %}
+                <div class="wb-pair">
+                    <div class="table-responsive">
+                        <table class="wb-tbl mb-0">
+                            <tr class="wb-band-l"><td colspan="14">Cycles Counting</td></tr>
+                            <tr class="wb-band"><td colspan="14">{{ machine.name }}</td></tr>
+                            <tr class="wb-head">
+                                <th class="wb-fab">Type of Fabric</th>
+                                {% for month_name in month_names %}<th>{{ month_name|slice:":3" }}</th>{% endfor %}
+                                <th>total</th>
+                            </tr>
+                            {% for row in report_fabrics %}
+                            <tr>
+                                <td class="wb-fab">{{ row.fabric.name }}</td>
+                                {% for m in row.months %}<td>{{ m.cycles|floatformat:0 }}</td>{% endfor %}
+                                <td><strong>{{ row.total_cycles|floatformat:0 }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                            <tr class="wb-total">
+                                <td class="wb-fab">Tot Cycles {{ machine.name }}</td>
+                                {% for m in monthly_totals_list %}<td>{{ m.cycles|floatformat:0 }}</td>{% endfor %}
+                                <td>{{ grand_total_cycles|floatformat:0 }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="wb-tbl mb-0">
+                            <tr class="wb-band-l"><td colspan="15">Fabrics - Kg washed</td></tr>
+                            <tr class="wb-band"><td colspan="15">{{ machine.name }}</td></tr>
+                            <tr class="wb-head">
+                                <th class="wb-fab">Type of Fabric</th>
+                                {% for month_name in month_names %}<th>{{ month_name|slice:":3" }}</th>{% endfor %}
+                                <th>Total Kg</th><th class="wb-pct">%</th>
+                            </tr>
+                            {% for row in report_fabrics %}
+                            <tr>
+                                <td class="wb-fab">{{ row.fabric.name }}</td>
+                                {% for m in row.months %}<td>{{ m.weight|floatformat:0 }}</td>{% endfor %}
+                                <td><strong>{{ row.total_weight|floatformat:0 }}</strong></td>
+                                <td class="wb-pct">{{ row.share }}%</td>
+                            </tr>
+                            {% endfor %}
+                            <tr class="wb-total">
+                                <td class="wb-fab">Tot Kg/ machine</td>
+                                {% for m in monthly_totals_list %}<td>{{ m.weight|floatformat:0 }}</td>{% endfor %}
+                                <td>{{ grand_total_weight|floatformat:0 }}</td>
+                                <td></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                {% else %}
+                <div class="vm-empty"><i class="bi bi-inbox"></i>No usage records found for this machine in the selected period.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if machine_detergents %}
+        <div class="vm-panel mt-2">
+            <div class="vm-panel-head"><span><i class="bi bi-droplet me-1"></i>Detergent Usage</span></div>
+            <div class="card-body p-2 wb-sheet">
+                <div class="table-responsive">
+                    <table class="wb-tbl mb-0">
+                        <tr class="wb-band-l"><td colspan="14">Detergents - Litres</td></tr>
+                        <tr class="wb-band"><td colspan="14">{{ machine.name }}</td></tr>
+                        <tr class="wb-head">
+                            <th class="wb-fab">Detergent</th>
+                            {% for month_name in month_names %}<th>{{ month_name|slice:":3" }}</th>{% endfor %}
+                            <th>total</th>
+                        </tr>
+                        {% for row in machine_detergents %}
+                        <tr>
+                            <td class="wb-fab">{{ row.name }}</td>
+                            {% for v in row.months %}<td>{{ v|floatformat:1 }}</td>{% endfor %}
+                            <td><strong>{{ row.total|floatformat:1 }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="wb-total">
+                            <td class="wb-fab">Tot Litres</td>
+                            {% for v in machine_det_total %}<td>{{ v|floatformat:1 }}</td>{% endfor %}
+                            <td>{{ machine_det_grand|floatformat:1 }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+<!-- Edit Machine Modal (same as list page) -->
+<div class="modal fade" id="editMachineModal" tabindex="-1" aria-labelledby="editMachineModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editMachineModalLabel">
+                    <i class="bi bi-pencil"></i> Edit Machine
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editMachineForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <input type="hidden" id="editMachineId" name="machine_id">
+                    <div class="mb-3">
+                        <label class="form-label">Machine Type</label>
+                        <select class="form-select" id="editMachineType" name="machine_type">
+                            <option value="">Select machine type</option>
+                            {% for machine_type in machine_form.machine_type.field.queryset %}
+                            <option value="{{ machine_type.id }}">{{ machine_type.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Machine Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="editMachineName" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Model</label>
+                        <input type="text" class="form-control" id="editMachineModel" name="model">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Capacity (kg) <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="editMachineCapacity" name="capacity_kg" step="0.01" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Location</label>
+                        <input type="text" class="form-control" id="editMachineLocation" name="location">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Status</label>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="editMachineActive" name="is_active">
+                            <label class="form-check-label" for="editMachineActive">
+                                Active
+                            </label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" id="editMachineNotes" name="notes" rows="2"></textarea>
+                    </div>
+                    <div id="editMachineError" class="alert alert-danger py-2" style="display: none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger" id="editMachineSaveBtn">
+                        <i class="bi bi-check-lg"></i> Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Tab functionality
+let analyticsChartsDone = false;
+let historyChartsDone = false;
+document.addEventListener('DOMContentLoaded', function() {
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanes = document.querySelectorAll('.tab-pane');
+
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const target = this.getAttribute('data-target');
+
+            // Remove active class from all buttons and panes
+            tabBtns.forEach(b => b.classList.remove('active'));
+            tabPanes.forEach(p => p.classList.remove('active'));
+
+            // Add active class to clicked button and target pane
+            this.classList.add('active');
+            document.getElementById(target).classList.add('active');
+
+            // Initialize charts when analytics tab is opened
+            if (target === 'tab-analytics') {
+                initializeCharts();
+            }
+        });
+    });
+
+    // Progress bars driven by data-width (0-100 clamped)
+    document.querySelectorAll('.vm-bar-fill[data-width]').forEach(function (el) {
+        const w = parseFloat(el.dataset.width);
+        el.style.width = (isNaN(w) ? 0 : Math.min(100, Math.max(0, w))) + '%';
+    });
+
+    // Handle edit machine modal data population
+    document.getElementById('editMachineModal').addEventListener('show.bs.modal', function(event) {
+        const button = event.relatedTarget;
+        const machineId = button.getAttribute('data-machine-id');
+        const machineName = button.getAttribute('data-machine-name');
+        const machineType = button.getAttribute('data-machine-type');
+        const machineModel = button.getAttribute('data-machine-model');
+        const machineCapacity = button.getAttribute('data-machine-capacity');
+        const machineLocation = button.getAttribute('data-machine-location');
+        const machineActive = button.getAttribute('data-machine-active');
+        const machineNotes = button.getAttribute('data-machine-notes');
+
+        document.getElementById('editMachineId').value = machineId;
+        document.getElementById('editMachineName').value = machineName;
+        document.getElementById('editMachineType').value = machineType;
+        document.getElementById('editMachineModel').value = machineModel;
+        document.getElementById('editMachineCapacity').value = machineCapacity;
+        document.getElementById('editMachineLocation').value = machineLocation;
+        document.getElementById('editMachineActive').checked = machineActive === 'True';
+        document.getElementById('editMachineNotes').value = machineNotes;
+    });
+
+    // Handle edit machine form submission
+    document.getElementById('editMachineForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const errorDiv = document.getElementById('editMachineError');
+        const saveBtn = document.getElementById('editMachineSaveBtn');
+
+        errorDiv.style.display = 'none';
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Saving...';
+
+        // Get CSRF token
+        let csrfToken = '';
+        const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (csrfInput) {
+            csrfToken = csrfInput.value;
+        }
+        if (!csrfToken) {
+            const cookies = document.cookie.split(';');
+            for (let cookie of cookies) {
+                const [name, value] = cookie.trim().split('=');
+                if (name === 'csrftoken') {
+                    csrfToken = value;
+                    break;
+                }
+            }
+        }
+
+        const formData = new FormData();
+        formData.append('machine_id', document.getElementById('editMachineId').value);
+        formData.append('machine_type', document.getElementById('editMachineType').value);
+        formData.append('name', document.getElementById('editMachineName').value);
+        formData.append('model', document.getElementById('editMachineModel').value);
+        formData.append('capacity_kg', document.getElementById('editMachineCapacity').value);
+        formData.append('location', document.getElementById('editMachineLocation').value);
+        formData.append('is_active', document.getElementById('editMachineActive').checked);
+        formData.append('notes', document.getElementById('editMachineNotes').value);
+        formData.append('csrfmiddlewaretoken', csrfToken);
+
+        fetch('/laundry/api/edit-machine/', {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin',
+            headers: {
+                'X-CSRFToken': csrfToken,
+            },
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.text().then(text => {
+                    console.error('Server returned error:', response.status, text);
+                    throw new Error(`Server error: ${response.status}`);
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                const modal = bootstrap.Modal.getInstance(document.getElementById('editMachineModal'));
+                modal.hide();
+                location.reload();
+            } else {
+                errorDiv.textContent = data.error || 'An error occurred.';
+                errorDiv.style.display = 'block';
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Changes';
+            }
+        })
+        .catch((error) => {
+            console.error('Error:', error);
+            errorDiv.textContent = 'Network error. Please try again.';
+            errorDiv.style.display = 'block';
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save Changes';
+        });
+    });
+
+    // Handle table/graph view toggle
+    const showTableViewBtn = document.getElementById('showTableView');
+    const showGraphViewBtn = document.getElementById('showGraphView');
+    const tableView = document.getElementById('tableView');
+    const graphView = document.getElementById('graphView');
+
+    showTableViewBtn.addEventListener('click', function() {
+        showTableViewBtn.classList.add('active');
+        showGraphViewBtn.classList.remove('active');
+        tableView.style.display = 'block';
+        graphView.style.display = 'none';
+    });
+
+    showGraphViewBtn.addEventListener('click', function() {
+        showGraphViewBtn.classList.add('active');
+        showTableViewBtn.classList.remove('active');
+        graphView.style.display = 'block';
+        tableView.style.display = 'none';
+        initializeHistoryCharts();
+    });
+
+    // Handle breakdown subsection toggle
+    const showAnnualBreakdownBtn = document.getElementById('showAnnualBreakdown');
+    const annualBreakdown = document.getElementById('annualBreakdown');
+
+    showAnnualBreakdownBtn.addEventListener('click', function() {
+        showAnnualBreakdownBtn.classList.add('active');
+        annualBreakdown.style.display = 'block';
+    });
+
+    // Initialize daily breakdown when modal opens
+    document.getElementById('dailyBreakdownModal').addEventListener('show.bs.modal', function() {
+        const monthSelector = document.getElementById('monthSelector');
+        loadDailyData(monthSelector.value);
+    });
+
+    // Handle month selector change
+    document.getElementById('monthSelector').addEventListener('change', function() {
+        loadDailyData(this.value);
+    });
+
+    // Handle daily view toggle (inside modal)
+    const showDailyTableViewBtn = document.getElementById('showDailyTableView');
+    const showDailyGraphViewBtn = document.getElementById('showDailyGraphView');
+    const dailyTableView = document.getElementById('dailyTableView');
+    const dailyGraphView = document.getElementById('dailyGraphView');
+    if (!dailyGraphView) return;
+
+    showDailyTableViewBtn.addEventListener('click', function() {
+        showDailyTableViewBtn.classList.add('active');
+        showDailyGraphViewBtn.classList.remove('active');
+        dailyTableView.style.display = 'block';
+        dailyGraphView.style.display = 'none';
+    });
+
+    showDailyGraphViewBtn.addEventListener('click', function() {
+        showDailyGraphViewBtn.classList.add('active');
+        showDailyTableViewBtn.classList.remove('active');
+        dailyGraphView.style.display = 'block';
+        dailyTableView.style.display = 'none';
+        initializeDailyChart();
+    });
+});
+
+// Initialize charts for analytics tab
+function initializeCharts() {
+    if (analyticsChartsDone) return;
+    analyticsChartsDone = true;
+
+    // Fabric matrix data from data attributes
+    const analyticsData = document.getElementById('analyticsData');
+    const fabricMatrix = JSON.parse(analyticsData.dataset.fabricMatrix);
+    const monthNames = JSON.parse(analyticsData.dataset.monthNames);
+
+    // Calculate monthly totals
+    const monthlyCycles = new Array(12).fill(0);
+    const monthlyWeight = new Array(12).fill(0);
+    const monthlyTime = new Array(12).fill(0);
+
+    fabricMatrix.forEach(row => {
+        row.months.forEach((monthData, index) => {
+            monthlyCycles[index] += monthData.cycles;
+            monthlyWeight[index] += monthData.weight;
+            monthlyTime[index] += monthData.duration;
+        });
+    });
+
+    // Year used for day counts comes from the page's date filter
+    const dateFromInput = document.querySelector('input[name="date_from"]');
+    const summaryYear = dateFromInput && dateFromInput.value ? parseInt(dateFromInput.value.split('-')[0], 10) : new Date().getFullYear();
+
+    // Populate summary table
+    monthNames.forEach((month, index) => {
+        const daysInMonth = new Date(summaryYear, index + 1, 0).getDate();
+        document.getElementById(`summary-cycles-${index + 1}`).textContent = monthlyCycles[index];
+        document.getElementById(`summary-weight-${index + 1}`).textContent = monthlyWeight[index].toFixed(2);
+        document.getElementById(`summary-time-${index + 1}`).textContent = monthlyTime[index];
+        document.getElementById(`summary-avg-${index + 1}`).textContent = (monthlyCycles[index] / daysInMonth).toFixed(2);
+    });
+
+    // Create Cycles Chart
+    const cyclesCtx = document.getElementById('cyclesChart').getContext('2d');
+    new Chart(cyclesCtx, {
+        type: 'line',
+        data: {
+            labels: monthNames,
+            datasets: [{
+                label: 'Cycles',
+                data: monthlyCycles,
+                borderColor: 'rgb(75, 192, 192)',
+                backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                tension: 0.1,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+    // Create Weight Chart
+    const weightCtx = document.getElementById('weightChart').getContext('2d');
+    new Chart(weightCtx, {
+        type: 'line',
+        data: {
+            labels: monthNames,
+            datasets: [{
+                label: 'Weight (kg)',
+                data: monthlyWeight,
+                borderColor: 'rgb(54, 162, 235)',
+                backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                tension: 0.1,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+    // Create Time Chart
+    const timeCtx = document.getElementById('timeChart').getContext('2d');
+    new Chart(timeCtx, {
+        type: 'line',
+        data: {
+            labels: monthNames,
+            datasets: [{
+                label: 'Time (min)',
+                data: monthlyTime,
+                borderColor: 'rgb(255, 99, 132)',
+                backgroundColor: 'rgba(255, 99, 132, 0.1)',
+                tension: 0.1,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+    // Create Fabric Distribution Chart
+    const fabricCtx = document.getElementById('fabricDistributionChart').getContext('2d');
+    const fabricLabels = fabricMatrix.map(row => row.fabric.name);
+    const fabricTotals = fabricMatrix.map(row => row.total_weight);
+
+    new Chart(fabricCtx, {
+        type: 'bar',
+        data: {
+            labels: fabricLabels,
+            datasets: [{
+                label: 'Total Weight (kg)',
+                data: fabricTotals,
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.7)',
+                    'rgba(54, 162, 235, 0.7)',
+                    'rgba(255, 206, 86, 0.7)',
+                    'rgba(75, 192, 192, 0.7)',
+                    'rgba(153, 102, 255, 0.7)',
+                    'rgba(255, 159, 64, 0.7)'
+                ],
+                borderColor: [
+                    'rgb(255, 99, 132)',
+                    'rgb(54, 162, 235)',
+                    'rgb(255, 206, 86)',
+                    'rgb(75, 192, 192)',
+                    'rgb(153, 102, 255)',
+                    'rgb(255, 159, 64)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+// Initialize history charts for usage history tab
+function initializeHistoryCharts() {
+    if (historyChartsDone) return;
+    historyChartsDone = true;
+
+    const analyticsData = document.getElementById('analyticsData');
+    const fabricMatrix = JSON.parse(analyticsData.dataset.fabricMatrix);
+    const monthNames = JSON.parse(analyticsData.dataset.monthNames);
+
+    // Calculate monthly totals
+    const monthlyCycles = new Array(12).fill(0);
+    const monthlyWeight = new Array(12).fill(0);
+    const monthlyTime = new Array(12).fill(0);
+
+    fabricMatrix.forEach(row => {
+        row.months.forEach((monthData, index) => {
+            monthlyCycles[index] += monthData.cycles;
+            monthlyWeight[index] += monthData.weight;
+            monthlyTime[index] += monthData.duration;
+        });
+    });
+
+    // Create Monthly Usage Trends Chart (Multi-line with fill)
+    const historyMonthlyCtx = document.getElementById('historyMonthlyChart').getContext('2d');
+    new Chart(historyMonthlyCtx, {
+        type: 'line',
+        data: {
+            labels: monthNames,
+            datasets: [
+                {
+                    label: 'Cycles',
+                    data: monthlyCycles,
+                    borderColor: 'rgb(75, 192, 192)',
+                    backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                },
+                {
+                    label: 'Weight (kg)',
+                    data: monthlyWeight,
+                    borderColor: 'rgb(54, 162, 235)',
+                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                },
+                {
+                    label: 'Time (min)',
+                    data: monthlyTime,
+                    borderColor: 'rgb(255, 99, 132)',
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false
+            },
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 20
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    padding: 12,
+                    titleFont: { size: 14 },
+                    bodyFont: { size: 12 }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+
+    // Prepare fabric type data
+    const fabricLabels = fabricMatrix.map(row => row.fabric_name);
+    const fabricCycles = fabricMatrix.map(row => row.total_cycles);
+    const fabricWeight = fabricMatrix.map(row => row.total_weight);
+    const fabricTime = fabricMatrix.map(row => row.total_duration);
+
+    // Create Fabric Type Distribution Chart (Doughnut)
+    const historyFabricDistributionCtx = document.getElementById('historyFabricDistributionChart').getContext('2d');
+    new Chart(historyFabricDistributionCtx, {
+        type: 'doughnut',
+        data: {
+            labels: fabricLabels,
+            datasets: [{
+                data: fabricWeight,
+                backgroundColor: [
+                    'rgba(75, 192, 192, 0.8)',
+                    'rgba(54, 162, 235, 0.8)',
+                    'rgba(255, 206, 86, 0.8)',
+                    'rgba(255, 99, 132, 0.8)',
+                    'rgba(153, 102, 255, 0.8)',
+                    'rgba(255, 159, 64, 0.8)'
+                ],
+                borderColor: [
+                    'rgb(75, 192, 192)',
+                    'rgb(54, 162, 235)',
+                    'rgb(255, 206, 86)',
+                    'rgb(255, 99, 132)',
+                    'rgb(153, 102, 255)',
+                    'rgb(255, 159, 64)'
+                ],
+                borderWidth: 2,
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'right',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 15,
+                        font: { size: 11 }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || '';
+                            const value = context.parsed;
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                            const percentage = ((value / total) * 100).toFixed(1);
+                            return `${label}: ${value.toFixed(2)} kg (${percentage}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Create Performance by Fabric Type Chart (Radar)
+    const historyFabricPerformanceCtx = document.getElementById('historyFabricPerformanceChart').getContext('2d');
+
+    // Normalize data for radar chart (0-100 scale)
+    const maxCycles = Math.max(...fabricCycles) || 1;
+    const maxWeight = Math.max(...fabricWeight) || 1;
+    const maxTime = Math.max(...fabricTime) || 1;
+
+    const normalizedCycles = fabricCycles.map(v => (v / maxCycles) * 100);
+    const normalizedWeight = fabricWeight.map(v => (v / maxWeight) * 100);
+    const normalizedTime = fabricTime.map(v => (v / maxTime) * 100);
+
+    new Chart(historyFabricPerformanceCtx, {
+        type: 'radar',
+        data: {
+            labels: fabricLabels,
+            datasets: [
+                {
+                    label: 'Cycles',
+                    data: normalizedCycles,
+                    borderColor: 'rgb(75, 192, 192)',
+                    backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                    pointBackgroundColor: 'rgb(75, 192, 192)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgb(75, 192, 192)'
+                },
+                {
+                    label: 'Weight',
+                    data: normalizedWeight,
+                    borderColor: 'rgb(54, 162, 235)',
+                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                    pointBackgroundColor: 'rgb(54, 162, 235)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgb(54, 162, 235)'
+                },
+                {
+                    label: 'Time',
+                    data: normalizedTime,
+                    borderColor: 'rgb(255, 99, 132)',
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    pointBackgroundColor: 'rgb(255, 99, 132)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgb(255, 99, 132)'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 15
+                    }
+                }
+            },
+            scales: {
+                r: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        stepSize: 20,
+                        backdropColor: 'transparent'
+                    },
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.1)'
+                    },
+                    pointLabels: {
+                        font: {
+                            size: 11
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Create Fabric Usage Over Time (Grouped Narrow Bars)
+    const historyStackedCtx = document.getElementById('historyStackedChart').getContext('2d');
+
+    // Prepare grouped data for each fabric type by month (showing cycles)
+    const groupedDatasets = fabricMatrix.map((row, index) => {
+        const colors = [
+            'rgba(75, 192, 192, 0.8)',
+            'rgba(54, 162, 235, 0.8)',
+            'rgba(255, 206, 86, 0.8)',
+            'rgba(255, 99, 132, 0.8)',
+            'rgba(153, 102, 255, 0.8)',
+            'rgba(255, 159, 64, 0.8)'
+        ];
+        const borderColors = [
+            'rgb(75, 192, 192)',
+            'rgb(54, 162, 235)',
+            'rgb(255, 206, 86)',
+            'rgb(255, 99, 132)',
+            'rgb(153, 102, 255)',
+            'rgb(255, 159, 64)'
+        ];
+
+        return {
+            label: row.fabric_name,
+            data: row.months.map(m => m.cycles),
+            backgroundColor: colors[index % colors.length],
+            borderColor: borderColors[index % borderColors.length],
+            borderWidth: 1,
+            barPercentage: 0.85,
+            categoryPercentage: 0.9
+        };
+    });
+
+    new Chart(historyStackedCtx, {
+        type: 'bar',
+        data: {
+            labels: monthNames,
+            datasets: groupedDatasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 15
+                    }
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.dataset.label}: ${context.parsed.y} cycles`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: {
+                        display: false
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    },
+                    title: {
+                        display: true,
+                        text: 'Number of Cycles'
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Load daily data for selected month
+function loadDailyData(monthNum) {
+    const analyticsData = document.getElementById('analyticsData');
+    const fabricMatrix = JSON.parse(analyticsData.dataset.fabricMatrix);
+    const monthNames = JSON.parse(analyticsData.dataset.monthNames);
+    const machineId = analyticsData.dataset.machineId;
+
+    // Get the year from the date filter or use current year
+    const dateFromInput = document.querySelector('input[name="date_from"]');
+    const year = dateFromInput ? dateFromInput.value.split('-')[0] : new Date().getFullYear();
+
+    // Calculate first and last day of selected month
+    const firstDay = `${year}-${String(monthNum).padStart(2, '0')}-01`;
+    const lastDay = new Date(year, monthNum, 0).getDate();
+    const lastDayStr = `${year}-${String(monthNum).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+
+    // Show loading state
+    document.getElementById('dailyTableBody').innerHTML =
+        '<tr><td colspan="6" class="text-center"><div class="spinner-border spinner-border-sm"></div> Loading...</td></tr>';
+
+    // Fetch daily usage data from server
+    fetch(`/laundry/api/daily-usage/${machineId}/?date_from=${firstDay}&date_to=${lastDayStr}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`Server error: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                populateDailyTable(data.data);
+                updateDailyChartData(data.data);
+            } else {
+                document.getElementById('dailyTableBody').innerHTML =
+                    `<tr><td colspan="6" class="text-center text-danger">${data.error || 'Error loading data'}</td></tr>`;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading daily data:', error);
+            document.getElementById('dailyTableBody').innerHTML =
+                '<tr><td colspan="6" class="text-center text-danger">Error loading data. Please try again.</td></tr>';
+        });
+}
+
+// Populate daily table with data
+function populateDailyTable(data) {
+    const tbody = document.getElementById('dailyTableBody');
+
+    if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No daily usage data for this month</td></tr>';
+        return;
+    }
+
+    // Group data by date
+    const dateGroups = {};
+    data.forEach(item => {
+        if (!dateGroups[item.date]) {
+            dateGroups[item.date] = {
+                cycles: 0,
+                weight: 0,
+                duration: 0,
+                operators: new Set(),
+                fabrics: []
+            };
+        }
+        dateGroups[item.date].cycles += item.cycles;
+        dateGroups[item.date].weight += item.weight;
+        dateGroups[item.date].duration += item.duration;
+        if (item.operator) {
+            dateGroups[item.date].operators.add(item.operator);
+        }
+        dateGroups[item.date].fabrics.push({
+            fabric_type: item.fabric_type,
+            cycles: item.cycles,
+            weight: item.weight,
+            duration: item.duration,
+            start_time: item.start_time,
+            end_time: item.end_time,
+            operator: item.operator
+        });
+    });
+
+    // Sort dates
+    const sortedDates = Object.keys(dateGroups).sort();
+
+    // Calculate grand totals
+    let grandTotalCycles = 0;
+    let grandTotalWeight = 0;
+    let grandTotalDuration = 0;
+    let allOperators = new Set();
+
+    sortedDates.forEach(date => {
+        const group = dateGroups[date];
+        grandTotalCycles += group.cycles;
+        grandTotalWeight += group.weight;
+        grandTotalDuration += group.duration;
+        group.operators.forEach(op => allOperators.add(op));
+    });
+
+    const grandTotalHours = (grandTotalDuration / 60).toFixed(2);
+    const allOperatorsList = Array.from(allOperators).join(', ') || '-';
+
+    // Build table rows
+    let tableHTML = sortedDates.map((date, index) => {
+        const group = dateGroups[date];
+        const operatorsList = Array.from(group.operators).join(', ') || '-';
+        const totalHours = (group.duration / 60).toFixed(2);
+
+        // Calculate fabric totals for this date
+        const fabricTotals = {};
+        group.fabrics.forEach(f => {
+            if (!fabricTotals[f.fabric_type]) {
+                fabricTotals[f.fabric_type] = { cycles: 0, weight: 0, duration: 0 };
+            }
+            fabricTotals[f.fabric_type].cycles += f.cycles;
+            fabricTotals[f.fabric_type].weight += f.weight;
+            fabricTotals[f.fabric_type].duration += f.duration;
+        });
+
+        return `
+            <tr class="date-row" data-date="${date}">
+                <td class="text-center">
+                    <button class="btn btn-sm btn-link p-0" onclick="toggleDateRow('${date}')">
+                        <i class="bi bi-chevron-right" id="chevron-${date}"></i>
+                    </button>
+                </td>
+                <td>${date}</td>
+                <td class="text-center fw-bold">${group.cycles}</td>
+                <td class="text-center">${group.weight.toFixed(2)}</td>
+                <td class="text-center">${group.duration}</td>
+                <td class="text-center">${totalHours}</td>
+                <td>${operatorsList}</td>
+            </tr>
+            <tr id="fabric-row-${date}" style="display: none;">
+                <td colspan="7" class="p-0">
+                    <div class="p-3 bg-light">
+                        <table class="table table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Fabric Type</th>
+                                    <th class="text-center">Cycles</th>
+                                    <th class="text-center">Weight (kg)</th>
+                                    <th class="text-center">Start Time</th>
+                                    <th class="text-center">End Time</th>
+                                    <th class="text-center">Time (min)</th>
+                                    <th class="text-center">Hours</th>
+                                    <th>Operator</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${group.fabrics.map(f => {
+                                    const hours = (f.duration / 60).toFixed(2);
+                                    return `
+                                    <tr>
+                                        <td>${f.fabric_type}</td>
+                                        <td class="text-center">${f.cycles}</td>
+                                        <td class="text-center">${f.weight.toFixed(2)}</td>
+                                        <td class="text-center">${f.start_time || '-'}</td>
+                                        <td class="text-center">${f.end_time || '-'}</td>
+                                        <td class="text-center">${f.duration}</td>
+                                        <td class="text-center">${hours}</td>
+                                        <td>${f.operator || '-'}</td>
+                                    </tr>
+                                    `;
+                                }).join('')}
+                                <tr class="table-secondary fw-bold">
+                                    <td>Day Totals</td>
+                                    <td class="text-center">${group.cycles}</td>
+                                    <td class="text-center">${group.weight.toFixed(2)}</td>
+                                    <td class="text-center">-</td>
+                                    <td class="text-center">-</td>
+                                    <td class="text-center">${group.duration}</td>
+                                    <td class="text-center">${totalHours}</td>
+                                    <td>${operatorsList}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    // Add totals row
+    tableHTML += `
+        <tr class="table-secondary fw-bold">
+            <td colspan="2" class="text-end">Monthly Totals:</td>
+            <td class="text-center">${grandTotalCycles}</td>
+            <td class="text-center">${grandTotalWeight.toFixed(2)}</td>
+            <td class="text-center">${grandTotalDuration}</td>
+            <td class="text-center">${grandTotalHours}</td>
+            <td>${allOperatorsList}</td>
+        </tr>
+    `;
+
+    tbody.innerHTML = tableHTML;
+}
+
+// Toggle date row expansion
+function toggleDateRow(date) {
+    const fabricRow = document.getElementById(`fabric-row-${date}`);
+    const chevron = document.getElementById(`chevron-${date}`);
+
+    if (fabricRow.style.display === 'none') {
+        fabricRow.style.display = 'table-row';
+        chevron.classList.remove('bi-chevron-right');
+        chevron.classList.add('bi-chevron-down');
+    } else {
+        fabricRow.style.display = 'none';
+        chevron.classList.remove('bi-chevron-down');
+        chevron.classList.add('bi-chevron-right');
+    }
+}
+
+// Update daily chart data
+let dailyChartData = [];
+let dailyChartInstance = null;
+function updateDailyChartData(data) {
+    dailyChartData = data;
+}
+
+// Initialize daily chart (recreate if month changed)
+function initializeDailyChart() {
+    const ctx = document.getElementById('dailyUsageChart').getContext('2d');
+
+    // Group data by date
+    const dateGroups = {};
+    dailyChartData.forEach(item => {
+        if (!dateGroups[item.date]) {
+            dateGroups[item.date] = { cycles: 0, weight: 0, duration: 0 };
+        }
+        dateGroups[item.date].cycles += item.cycles;
+        dateGroups[item.date].weight += item.weight;
+        dateGroups[item.date].duration += item.duration;
+    });
+
+    const dates = Object.keys(dateGroups).sort();
+    const cycles = dates.map(d => dateGroups[d].cycles);
+    const weights = dates.map(d => dateGroups[d].weight);
+    const durations = dates.map(d => dateGroups[d].duration);
+
+    if (dailyChartInstance) {
+        dailyChartInstance.destroy();
+        dailyChartInstance = null;
+    }
+
+    dailyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: dates,
+            datasets: [
+                {
+                    label: 'Cycles',
+                    data: cycles,
+                    backgroundColor: 'rgba(75, 192, 192, 0.7)',
+                    borderColor: 'rgb(75, 192, 192)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Weight (kg)',
+                    data: weights,
+                    backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                    borderColor: 'rgb(54, 162, 235)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Time (min)',
+                    data: durations,
+                    backgroundColor: 'rgba(255, 99, 132, 0.7)',
+                    borderColor: 'rgb(255, 99, 132)',
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false
+            },
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                        usePointStyle: true,
+                        padding: 15
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

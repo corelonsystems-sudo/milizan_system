@@ -1,0 +1,8 @@
+{% if user_permissions.budget.approve %}
+{% if expense.status == 'pending' or expense.status == 'approved' %}
+<form class="d-inline" method="post" action="{% url 'budget:expense_transition' expense.pk %}">{% csrf_token %}
+{% if expense.status == 'pending' %}<button class="btn btn-sm btn-success" name="status" value="approved">Approve</button>
+{% else %}<button class="btn btn-sm btn-primary" name="status" value="paid">Mark as paid</button>{% endif %}
+</form>
+{% endif %}
+{% endif %}

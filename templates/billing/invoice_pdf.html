@@ -1,0 +1,33 @@
+.5    @bottom-center {
+                content: "";
+            }
+        HlvticAilfotsze0pt33333lhht1.4Colostxblucolor#e64f}/*Fepikkeblu */.et-green{clr#2e7d2txt-gycolor#777777txtofonwehtbld/*Hee*/b{h100%mrgtom40pxlogtxt8t9164fttspcnddrss9t15lehigh1.4hdin1tboldmargin-bttm15pxtrsfoupprcasmfn-size9t        mpddg-botm: 5xmabl{boldclo#333wdh110satuspidclor#2e7d32boldtext-transfmupperasp5/* BilgIn*/.bil100%m0scionfnt-size8ptboldexttranformuprcs;33margin-bm0pa0.bilgdals0tlieh1.4}/*Separators*/sparbrde-top 1px solide0e0e0margi5 0wdt0px Itemstms30tmssiz8ptweghtboldcr:#333;eeetd pading5px boder1oi#f5f5f5;mnam{boldfnt-size1pt3iemdesc9t7xright }/*Totals*/total-cotrwih0%total-blla: rwidtht5rowboldfotsze11tborder-p:1pxsidemout-ue-top52tbldPayments & Nsbtom2tetxt9p/* Fter*/.fter{ptionfiedbttm0left:0;
+ rgh:0;text-g: enterpdd-opfoerttle1f2937;
+            font-siz: 14ptbotom10footx8tclor: #7f8fa4;
+            lieh1.5max-width8%0 autolkf8fa4extdcorationnone}  /*Clearfix*/clearfix::acontn""eaoth;dslaytable5" valign="toptextILIZAN        
+ddrss
+                    brbrKampala,Ugana<br+56 70013456ivsparor></div/d" valign="top" align="righthadg>INVOICE</divtablematblig="rght"r<tda="a-labl">Invoce#/td<tdalg="rgh"la="xt-old"_nb</t>trtrclassmeta-labelInvoice Date</td>    d ign="right"txod{{invoice.invoice_date|date:"Md,Y"}}</td>
+/                <tr>
+Amont align="right"txbodUGX total_amout|floatfrmat:0|ntomaIDalign="right" txbodopan2" gn="lf"%f .sus== 'pai'%<divclass="status-paid">PAIDdiv  {%else%}status-pai" styl="colo: #f5700;">{{ invoce.gt_stau_display|uppr }}</dv   {% endif %}</>
+ </tr>
+</b>tdtr</table>
+ Billingnfobillgd50vlignopiv classsection-labelBILLEdivivbllin-deailsspanbold{{ invoice.sale.customer.name }}span<br>{%finvoie.sle.cuom.address %}{{ nvoice.sale.cusomer.address }}br{% endif %}{%ifinvoice.sale.customer.phone%}{{invoice.sale.cusomer.pon }}<br{% endif %}invoice.sale.cusomr.eal%}{{ cusoeremi}}{ endif %/div</td>
+    width50%van=op"v class="sio-lbl">SALEDETAILSivivbllg-dls"spanbold>Sale No:</span invoce.salsle_umberbrspanbold">Due Dae:</spannve.du_de|de"M d, Y"brdiv</t>rItes Tblitem>
+        <theadh>DESCRIPTION</thth with="15%"txrghUNITS</th with="35%"txight>AMOUNT (UGX)</th</tr>
+/hd<tbody>
+{%forite ies.ll%trtdivi-tmprodciemdescUGX{{itm.ui_pric|foatfomt:0|itom}}x{{i.qutity}}units</td>tt-right{{ item.quantity }}</td>ttext-rh txtbodmotapricoafmat:0|ntcommat</tr>
+{%df%}</tbody>
+</table>
+
+<!--Totals-->
+  oas-iclearfxexbodexbodmout-ue>AmunDu(UGX)iv<!--Payments&Nos --divclass="btom-s"-labelPAYMENTS</div>sepratr" tyl=mrgi:5px010px0;">
+    {% if invoice.payments.exists %}{% for payment in invoice.payments.all %}
+            oetexttext-bld">UGX {{ payme.moun|floatformat:0|ncoma }}</span paidon{{ymet.pyme_de|date:"M d, Y" }} va {{ paymet.ymet_method|title}}div{%edfr %}{%else%}
+  divoetextNo yets rerded yet.</div>{%endif%}
+  {%ifinvoice.notes%}
+   divtylemrgn-op: 20px;divse-labelNOTESdivdiv class="earator" style="mrgi:5px010px0;">notx">{{ nvice.otes }}</div/v{%endif%}
+/div 
+<!--Footer-->
+<divclass="footer">
+<vcls="ftr-il">Thkoufotrusgu</div>
+<iv la="f-txt">MiiznIvetmnsiargstecomUgada.<b>  QualityBuildingMaterials&ProfessionalConstructionServices.brinfo@mlzan.com|+256700123456

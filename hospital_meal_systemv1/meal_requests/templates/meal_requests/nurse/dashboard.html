@@ -1,0 +1,2223 @@
+{% extends 'meal_requests/base.html' %}
+
+{% block title %}Ward Nurse Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Compact Modal Styling */
+    #mealRequestModal {
+        font-size: 0.8rem;
+        pointer-events: auto !important;
+    }
+    
+    #mealRequestModal .modal-dialog {
+        pointer-events: auto !important;
+    }
+    
+    #mealRequestModal .modal-content {
+        position: relative;
+        pointer-events: auto !important;
+        background: white !important;
+    }
+    
+    #mealRequestModal .modal-body {
+        max-height: calc(100vh - 150px);
+        overflow-y: auto;
+        padding: 1rem;
+        position: relative;
+        pointer-events: auto !important;
+    }
+    
+    /* Force all form elements to be interactive */
+    #mealRequestModal input,
+    #mealRequestModal select,
+    #mealRequestModal textarea,
+    #mealRequestModal button,
+    #mealRequestModal label,
+    #mealRequestModal .form-control,
+    #mealRequestModal .form-select,
+    #mealRequestModal .form-check-input {
+        pointer-events: auto !important;
+        user-select: auto !important;
+        cursor: pointer !important;
+    }
+    
+    #mealRequestModal input:not([type="checkbox"]):not([type="radio"]),
+    #mealRequestModal select,
+    #mealRequestModal textarea {
+        cursor: text !important;
+    }
+    
+    /* Ensure backdrop doesn't block */
+    .modal-backdrop {
+        pointer-events: auto !important;
+    }
+    
+    #mealRequestModal ~ .modal-backdrop {
+        pointer-events: auto !important;
+    }
+    
+    #mealRequestModal .modal-header {
+        padding: 0.75rem 1rem;
+        background: linear-gradient(135deg, #D11E20 0%, #A01518 100%);
+        color: white;
+        border-bottom: none;
+    }
+    
+    #mealRequestModal .modal-header .modal-title {
+        font-size: 0.95rem;
+        font-weight: 500;
+    }
+    
+    #mealRequestModal .modal-header .btn-close {
+        filter: brightness(0) invert(1);
+    }
+    
+    #mealRequestModal .card {
+        margin-bottom: 0.75rem;
+        border-radius: 0.4rem;
+        box-shadow: none;
+        position: relative;
+        z-index: auto;
+        pointer-events: auto !important;
+    }
+    
+    #mealRequestModal .card:hover {
+        transform: none !important;
+        box-shadow: none !important;
+    }
+    
+    #mealRequestModal .card::before,
+    #mealRequestModal .card::after {
+        display: none !important;
+    }
+    
+    /* Ensure all child elements in cards are clickable */
+    #mealRequestModal .card * {
+        pointer-events: auto !important;
+    }
+    
+    #mealRequestModal .card-header {
+        padding: 0.55rem 0.8rem;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+    
+    #mealRequestModal .card-body {
+        padding: 0.75rem;
+        pointer-events: auto !important;
+    }
+    
+    /* Override any backdrop filters */
+    #mealRequestModal .card,
+    #mealRequestModal .modal-content {
+        backdrop-filter: none !important;
+        background: #ffffff !important;
+    }
+    
+    /* Make sure rows don't block */
+    #mealRequestModal .row,
+    #mealRequestModal .col-md-3,
+    #mealRequestModal .col-md-4,
+    #mealRequestModal .col-md-6,
+    #mealRequestModal .col-lg-3,
+    #mealRequestModal .col-lg-9 {
+        pointer-events: auto !important;
+    }
+    
+    #mealRequestModal .meal-item-form,
+    #mealRequestModal .snack-item-form {
+        background-color: #f8f9fa;
+        padding: 0.75rem !important;
+        margin-bottom: 0.6rem !important;
+        border-radius: 0.4rem;
+        pointer-events: auto !important;
+    }
+    
+    /* Make absolutely everything in the modal interactive */
+    #mealRequestModal *:not(.modal-backdrop) {
+        pointer-events: auto !important;
+    }
+    
+    /* Override any disabled states */
+    #mealRequestModal input:not([disabled]),
+    #mealRequestModal select:not([disabled]),
+    #mealRequestModal textarea:not([disabled]) {
+        opacity: 1 !important;
+        cursor: text !important;
+    }
+    
+    /* Ensure dropdowns work */
+    #mealRequestModal .form-select {
+        appearance: auto !important;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 0.75rem center !important;
+        background-size: 16px 12px !important;
+    }
+    
+    #mealRequestModal .form-label {
+        margin-bottom: 0.3rem;
+        font-weight: 500;
+        font-size: 0.75rem;
+        color: #495057;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+    
+    #mealRequestModal .form-control,
+    #mealRequestModal .form-select {
+        padding: 0.4rem 0.6rem;
+        font-size: 0.8rem;
+        border-radius: 0.35rem;
+        border: 1px solid #ced4da;
+        transition: all 0.15s ease-in-out;
+    }
+    
+    #mealRequestModal .form-control:focus,
+    #mealRequestModal .form-select:focus {
+        border-color: #D11E20;
+        box-shadow: 0 0 0 0.2rem rgba(209, 30, 32, 0.15);
+    }
+    
+    #mealRequestModal textarea.form-control {
+        min-height: 60px;
+    }
+    
+    #mealRequestModal .row {
+        margin-bottom: 0.4rem;
+    }
+    
+    #mealRequestModal .mb-3 {
+        margin-bottom: 0.6rem !important;
+    }
+    
+    #mealRequestModal .btn {
+        padding: 0.4rem 0.9rem;
+        font-size: 0.8rem;
+        border-radius: 0.35rem;
+        font-weight: 500;
+    }
+    
+    #mealRequestModal .btn-sm {
+        padding: 0.25rem 0.55rem;
+        font-size: 0.75rem;
+    }
+    
+    #mealRequestModal h5 {
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+    
+    #mealRequestModal h6 {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #343a40;
+    }
+    
+    #mealRequestModal .form-check {
+        padding-left: 1.5rem;
+        margin-bottom: 0.4rem;
+    }
+    
+    #mealRequestModal .form-check-label {
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+    
+    .modal-xl {
+        max-width: 95%;
+    }
+    
+    @media (min-width: 1200px) {
+        .modal-xl {
+            max-width: 1100px;
+        }
+    }
+    
+    /* Improve number inputs */
+    #mealRequestModal input[type="number"] {
+        text-align: center;
+        font-weight: 600;
+    }
+    
+    /* Icons in headers */
+    #mealRequestModal .card-header i {
+        margin-right: 0.35rem;
+        color: #D11E20;
+        font-size: 0.75rem;
+    }
+    
+    /* Better grid spacing */
+    #mealRequestModal .row.g-2 {
+        --bs-gutter-x: 0.5rem;
+        --bs-gutter-y: 0.5rem;
+    }
+    
+    /* Optimize input appearance */
+    #mealRequestModal input[type="text"],
+    #mealRequestModal input[type="date"],
+    #mealRequestModal input[type="number"] {
+        font-family: 'Inter', 'Segoe UI', sans-serif;
+    }
+    
+    /* Make select dropdowns cleaner */
+    #mealRequestModal select.form-select {
+        background-position: right 0.5rem center;
+        background-size: 14px 12px;
+    }
+    
+    /* Section dividers */
+    #mealRequestModal .card + .card {
+        margin-top: 0.75rem;
+    }
+    
+    /* Make meal item headers more distinct */
+    #mealRequestModal .meal-item-form h6 i {
+        color: #D11E20;
+        font-size: 0.9rem;
+    }
+    
+    /* Better spacing for form groups */
+    #mealRequestModal .col-md-3,
+    #mealRequestModal .col-md-4 {
+        padding-right: 0.4rem;
+        padding-left: 0.4rem;
+    }
+    
+    /* Optimize button sizing */
+    #mealRequestModal .btn i {
+        font-size: 0.8rem;
+    }
+    
+    /* Make the modal content more readable */
+    #mealRequestModal {
+        line-height: 1.4;
+    }
+    
+    /* Better visual hierarchy */
+    #mealRequestModal .card-header h5 {
+        color: #212529;
+        font-weight: 500;
+    }
+    
+    /* Improve checkbox appearance */
+    #mealRequestModal .form-check-input {
+        margin-top: 0.15rem;
+    }
+    
+    /* Add subtle hover effects */
+    #mealRequestModal .form-control:hover,
+    #mealRequestModal .form-select:hover {
+        border-color: #adb5bd;
+    }
+    
+    /* Error styling in modal */
+    #mealRequestModal .form-group.has-error .form-control,
+    #mealRequestModal .form-group.has-error .form-select,
+    #mealRequestModal .form-control.is-invalid,
+    #mealRequestModal .form-select.is-invalid {
+        border: 2px solid #dc3545 !important;
+        background-color: #fff5f5;
+    }
+    
+    #mealRequestModal .alert-danger {
+        border-left: 4px solid #dc3545;
+    }
+    
+    #mealRequestModal .form-group {
+        position: relative;
+    }
+    
+    #mealRequestModal .form-group.has-error::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background-color: #dc3545;
+        border-radius: 2px;
+    }
+    
+    /* Food Stock Modal Styling - Similar to Meal Request Modal */
+    #foodStockModal {
+        font-size: 0.8rem;
+    }
+    
+    #foodStockModal .modal-dialog {
+        max-width: 900px;
+    }
+    
+    #foodStockModal .modal-header {
+        background: linear-gradient(135deg, #D11E20 0%, #A01518 100%);
+        color: white;
+        border-bottom: none;
+        padding: 0.75rem 1rem;
+    }
+    
+    #foodStockModal .modal-header .modal-title {
+        font-size: 0.95rem;
+        font-weight: 500;
+    }
+    
+    #foodStockModal .modal-header .btn-close {
+        filter: brightness(0) invert(1);
+    }
+    
+    #foodStockModal .modal-body {
+        padding: 1rem;
+    }
+    
+    #foodStockModal .form-label {
+        font-weight: 500;
+        font-size: 0.75rem;
+        color: #495057;
+        margin-bottom: 0.3rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+    
+    #foodStockModal .form-control,
+    #foodStockModal .form-select {
+        font-size: 0.8rem;
+        padding: 0.4rem 0.6rem;
+        border-radius: 0.35rem;
+        border: 1px solid #ced4da;
+        transition: all 0.15s ease-in-out;
+    }
+    
+    #foodStockModal .form-control:focus,
+    #foodStockModal .form-select:focus {
+        border-color: #D11E20;
+        box-shadow: 0 0 0 0.2rem rgba(209, 30, 32, 0.15);
+    }
+    
+    #foodStockModal textarea.form-control {
+        min-height: 60px;
+    }
+    
+    #foodStockModal h6 {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #343a40;
+    }
+    
+    #foodStockModal .table {
+        font-size: 0.75rem;
+        border: none;
+    }
+    
+    #foodStockModal .table th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+        border: none;
+        border-bottom: 2px solid #dee2e6;
+        padding: 8px 5px;
+        font-size: 0.7rem;
+    }
+    
+    #foodStockModal .table td {
+        border: none;
+        border-bottom: 1px solid #e9ecef;
+        padding: 6px 4px;
+    }
+    
+    #foodStockModal .table input,
+    #foodStockModal .table select {
+        font-size: 0.75rem;
+        padding: 0.3rem 0.4rem;
+        border: none;
+        border-bottom: 2px solid #dee2e6;
+        border-radius: 0;
+        background: transparent;
+        width: 100%;
+    }
+    
+    #foodStockModal .table select {
+        background: white;
+        cursor: pointer;
+    }
+    
+    #foodStockModal .table input:focus,
+    #foodStockModal .table select:focus {
+        outline: none;
+        border-bottom-color: #D11E20;
+        background: #fff;
+        box-shadow: none;
+    }
+    
+    #foodStockModal .section-title {
+        color: #D11E20;
+    }
+    
+    #foodStockModal .btn {
+        padding: 0.4rem 0.9rem;
+        font-size: 0.8rem;
+        border-radius: 0.35rem;
+        font-weight: 500;
+    }
+    
+    #foodStockModal .btn-sm {
+        padding: 0.25rem 0.55rem;
+        font-size: 0.75rem;
+    }
+    
+    #foodStockModal .mb-3 {
+        margin-bottom: 0.6rem !important;
+    }
+    
+    #foodStockModal .mb-4 {
+        margin-bottom: 0.75rem !important;
+    }
+    
+    /* Input group with +/- buttons for modal form */
+    #mealRequestModal .input-group-qty {
+        display: flex;
+        align-items: center;
+    }
+    #mealRequestModal .input-group-qty .btn-minus,
+    #mealRequestModal .input-group-qty .btn-plus {
+        padding: 0.2rem 0.4rem;
+        font-size: 0.8rem;
+        border: 1px solid #dee2e6;
+        background: #f8f9fa;
+        cursor: pointer;
+        min-width: 24px;
+    }
+    #mealRequestModal .input-group-qty .btn-minus:hover,
+    #mealRequestModal .input-group-qty .btn-plus:hover {
+        background: #e9ecef;
+    }
+    #mealRequestModal .input-group-qty .btn-minus {
+        border-radius: 0.2rem 0 0 0.2rem;
+    }
+    #mealRequestModal .input-group-qty .btn-plus {
+        border-radius: 0 0.2rem 0.2rem 0;
+    }
+    #mealRequestModal .input-group-qty input[type="number"] {
+        border-left: none;
+        border-right: none;
+        border-radius: 0;
+        text-align: center;
+        min-width: 40px;
+        padding: 0.2rem 0.3rem !important;
+    }
+    #mealRequestModal .input-group-qty input[type="number"]:focus {
+        box-shadow: none;
+        border-color: #dee2e6;
+    }
+    /* Hide number input spinner arrows */
+    #mealRequestModal .input-group-qty input[type="number"]::-webkit-outer-spin-button,
+    #mealRequestModal .input-group-qty input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    #mealRequestModal .input-group-qty input[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="row">
+        <div class="col-md-6">
+            <h1 class="page-title">
+        <i class="bi bi-clipboard-plus"></i> Ward Nurse Dashboard
+    </h1>
+    <p class="text-muted">Manage and view your meal requests</p>
+                  
+        </div>
+        <div class="col-md-6" style="display: flex; justify-content: flex-end; align-items: center;">
+            <button type="button" class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#mealRequestModal">
+                    <i class="bi bi-plus-circle"></i> New Meal Request
+                </button>
+                <button type="button" class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#foodStockModal">
+                    <i class="bi bi-box-seam"></i> New Food Stock Requisition
+                </button>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="bi bi-clipboard-data"></i>
+            </div>
+            <div class="stat-value">{{ total_requests }}</div>
+            <div class="stat-label">Meal Requests</div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div class="stat-value">{{ total_food_requisitions }}</div>
+            <div class="stat-label">Food Requisitions</div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="bi bi-clock-history"></i>
+            </div>
+            <div class="stat-value">{{ pending_requests|add:pending_food_requisitions }}</div>
+            <div class="stat-label">Pending Total</div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="stat-value">{{ confirmed_requests|add:approved_food_requisitions }}</div>
+            <div class="stat-label">Approved Total</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<!-- <div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title mb-3">Quick Actions</h5>
+                <button type="button" class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#mealRequestModal">
+                    <i class="bi bi-plus-circle"></i> New Meal Request
+                </button>
+                <button type="button" class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#foodStockModal">
+                    <i class="bi bi-box-seam"></i> New Food Stock Requisition
+                </button>
+            </div>
+        </div>
+    </div>
+</div> -->
+
+<!-- Filters -->
+<style>
+    #filter-card .card-header { padding: 0.45rem 0.85rem; }
+    #filter-card .card-header h5 { font-size: 0.9rem; font-weight: 600; }
+    #filter-card .card-body { padding: 0.6rem 0.85rem; }
+    #filter-card .filter-form .form-label {
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: #6b7280;
+        margin-bottom: 0.15rem;
+        text-transform: none;
+        letter-spacing: 0;
+    }
+    #filter-card .filter-form .form-control,
+    #filter-card .filter-form .form-select {
+        font-size: 0.8rem;
+        padding: 0.25rem 0.55rem;
+        min-height: 30px;
+        height: 30px;
+    }
+    #filter-card .filter-form .btn { font-size: 0.8rem; padding: 0.3rem 0.65rem; }
+</style>
+<div class="card mb-3" id="filter-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-funnel"></i> Filter Requests</h5>
+        <button class="btn btn-sm btn-outline-secondary py-0 px-2" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" style="font-size: 0.75rem;">
+            <i class="bi bi-chevron-down"></i> Toggle
+        </button>
+    </div>
+    <div class="card-body collapse show" id="filterCollapse">
+        <form method="get" id="filterForm" class="filter-form row g-2 align-items-end">
+            <div class="col-6 col-md-3 col-lg-2">
+                <label for="status" class="form-label">Status</label>
+                <select name="status" id="status" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    <option value="DRAFT" {% if request.GET.status == 'DRAFT' %}selected{% endif %}>Draft</option>
+                    <option value="SUBMITTED" {% if request.GET.status == 'SUBMITTED' %}selected{% endif %}>Submitted</option>
+                    <option value="CONFIRMED" {% if request.GET.status == 'CONFIRMED' %}selected{% endif %}>Confirmed</option>
+                    <option value="REJECTED" {% if request.GET.status == 'REJECTED' %}selected{% endif %}>Rejected</option>
+                    <option value="FINALIZED" {% if request.GET.status == 'FINALIZED' %}selected{% endif %}>Finalized</option>
+                    <option value="DELIVERED" {% if request.GET.status == 'DELIVERED' %}selected{% endif %}>Delivered</option>
+                    <option value="COMPLETED" {% if request.GET.status == 'COMPLETED' %}selected{% endif %}>Completed</option>
+                    <option value="CANCELLED" {% if request.GET.status == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+
+            <div class="col-6 col-md-3 col-lg-2">
+                <label for="date_from" class="form-label">From</label>
+                <input type="date" name="date_from" id="date_from" class="form-control form-control-sm" value="{{ request.GET.date_from }}">
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label for="date_to" class="form-label">To</label>
+                <input type="date" name="date_to" id="date_to" class="form-control form-control-sm" value="{{ request.GET.date_to }}">
+            </div>
+            <div class="col-6 col-md-3 col-lg-1">
+                <label for="ward" class="form-label">Ward</label>
+                <select name="ward" id="ward" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    {% for ward in wards %}
+                    <option value="{{ ward.id }}" {% if request.GET.ward == ward.id|stringformat:"s" %}selected{% endif %}>{{ ward.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-1">
+                <label for="department" class="form-label">Dept</label>
+                <select name="department" id="department" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}" {% if request.GET.department == dept.id|stringformat:"s" %}selected{% endif %}>{{ dept.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-md-6 col-lg-2">
+                <label for="search" class="form-label">Search</label>
+                <input type="text" name="search" id="search" class="form-control form-control-sm" placeholder="Request #, nurse..." value="{{ request.GET.search }}">
+            </div>
+            <div class="col-12 col-md-6 col-lg-2">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-search"></i> Filter
+                </button>
+                <a href="{% url 'nurse_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-x-circle"></i> Clear
+                </a>
+            </div>
+            <!-- <div class="col-12 col-lg-12 d-flex justify-content-end gap-2 mt-2">
+                
+            </div> -->
+        </form>
+    </div>
+</div>
+
+<!-- Active Filters Display -->
+{% if request.GET.status or request.GET.month or request.GET.year or request.GET.date_from or request.GET.date_to or request.GET.ward or request.GET.department or request.GET.search %}
+<div class="alert alert-info mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <strong><i class="bi bi-funnel-fill"></i> Active Filters:</strong>
+            {% if request.GET.status %}
+                <span class="badge bg-primary ms-2">Status: {{ request.GET.status }}</span>
+            {% endif %}
+            {% if request.GET.month %}
+                <span class="badge bg-primary ms-2">Month: {{ request.GET.month }}</span>
+            {% endif %}
+            {% if request.GET.year %}
+                <span class="badge bg-primary ms-2">Year: {{ request.GET.year }}</span>
+            {% endif %}
+            {% if request.GET.date_from %}
+                <span class="badge bg-primary ms-2">From: {{ request.GET.date_from }}</span>
+            {% endif %}
+            {% if request.GET.date_to %}
+                <span class="badge bg-primary ms-2">To: {{ request.GET.date_to }}</span>
+            {% endif %}
+            {% if request.GET.ward %}
+                <span class="badge bg-primary ms-2">Ward Filter Applied</span>
+            {% endif %}
+            {% if request.GET.department %}
+                <span class="badge bg-primary ms-2">Department Filter Applied</span>
+            {% endif %}
+            {% if request.GET.search %}
+                <span class="badge bg-primary ms-2">Search: "{{ request.GET.search }}"</span>
+            {% endif %}
+        </div>
+        <a href="{% url 'nurse_dashboard' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-x"></i> Clear All
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Requests Section with Toggle -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-primary" id="showMealRequests" onclick="toggleRequests('meal')">
+                            <i class="bi bi-clipboard-plus"></i> Meal Requests 
+                            <span class="badge bg-light text-dark ms-1">{{ user_requests.count }}</span>
+                        </button>
+                        <button type="button" class="btn btn-outline-primary" id="showFoodRequisitions" onclick="toggleRequests('food')">
+                            <i class="bi bi-box-seam"></i> Food Stock Requisitions 
+                            <span class="badge bg-light text-dark ms-1">{{ food_requisitions.count }}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Meal Requests Section -->
+            <div class="card-body" id="mealRequestsSection">
+                {% if user_requests %}
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <span class="text-muted small">Show </span>
+                        <select id="mealRequestsPerPage" class="form-select form-select-sm d-inline-block" style="width: auto;">
+                            <option value="5">5</option>
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="all">All</option>
+                        </select>
+                        <span class="text-muted small"> entries</span>
+                    </div>
+                    <div class="text-muted small">
+                        Total: <strong id="mealRequestsTotal">{{ user_requests|length }}</strong> requests
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm" id="mealRequestsTable">
+                        <thead>
+                            <tr>
+                                <th>Request #</th>
+                                <th>Ward</th>
+                                <th>Department</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Submitted</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for request in user_requests %}
+                            <tr>
+                                <td><strong>{{ request.request_number }}</strong></td>
+                                <td>{{ request.ward }}</td>
+                                <td>{{ request.department }}</td>
+                                <td>{{ request.date|date:"M d, Y" }}</td>
+                                <td>{{ request.get_status_display }}</td>
+                                <td>{{ request.request_date|date:"M d, H:i" }}</td>
+                                <td class="text-nowrap">
+                                    <a href="{% url 'view_meal_request' request.id %}" class="me-2 text-primary" title="View">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if request.status == 'DRAFT' %}
+                                    <button type="button" class="p-0 border-0 bg-transparent text-secondary edit-request-btn" data-request-id="{{ request.id }}" data-bs-toggle="modal" data-bs-target="#mealRequestModal" title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <nav aria-label="Meal requests pagination">
+                    <ul class="pagination pagination-sm justify-content-center" id="mealRequestsPagination"></ul>
+                </nav>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+                    <p class="text-muted mt-3">No meal requests yet</p>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#mealRequestModal">
+                        <i class="bi bi-plus-circle"></i> Create Your First Request
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Food Stock Requisitions Section -->
+            <div class="card-body" id="foodRequisitionsSection" style="display: none;">
+                {% if food_requisitions %}
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <span class="text-muted small">Show </span>
+                        <select id="foodRequisitionsPerPage" class="form-select form-select-sm d-inline-block" style="width: auto;">
+                            <option value="5">5</option>
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="all">All</option>
+                        </select>
+                        <span class="text-muted small"> entries</span>
+                    </div>
+                    <div class="text-muted small">
+                        Total: <strong id="foodRequisitionsTotal">{{ food_requisitions|length }}</strong> requisitions
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm" id="foodRequisitionsTable">
+                        <thead>
+                            <tr>
+                                <th>Requisition #</th>
+                                <th>Ward</th>
+                                <th>Order Date</th>
+                                <th>Requestor</th>
+                                <th>Status</th>
+                                <th>Items</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for requisition in food_requisitions %}
+                            <tr>
+                                <td><strong>{{ requisition.requisition_number }}</strong></td>
+                                <td>{{ requisition.ward.name }}</td>
+                                <td>{{ requisition.order_date|date:"M d, Y" }}</td>
+                                <td>{{ requisition.requestor_name }}</td>
+                                <td>
+                                    <span class="badge badge-{{ requisition.status|lower }}">
+                                        {{ requisition.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ requisition.items.count }}</td>
+                                <td>{{ requisition.created_at|date:"M d, Y H:i" }}</td>
+                                <td class="text-nowrap">
+                                    <a href="{% url 'view_food_stock_requisition' requisition.id %}" class="me-2 text-primary" title="View">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if requisition.status == 'DRAFT' %}
+                                    <button type="button" class="p-0 border-0 bg-transparent text-secondary edit-requisition-btn" 
+                                            data-requisition-id="{{ requisition.id }}" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#editFoodStockModal" 
+                                            title="Edit">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    {% elif requisition.status == 'SUBMITTED' %}
+                                    <button type="button" class="p-0 border-0 bg-transparent text-success ms-2 approve-requisition-btn" 
+                                            data-requisition-id="{{ requisition.id }}" 
+                                            data-requisition-number="{{ requisition.requisition_number }}"
+                                            title="Approve">
+                                        <i class="bi bi-check-circle"></i>
+                                    </button>
+                                    <button type="button" class="p-0 border-0 bg-transparent text-danger ms-2 reject-requisition-btn" 
+                                            data-requisition-id="{{ requisition.id }}" 
+                                            data-requisition-number="{{ requisition.requisition_number }}"
+                                            title="Reject">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
+                                    {% endif %}
+                                    <a href="{% url 'print_food_stock_requisition' requisition.id %}" class="text-info ms-2" title="Print" target="_blank">
+                                        <i class="bi bi-printer"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <nav aria-label="Food requisitions pagination">
+                    <ul class="pagination pagination-sm justify-content-center" id="foodRequisitionsPagination"></ul>
+                </nav>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-box-seam" style="font-size: 3rem; color: #ccc;"></i>
+                    <p class="text-muted mt-3">No food stock requisitions yet</p>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#foodStockModal">
+                        <i class="bi bi-plus-circle"></i> Create Your First Requisition
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Meal Request Modal -->
+<div class="modal fade" id="mealRequestModal" tabindex="-1" aria-labelledby="mealRequestModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="mealRequestModalLabel">
+                    <i class="bi bi-plus-circle"></i> Create Meal Request
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="modalFormContainer">
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Loading form...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Food Stock Requisition Modal -->
+<div class="modal fade" id="foodStockModal" tabindex="-1" aria-labelledby="foodStockModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="foodStockModalLabel">
+                    <i class="bi bi-box-seam"></i> New Food Stock Requisition
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" id="foodStockForm">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    
+                    <!-- Basic Information -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3 section-title">
+                            <i class="bi bi-info-circle"></i> Basic Information
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Ward <span class="text-danger">*</span></label>
+                                <select name="ward" class="form-select" required>
+                                    <option value="">Select Ward</option>
+                                    {% for ward in wards %}
+                                    <option value="{{ ward.id }}">{{ ward.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Order Date <span class="text-danger">*</span></label>
+                                <input type="date" name="order_date" class="form-control" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Requestor Name <span class="text-danger">*</span></label>
+                                <input type="text" name="requestor_name" class="form-control" value="{{ user.get_full_name|default:user.username }}" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Items Section -->
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2 mb-3 section-title">
+                            <i class="bi bi-list"></i> Requisition Items
+                        </h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm" id="itemsTable">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 50px;">No</th>
+                                        <th style="width: 220px;">Select Item</th>
+                                        <th style="width: 90px;">Units</th>
+                                        <th style="width: 90px;">Weekly Stock</th>
+                                        <th style="width: 90px;">In Stock</th>
+                                        <th style="width: 90px;">Request</th>
+                                        <th style="width: 60px;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="itemsBody">
+                                    <!-- Items will be added dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="addItemRow()">
+                            <i class="bi bi-plus-circle"></i> Add Item
+                        </button>
+                    </div>
+                    
+                    <!-- Notes -->
+                    <div>
+                        <label class="form-label">Additional Notes (Optional)</label>
+                        <textarea name="notes" class="form-control" rows="3" placeholder="Enter any additional notes here..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </button>
+                    <button type="submit" name="action" value="draft" class="btn btn-outline-secondary">
+                        <i class="bi bi-save"></i> Save as Draft
+                    </button>
+                    <button type="submit" name="action" value="submit" class="btn btn-primary">
+                        <i class="bi bi-send"></i> Submit Requisition
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Food Stock Requisition Modal -->
+<div class="modal fade" id="editFoodStockModal" tabindex="-1" aria-labelledby="editFoodStockModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editFoodStockModalLabel">
+                    <i class="bi bi-pencil"></i> Edit Food Stock Requisition
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" id="editFoodStockForm">
+                <div class="modal-body" id="editModalBody">
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Loading requisition data...</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle"></i> Cancel
+                    </button>
+                    <button type="submit" name="action" value="draft" class="btn btn-outline-secondary">
+                        <i class="bi bi-save"></i> Save as Draft
+                    </button>
+                    <button type="submit" name="action" value="submit" class="btn btn-primary">
+                        <i class="bi bi-send"></i> Submit Requisition
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const modal = document.getElementById('mealRequestModal');
+        const formContainer = document.getElementById('modalFormContainer');
+        const modalTitle = document.getElementById('mealRequestModalLabel');
+        let currentRequestId = null;
+        let isEditMode = false;
+        
+        // Handle edit button clicks
+        document.querySelectorAll('.edit-request-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                currentRequestId = this.getAttribute('data-request-id');
+                isEditMode = true;
+                modalTitle.innerHTML = '<i class="bi bi-pencil"></i> Edit Meal Request';
+            });
+        });
+        
+        // Handle new request button click
+        document.querySelectorAll('[data-bs-target="#mealRequestModal"]:not(.edit-request-btn)').forEach(btn => {
+            btn.addEventListener('click', function() {
+                currentRequestId = null;
+                isEditMode = false;
+                modalTitle.innerHTML = '<i class="bi bi-plus-circle"></i> Create Meal Request';
+            });
+        });
+        
+        // Load form when modal is shown
+        modal.addEventListener('show.bs.modal', function() {
+            let url;
+            if (isEditMode && currentRequestId) {
+                url = `/nurse/request/${currentRequestId}/quick-edit/`;
+            } else {
+                url = '{% url "create_meal_request" %}?ajax=1';
+            }
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.html) {
+                        formContainer.innerHTML = data.html;
+                        initializeFormHandlers();
+                    } else {
+                        throw new Error(data.message || 'Failed to load form');
+                    }
+                })
+                .catch(error => {
+                    formContainer.innerHTML = '<div class="alert alert-danger">Error loading form. Please try again.</div>';
+                    console.error('Error:', error);
+                });
+        });
+        
+        // Reset modal on close
+        modal.addEventListener('hidden.bs.modal', function() {
+            formContainer.innerHTML = `
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-2">Loading form...</p>
+                </div>
+            `;
+        });
+        
+        function initializeFormHandlers() {
+            const form = document.getElementById('mealRequestForm');
+            if (!form) return;
+            
+            // ---- Wrap number inputs with +/- buttons ----
+            function wrapNumberInputs() {
+                const numberInputs = document.querySelectorAll(
+                    '#mealRequestForm .meal-item-form input[type="number"], ' +
+                    '#mealRequestForm .snack-item-form input[type="number"], ' +
+                    '#mealRequestForm .special-request-form input[type="number"]'
+                );
+                numberInputs.forEach(input => {
+                    if (input.closest('.input-group-qty')) return;
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'input-group-qty';
+                    input.parentNode.insertBefore(wrapper, input);
+
+                    const minusBtn = document.createElement('button');
+                    minusBtn.type = 'button';
+                    minusBtn.className = 'btn-minus';
+                    minusBtn.innerHTML = '&minus;';
+                    minusBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        input.value = Math.max(0, (parseInt(input.value) || 0) - 1);
+                        input.dispatchEvent(new Event('input'));
+                    });
+
+                    const plusBtn = document.createElement('button');
+                    plusBtn.type = 'button';
+                    plusBtn.className = 'btn-plus';
+                    plusBtn.innerHTML = '+';
+                    plusBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        input.value = (parseInt(input.value) || 0) + 1;
+                        input.dispatchEvent(new Event('input'));
+                    });
+
+                    wrapper.appendChild(minusBtn);
+                    wrapper.appendChild(input);
+                    wrapper.appendChild(plusBtn);
+                });
+            }
+            wrapNumberInputs();
+            
+            // Validation: Calculate totals from cross-tabulation table
+            function validateMealItem(mealItemForm) {
+                // Get all cross-tabulation field values
+                const child4_normal = parseInt(mealItemForm.querySelector('input[name$="-child4_normal_qty"]')?.value || 0);
+                const child4_smatched = parseInt(mealItemForm.querySelector('input[name$="-child4_smatched_qty"]')?.value || 0);
+                const child4_light = parseInt(mealItemForm.querySelector('input[name$="-child4_light_qty"]')?.value || 0);
+                const child4_liquid = parseInt(mealItemForm.querySelector('input[name$="-child4_liquid_qty"]')?.value || 0);
+                
+                const child24_normal = parseInt(mealItemForm.querySelector('input[name$="-child24_normal_qty"]')?.value || 0);
+                const child24_smatched = parseInt(mealItemForm.querySelector('input[name$="-child24_smatched_qty"]')?.value || 0);
+                const child24_light = parseInt(mealItemForm.querySelector('input[name$="-child24_light_qty"]')?.value || 0);
+                const child24_liquid = parseInt(mealItemForm.querySelector('input[name$="-child24_liquid_qty"]')?.value || 0);
+                
+                const relatives_normal = parseInt(mealItemForm.querySelector('input[name$="-relatives_normal_qty"]')?.value || 0);
+                const relatives_smatched = parseInt(mealItemForm.querySelector('input[name$="-relatives_smatched_qty"]')?.value || 0);
+                const relatives_light = parseInt(mealItemForm.querySelector('input[name$="-relatives_light_qty"]')?.value || 0);
+                const relatives_liquid = parseInt(mealItemForm.querySelector('input[name$="-relatives_liquid_qty"]')?.value || 0);
+                
+                // Calculate diet type totals
+                const normalTotal = child4_normal + child24_normal + relatives_normal;
+                const smatcedTotal = child4_smatched + child24_smatched + relatives_smatched;
+                const lightTotal = child4_light + child24_light + relatives_light;
+                const liquidTotal = child4_liquid + child24_liquid + relatives_liquid;
+                
+                // Calculate consumer type totals
+                const child4Total = child4_normal + child4_smatched + child4_light + child4_liquid;
+                const child24Total = child24_normal + child24_smatched + child24_light + child24_liquid;
+                const relativesTotal = relatives_normal + relatives_smatched + relatives_light + relatives_liquid;
+                
+                const totalMeals = normalTotal + smatcedTotal + lightTotal + liquidTotal;
+                
+                // Remove any existing validation message
+                const existingMsg = mealItemForm.querySelector('.validation-message');
+                if (existingMsg) existingMsg.remove();
+                
+                // Remove validation styling
+                const allInputs = mealItemForm.querySelectorAll('input[type="number"]');
+                allInputs.forEach(input => {
+                    input.classList.remove('is-invalid', 'is-valid');
+                });
+                
+                // Check if validation is needed (at least one field has a value)
+                if (totalMeals > 0) {
+                    // Show success styling
+                    allInputs.forEach(input => {
+                        if (input.value > 0) {
+                            input.classList.add('is-valid');
+                        }
+                    });
+                    return true;
+                }
+                return true;
+            }
+            
+            // Attach validation to all meal items
+            function attachValidation() {
+                const mealForms = document.querySelectorAll('.meal-item-form');
+                mealForms.forEach(mealForm => {
+                    if (mealForm.style.display === 'none') return; // Skip hidden forms
+                    
+                    const inputs = mealForm.querySelectorAll('input[type="number"]');
+                    inputs.forEach(input => {
+                        input.addEventListener('input', function() {
+                            validateMealItem(mealForm);
+                        });
+                    });
+                });
+            }
+            
+            // Initial attachment
+            attachValidation();
+            
+            // Handle form submission
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                // Check if at least one visible meal has a meal type selected AND non-zero consumer numbers
+                const mealForms = document.querySelectorAll('.meal-item-form');
+                const visibleMealForms = Array.from(mealForms).filter(f => f.style.display !== 'none');
+                
+                if (visibleMealForms.length === 0) {
+                    alert('Please add at least one meal item before submitting.');
+                    return;
+                }
+                
+                let hasValidMeal = false;
+                visibleMealForms.forEach(function(mealForm) {
+                    const mealTypeSelect = mealForm.querySelector('select[name$="-meal_type"]');
+                    const allNums = mealForm.querySelectorAll('input[type="number"]');
+                    let totalConsumers = 0;
+                    allNums.forEach(function(input) {
+                        totalConsumers += parseInt(input.value) || 0;
+                    });
+                    if (mealTypeSelect && mealTypeSelect.value && mealTypeSelect.value !== '' && totalConsumers > 0) {
+                        hasValidMeal = true;
+                    }
+                });
+                
+                if (!hasValidMeal) {
+                    alert('Please select a meal type and enter at least one consumer number for at least one meal item before submitting.');
+                    return;
+                }
+
+                // Soft-validate meal items (warns inline, does not block submit)
+                let hasMismatch = false;
+                visibleMealForms.forEach(mealForm => {
+                    if (mealForm.style.display === 'none') return;
+                    if (!validateMealItem(mealForm)) hasMismatch = true;
+                });
+                if (hasMismatch) {
+                    const proceed = confirm('Diet quantities do not match the number of people for one or more meal items. Submit anyway?');
+                    if (!proceed) {
+                        const firstError = document.querySelector('.validation-message');
+                        if (firstError) firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return;
+                    }
+                }
+                
+                // Clean up empty forms before submission
+                // Mark empty meal items (no meal_type) as deleted
+                document.querySelectorAll('.meal-item-form').forEach(formRow => {
+                    if (formRow.style.display === 'none') return;
+                    const mealType = formRow.querySelector('select[name$="-meal_type"]');
+                    if (!mealType || !mealType.value) {
+                        markFormDeleted(formRow);
+                    }
+                });
+                // Mark empty snack items (no snack_type) as deleted
+                document.querySelectorAll('.snack-item-form').forEach(formRow => {
+                    if (formRow.style.display === 'none') return;
+                    const snackType = formRow.querySelector('select[name$="-snack_type"]');
+                    if (!snackType || !snackType.value) {
+                        markFormDeleted(formRow);
+                    }
+                });
+                // Mark empty special requests (no request_type) as deleted
+                document.querySelectorAll('.special-request-form').forEach(formRow => {
+                    if (formRow.style.display === 'none') return;
+                    const reqType = formRow.querySelector('select[name$="-request_type"]');
+                    if (!reqType || !reqType.value) {
+                        markFormDeleted(formRow);
+                    }
+                });
+                
+                const formData = new FormData(form);
+                const submitBtn = e.submitter;
+                
+                // Add the clicked button to FormData (important for submit vs save_draft)
+                if (submitBtn && submitBtn.name) {
+                    formData.append(submitBtn.name, submitBtn.value || '');
+                }
+                
+                // Show loading state
+                const originalBtnText = submitBtn.innerHTML;
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Submitting...';
+                
+                // Determine URL based on mode
+                let submitUrl;
+                if (isEditMode && currentRequestId) {
+                    submitUrl = `/nurse/request/${currentRequestId}/quick-edit/`;
+                } else {
+                    submitUrl = '{% url "create_meal_request" %}';
+                }
+                
+                fetch(submitUrl, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(response => {
+                    // Check if response is actually JSON
+                    const contentType = response.headers.get('content-type');
+                    if (!contentType || !contentType.includes('application/json')) {
+                        // If it's not JSON, check if there's an error
+                        if (!response.ok) {
+                            return response.text().then(text => {
+                                console.error('Server error:', text);
+                                throw new Error(`Server error (${response.status}): ${text.substring(0, 200)}`);
+                            });
+                        }
+                        throw new Error('Invalid response format: expected JSON');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Response data:', data);
+                    if (data.success) {
+                        // Close modal and reload page
+                        const bsModal = bootstrap.Modal.getInstance(modal);
+                        bsModal.hide();
+                        location.reload();
+                    } else {
+                        // Show errors
+                        console.error('Form validation errors:', data);
+                        if (data.errors && data.html) {
+                            formContainer.innerHTML = data.html;
+                            initializeFormHandlers();
+                            
+                            // Scroll to first error
+                            setTimeout(() => {
+                                const firstError = formContainer.querySelector('.alert-danger, .has-error .form-control, .is-invalid');
+                                if (firstError) {
+                                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                    // Highlight the error
+                                    firstError.closest('.form-group, .card')?.style.boxShadow && (firstError.closest('.form-group, .card').style.boxShadow = '0 0 0 3px rgba(220, 53, 69, 0.25)');
+                                }
+                            }, 100);
+                        } else if (data.message) {
+                            // Show alert message
+                            const alertDiv = document.createElement('div');
+                            alertDiv.className = 'alert alert-danger alert-dismissible fade show';
+                            alertDiv.innerHTML = `
+                                ${data.message}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            `;
+                            formContainer.insertBefore(alertDiv, formContainer.firstChild);
+                        } else {
+                            alert('Validation error. Please check all fields.');
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred: ' + error.message + '\n\nPlease check the browser console for details.');
+                })
+                .finally(() => {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnText;
+                });
+            });
+            
+            // ---- Save clean templates for cloning ----
+            const mealContainer = document.getElementById('meal-items-container');
+            const snackContainer = document.getElementById('snack-items-container');
+            let mealTemplate = mealContainer ? mealContainer.querySelector('.meal-item-form') : null;
+            let snackTemplate = snackContainer ? snackContainer.querySelector('.snack-item-form') : null;
+            if (mealTemplate) mealTemplate = mealTemplate.cloneNode(true);
+            if (snackTemplate) snackTemplate = snackTemplate.cloneNode(true);
+            
+            // Meal items formset handlers
+            const addMealItemBtn = document.getElementById('add-meal-item');
+            if (addMealItemBtn) {
+                addMealItemBtn.addEventListener('click', function() {
+                    const container = document.getElementById('meal-items-container');
+                    const totalForms = document.querySelector('input[name="items-TOTAL_FORMS"]');
+                    const newFormIdx = parseInt(totalForms.value);
+                    
+                    // Clone from saved template
+                    if (mealTemplate) {
+                        const newForm = mealTemplate.cloneNode(true);
+                        newForm.style.display = '';
+                        
+                        // Update form index in all inputs
+                        newForm.querySelectorAll('input, select, textarea').forEach(input => {
+                            if (input.name) {
+                                input.name = input.name.replace(/items-\d+-/, `items-${newFormIdx}-`);
+                                input.id = input.id.replace(/id_items-\d+-/, `id_items-${newFormIdx}-`);
+                                if (input.type !== 'hidden') {
+                                    input.value = '';
+                                }
+                            }
+                        });
+                        
+                        // Remove any validation messages from cloned form
+                        const validationMsg = newForm.querySelector('.validation-message');
+                        if (validationMsg) validationMsg.remove();
+                        
+                        // Remove validation classes
+                        newForm.querySelectorAll('input[type="number"]').forEach(input => {
+                            input.classList.remove('is-invalid', 'is-valid');
+                        });
+                        
+                        // Update form number display
+                        const formTitle = newForm.querySelector('h6');
+                        if (formTitle) {
+                            formTitle.textContent = `Meal Item #${newFormIdx + 1}`;
+                        }
+                        
+                        container.appendChild(newForm);
+                        totalForms.value = newFormIdx + 1;
+                        
+                        // Wrap new number inputs with +/- buttons
+                        wrapNumberInputs();
+                        
+                        // Re-attach validation to all forms including the new one
+                        attachValidation();
+                        attachRemoveHandlers();
+                    }
+                });
+            }
+            
+            // Snack items formset handlers
+            const addSnackItemBtn = document.getElementById('add-snack-item');
+            if (addSnackItemBtn) {
+                addSnackItemBtn.addEventListener('click', function() {
+                    const container = document.getElementById('snack-items-container');
+                    const totalForms = document.querySelector('input[name="snacks-TOTAL_FORMS"]');
+                    const newFormIdx = parseInt(totalForms.value);
+                    
+                    if (snackTemplate) {
+                        const newForm = snackTemplate.cloneNode(true);
+                        newForm.style.display = '';
+                        
+                        newForm.querySelectorAll('input, select, textarea').forEach(input => {
+                            if (input.name) {
+                                input.name = input.name.replace(/snacks-\d+-/, `snacks-${newFormIdx}-`);
+                                input.id = input.id.replace(/id_snacks-\d+-/, `id_snacks-${newFormIdx}-`);
+                                if (input.type !== 'hidden') {
+                                    input.value = '';
+                                }
+                            }
+                        });
+                        
+                        container.appendChild(newForm);
+                        totalForms.value = newFormIdx + 1;
+                        wrapNumberInputs();
+                        attachRemoveHandlers();
+                    }
+                });
+            }
+
+            // Special requests formset handlers
+            const addSpecialRequestBtn = document.getElementById('add-special-request');
+            if (addSpecialRequestBtn) {
+                addSpecialRequestBtn.addEventListener('click', function() {
+                    const container = document.getElementById('special-requests-container');
+                    const totalForms = document.querySelector('input[name="special_requests-TOTAL_FORMS"]');
+                    const newFormIdx = parseInt(totalForms.value);
+                    const firstForm = container.querySelector('.special-request-form');
+                    if (firstForm) {
+                        const newForm = firstForm.cloneNode(true);
+                        newForm.querySelectorAll('input, select, textarea').forEach(input => {
+                            if (input.name) {
+                                input.name = input.name.replace(/special_requests-\d+-/, `special_requests-${newFormIdx}-`);
+                                input.id = input.id.replace(/id_special_requests-\d+-/, `id_special_requests-${newFormIdx}-`);
+                                if (input.type !== 'hidden') {
+                                    input.value = '';
+                                }
+                                if (input.type === 'checkbox') {
+                                    input.checked = false;
+                                }
+                            }
+                        });
+                        newForm.querySelectorAll('label').forEach(label => {
+                            if (label.htmlFor) {
+                                label.htmlFor = label.htmlFor.replace(/special_requests-\d+-/, `special_requests-${newFormIdx}-`);
+                            }
+                        });
+                        const deleteInput = newForm.querySelector('input[name$="-DELETE"]');
+                        if (deleteInput) {
+                            deleteInput.checked = false;
+                        }
+                        container.appendChild(newForm);
+                        totalForms.value = newFormIdx + 1;
+                        wrapNumberInputs();
+                        attachRemoveHandlers();
+                    }
+                });
+            }
+            
+            // Remove item buttons — direct attachment for reliability
+            function attachRemoveHandlers() {
+                document.querySelectorAll('#mealRequestForm .remove-item').forEach(btn => {
+                    if (btn.dataset.handlerAttached) return;
+                    btn.dataset.handlerAttached = 'true';
+                    btn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const itemForm = this.closest('.meal-item-form');
+                        if (!itemForm) return;
+                        markFormDeleted(itemForm);
+                    });
+                });
+                
+                document.querySelectorAll('#mealRequestForm .remove-snack').forEach(btn => {
+                    if (btn.dataset.handlerAttached) return;
+                    btn.dataset.handlerAttached = 'true';
+                    btn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const snackForm = this.closest('.snack-item-form');
+                        if (!snackForm) return;
+                        markFormDeleted(snackForm);
+                    });
+                });
+                
+                document.querySelectorAll('#mealRequestForm .remove-special-request').forEach(btn => {
+                    if (btn.dataset.handlerAttached) return;
+                    btn.dataset.handlerAttached = 'true';
+                    btn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const specialForm = this.closest('.special-request-form');
+                        if (!specialForm) return;
+                        markFormDeleted(specialForm);
+                    });
+                });
+            }
+            
+            function markFormDeleted(formRow) {
+                // Find or create DELETE input
+                let deleteInput = formRow.querySelector('input[name$="-DELETE"]');
+                if (!deleteInput) {
+                    // Create a hidden DELETE input so Django knows to skip this form
+                    const sampleInput = formRow.querySelector('input[name], select[name]');
+                    if (sampleInput) {
+                        const prefix = sampleInput.name.match(/^(.+?)-\d+-/);
+                        if (prefix) {
+                            deleteInput = document.createElement('input');
+                            deleteInput.type = 'checkbox';
+                            deleteInput.name = sampleInput.name.replace(/-\w+$/, '-DELETE');
+                            deleteInput.style.display = 'none';
+                            formRow.appendChild(deleteInput);
+                        }
+                    }
+                }
+                if (deleteInput) {
+                    deleteInput.checked = true;
+                    deleteInput.disabled = false;
+                }
+                // Disable all other inputs so their values are NOT submitted
+                formRow.querySelectorAll('input, select, textarea').forEach(el => {
+                    if (el !== deleteInput && el.name && !el.name.endsWith('-DELETE')) {
+                        el.disabled = true;
+                    }
+                });
+                formRow.style.display = 'none';
+            }
+            
+            attachRemoveHandlers();
+            
+            // Delegated fallback handler for remove buttons
+            document.getElementById('mealRequestForm').addEventListener('click', function(e) {
+                const btn = e.target.closest('.remove-item, .remove-snack, .remove-special-request');
+                if (!btn) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const formRow = btn.closest('.meal-item-form, .snack-item-form, .special-request-form');
+                if (!formRow) return;
+                markFormDeleted(formRow);
+            });
+        }
+    });
+    
+    // Quick date filter functions
+    function setDateFilter(period) {
+        const today = new Date();
+        const dateFrom = document.getElementById('date_from');
+        const dateTo = document.getElementById('date_to');
+        const monthSelect = document.getElementById('month');
+        const yearSelect = document.getElementById('year');
+        
+        // Clear month and year when using date range
+        monthSelect.value = '';
+        yearSelect.value = '';
+        
+        // Format date as YYYY-MM-DD
+        const formatDate = (date) => {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
+        
+        switch(period) {
+            case 'today':
+                dateFrom.value = formatDate(today);
+                dateTo.value = formatDate(today);
+                break;
+            case 'week':
+                const startOfWeek = new Date(today);
+                startOfWeek.setDate(today.getDate() - today.getDay()); // Sunday
+                const endOfWeek = new Date(today);
+                endOfWeek.setDate(startOfWeek.getDate() + 6); // Saturday
+                dateFrom.value = formatDate(startOfWeek);
+                dateTo.value = formatDate(endOfWeek);
+                break;
+            case 'month':
+                monthSelect.value = String(today.getMonth() + 1);
+                yearSelect.value = String(today.getFullYear());
+                dateFrom.value = '';
+                dateTo.value = '';
+                break;
+            case 'year':
+                yearSelect.value = String(today.getFullYear());
+                monthSelect.value = '';
+                dateFrom.value = '';
+                dateTo.value = '';
+                break;
+        }
+        
+        // Submit the form
+        document.getElementById('filterForm').submit();
+    }
+    
+    // ==================== FOOD STOCK REQUISITION MODAL ====================
+    
+    let itemCounter = 0;
+    let inventoryItems = [];
+    
+    // Initialize modal with default date and load inventory
+    const foodStockModal = document.getElementById('foodStockModal');
+    if (foodStockModal) {
+        foodStockModal.addEventListener('show.bs.modal', function () {
+            // Set today's date as default
+            const today = new Date().toISOString().split('T')[0];
+            document.querySelector('#foodStockModal input[name="order_date"]').value = today;
+            
+            // Load inventory items
+            fetch('{% url "get_inventory_items" %}', {
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                }
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    inventoryItems = data;
+                    
+                    // Add 1 initial item row if none exist
+                    const itemsBody = document.getElementById('itemsBody');
+                    if (itemsBody && itemsBody.children.length === 0) {
+                        addItemRow();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading inventory:', error);
+                    alert('Error loading inventory items. Please check Kitchen Inventory.');
+                });
+        });
+        
+        // Reset form when modal is hidden
+        foodStockModal.addEventListener('hidden.bs.modal', function () {
+            document.getElementById('foodStockForm').reset();
+            document.getElementById('itemsBody').innerHTML = '';
+            itemCounter = 0;
+        });
+    }
+    
+    // Add item row function with inventory dropdown
+    function addItemRow() {
+        if (inventoryItems.length === 0) {
+            alert('No inventory items available. Please add items in Kitchen Inventory first.');
+            return;
+        }
+        
+        itemCounter++;
+        const tbody = document.getElementById('itemsBody');
+        const row = document.createElement('tr');
+        
+        // Create options for select dropdown
+        let optionsHtml = '<option value="">Select Item...</option>';
+        inventoryItems.forEach(item => {
+            optionsHtml += `<option value="${item.id}" data-unit="${item.unit}" data-stock="${item.current_stock}">${item.name} (${item.category})</option>`;
+        });
+        
+        row.innerHTML = `
+            <td class="text-center">${itemCounter}</td>
+            <td>
+                <select name="item_${itemCounter}_inventory" class="form-select form-select-sm" 
+                        onchange="handleItemSelect(this, ${itemCounter})" required>
+                    ${optionsHtml}
+                </select>
+                <input type="hidden" name="item_${itemCounter}_inventory_id" id="inventory_id_${itemCounter}">
+                <input type="hidden" name="item_${itemCounter}_description" id="description_${itemCounter}">
+            </td>
+            <td>
+                <input type="text" name="item_${itemCounter}_unit" id="unit_${itemCounter}" 
+                       class="form-control form-control-sm" readonly style="background-color: #f8f9fa;">
+            </td>
+            <td>
+                <input type="number" name="item_${itemCounter}_weekly_stock" class="form-control form-control-sm" 
+                       step="0.01" min="0" placeholder="0">
+            </td>
+            <td>
+                <input type="number" name="item_${itemCounter}_in_stock" id="in_stock_${itemCounter}" 
+                       class="form-control form-control-sm" step="0.01" min="0" readonly style="background-color: #f8f9fa;">
+            </td>
+            <td>
+                <input type="number" name="item_${itemCounter}_request" class="form-control form-control-sm" 
+                       step="0.01" min="0" placeholder="0" required>
+            </td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-danger" onclick="removeItemRow(this)">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    }
+    
+    // Handle item selection from dropdown
+    function handleItemSelect(selectElement, rowNumber) {
+        const selectedOption = selectElement.options[selectElement.selectedIndex];
+        const itemId = selectedOption.value;
+        const unit = selectedOption.getAttribute('data-unit');
+        const stock = selectedOption.getAttribute('data-stock');
+        const itemName = selectedOption.text.split(' (')[0]; // Get name without category
+        
+        if (itemId) {
+            // Set hidden fields and readonly fields
+            document.getElementById(`inventory_id_${rowNumber}`).value = itemId;
+            document.getElementById(`description_${rowNumber}`).value = itemName;
+            document.getElementById(`unit_${rowNumber}`).value = unit;
+            document.getElementById(`in_stock_${rowNumber}`).value = stock;
+        } else {
+            // Clear fields if "Select Item..." is chosen
+            document.getElementById(`inventory_id_${rowNumber}`).value = '';
+            document.getElementById(`description_${rowNumber}`).value = '';
+            document.getElementById(`unit_${rowNumber}`).value = '';
+            document.getElementById(`in_stock_${rowNumber}`).value = '';
+        }
+    }
+    
+    // Remove item row function
+    function removeItemRow(button) {
+        const row = button.closest('tr');
+        row.remove();
+        
+        // Update item numbers
+        const rows = document.querySelectorAll('#itemsBody tr');
+        rows.forEach((row, index) => {
+            row.querySelector('td:first-child').textContent = index + 1;
+        });
+    }
+    
+    // Handle form submission
+    const foodStockForm = document.getElementById('foodStockForm');
+    let clickedButton = null;
+    
+    // Capture which button was clicked
+    if (foodStockForm) {
+        const submitButtons = foodStockForm.querySelectorAll('button[type="submit"]');
+        submitButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                clickedButton = this;
+            });
+        });
+        
+        foodStockForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Check if at least one item exists
+            const itemRows = document.querySelectorAll('#itemsBody tr');
+            if (itemRows.length === 0) {
+                alert('Please add at least one item to the requisition.');
+                return false;
+            }
+            
+            // Prepare form data
+            const formData = new FormData(this);
+            
+            // Add the action from the clicked button
+            if (clickedButton && clickedButton.name === 'action') {
+                formData.set('action', clickedButton.value);
+            }
+            
+            // Collect item data
+            const items = [];
+            itemRows.forEach((row, index) => {
+                const inventoryIdInput = row.querySelector(`[name="item_${index + 1}_inventory_id"]`);
+                const item = {
+                    number: index + 1,
+                    description: row.querySelector(`[name="item_${index + 1}_description"]`).value,
+                    unit: row.querySelector(`[name="item_${index + 1}_unit"]`).value,
+                    weekly_stock: row.querySelector(`[name="item_${index + 1}_weekly_stock"]`).value || '0',
+                    in_stock: row.querySelector(`[name="item_${index + 1}_in_stock"]`).value || '0',
+                    request: row.querySelector(`[name="item_${index + 1}_request"]`).value || '0'
+                };
+                
+                // Add inventory_id if it exists (from loaded inventory items)
+                if (inventoryIdInput) {
+                    item.inventory_id = inventoryIdInput.value;
+                }
+                
+                items.push(item);
+            });
+            
+            formData.append('items', JSON.stringify(items));
+            
+            // Submit via AJAX
+            fetch('{% url "create_food_stock_requisition_ajax" %}', {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('foodStockModal'));
+                    modal.hide();
+                    
+                    // Show success message
+                    alert(data.message);
+                    
+                    // Reload page to show new requisition
+                    window.location.reload();
+                } else {
+                    alert('Error: ' + (data.message || 'Failed to create requisition'));
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while submitting the form. Please try again.');
+            });
+        });
+    }
+    
+    // ==================== EDIT FOOD STOCK REQUISITION MODAL ====================
+    
+    let editItemCounter = 0;
+    const editFoodStockModal = document.getElementById('editFoodStockModal');
+    const editModalBody = document.getElementById('editModalBody');
+    
+    // Handle edit button clicks
+    document.querySelectorAll('.edit-requisition-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const requisitionId = this.getAttribute('data-requisition-id');
+            loadRequisitionData(requisitionId);
+        });
+    });
+    
+    // Load requisition data
+    function loadRequisitionData(requisitionId) {
+        // Show loading state
+        editModalBody.innerHTML = `
+            <div class="text-center py-4">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2">Loading requisition data...</p>
+            </div>
+        `;
+        
+        // Fetch requisition data
+        fetch(`/nurse/food-stock-requisition/${requisitionId}/`)
+            .then(response => response.text())
+            .then(html => {
+                // Parse the HTML to extract data
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                
+                // Build the edit form
+                buildEditForm(requisitionId);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                editModalBody.innerHTML = `
+                    <div class="alert alert-danger">
+                        Failed to load requisition data. Please try again.
+                    </div>
+                `;
+            });
+    }
+    
+    // Build edit form (similar to create form)
+    function buildEditForm(requisitionId) {
+        editModalBody.innerHTML = `
+            {% csrf_token %}
+            <input type="hidden" name="requisition_id" value="${requisitionId}">
+            
+            <!-- Basic Information -->
+            <div class="mb-4">
+                <h6 class="border-bottom pb-2 mb-3 section-title">
+                    <i class="bi bi-info-circle"></i> Basic Information
+                </h6>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Ward <span class="text-danger">*</span></label>
+                        <select name="ward" id="edit_ward" class="form-select" required>
+                            <option value="">Select Ward</option>
+                            {% for ward in wards %}
+                            <option value="{{ ward.id }}">{{ ward.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Order Date <span class="text-danger">*</span></label>
+                        <input type="date" name="order_date" id="edit_order_date" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Requestor Name <span class="text-danger">*</span></label>
+                        <input type="text" name="requestor_name" id="edit_requestor_name" class="form-control" required>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Items Section -->
+            <div class="mb-4">
+                <h6 class="border-bottom pb-2 mb-3 section-title">
+                    <i class="bi bi-list"></i> Requisition Items
+                </h6>
+                <div class="table-responsive">
+                    <table class="table table-sm" id="editItemsTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">No</th>
+                                <th style="width: 220px;">Select Item</th>
+                                <th style="width: 90px;">Units</th>
+                                <th style="width: 90px;">Weekly Stock</th>
+                                <th style="width: 90px;">In Stock</th>
+                                <th style="width: 90px;">Request</th>
+                                <th style="width: 60px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="editItemsBody">
+                            <!-- Items will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+                <button type="button" class="btn btn-sm btn-primary" onclick="addEditItemRow()">
+                    <i class="bi bi-plus-circle"></i> Add Item
+                </button>
+            </div>
+            
+            <!-- Notes -->
+            <div>
+                <label class="form-label">Additional Notes (Optional)</label>
+                <textarea name="notes" id="edit_notes" class="form-control" rows="3" placeholder="Enter any additional notes here..."></textarea>
+            </div>
+        `;
+        
+        // Load actual data from server
+        loadActualRequisitionData(requisitionId);
+    }
+    
+    // Load actual requisition data via AJAX
+    function loadActualRequisitionData(requisitionId) {
+        // For now, just add empty row - in production, fetch actual data
+        // You would make an API call here to get the requisition details
+        addEditItemRow();
+    }
+    
+    // Add item row to edit form
+    function addEditItemRow() {
+        if (inventoryItems.length === 0) {
+            alert('No inventory items available.');
+            return;
+        }
+        
+        editItemCounter++;
+        const tbody = document.getElementById('editItemsBody');
+        const row = document.createElement('tr');
+        
+        let optionsHtml = '<option value="">Select Item...</option>';
+        inventoryItems.forEach(item => {
+            optionsHtml += `<option value="${item.id}" data-unit="${item.unit}" data-stock="${item.current_stock}">${item.name} (${item.category})</option>`;
+        });
+        
+        row.innerHTML = `
+            <td class="text-center">${editItemCounter}</td>
+            <td>
+                <select name="item_${editItemCounter}_inventory" class="form-select form-select-sm" 
+                        onchange="handleEditItemSelect(this, ${editItemCounter})" required>
+                    ${optionsHtml}
+                </select>
+                <input type="hidden" name="item_${editItemCounter}_inventory_id" id="edit_inventory_id_${editItemCounter}">
+                <input type="hidden" name="item_${editItemCounter}_description" id="edit_description_${editItemCounter}">
+            </td>
+            <td>
+                <input type="text" name="item_${editItemCounter}_unit" id="edit_unit_${editItemCounter}" 
+                       class="form-control form-control-sm" readonly style="background-color: #f8f9fa;">
+            </td>
+            <td>
+                <input type="number" name="item_${editItemCounter}_weekly_stock" class="form-control form-control-sm" 
+                       step="0.01" min="0" placeholder="0">
+            </td>
+            <td>
+                <input type="number" name="item_${editItemCounter}_in_stock" id="edit_in_stock_${editItemCounter}" 
+                       class="form-control form-control-sm" step="0.01" min="0" readonly style="background-color: #f8f9fa;">
+            </td>
+            <td>
+                <input type="number" name="item_${editItemCounter}_request" class="form-control form-control-sm" 
+                       step="0.01" min="0" placeholder="0" required>
+            </td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-danger" onclick="removeEditItemRow(this)">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        `;
+        tbody.appendChild(row);
+    }
+    
+    // Handle item selection in edit form
+    function handleEditItemSelect(selectElement, rowNumber) {
+        const selectedOption = selectElement.options[selectElement.selectedIndex];
+        const itemId = selectedOption.value;
+        const unit = selectedOption.getAttribute('data-unit');
+        const stock = selectedOption.getAttribute('data-stock');
+        const itemName = selectedOption.text.split(' (')[0];
+        
+        if (itemId) {
+            document.getElementById(`edit_inventory_id_${rowNumber}`).value = itemId;
+            document.getElementById(`edit_description_${rowNumber}`).value = itemName;
+            document.getElementById(`edit_unit_${rowNumber}`).value = unit;
+            document.getElementById(`edit_in_stock_${rowNumber}`).value = stock;
+        } else {
+            document.getElementById(`edit_inventory_id_${rowNumber}`).value = '';
+            document.getElementById(`edit_description_${rowNumber}`).value = '';
+            document.getElementById(`edit_unit_${rowNumber}`).value = '';
+            document.getElementById(`edit_in_stock_${rowNumber}`).value = '';
+        }
+    }
+    
+    // Remove item row from edit form
+    function removeEditItemRow(button) {
+        const row = button.closest('tr');
+        row.remove();
+        
+        const rows = document.querySelectorAll('#editItemsBody tr');
+        rows.forEach((row, index) => {
+            row.querySelector('td:first-child').textContent = index + 1;
+        });
+    }
+    
+    // ==================== TOGGLE REQUESTS VIEW ====================
+    
+    function toggleRequests(type) {
+        const mealSection = document.getElementById('mealRequestsSection');
+        const foodSection = document.getElementById('foodRequisitionsSection');
+        const mealBtn = document.getElementById('showMealRequests');
+        const foodBtn = document.getElementById('showFoodRequisitions');
+        
+        if (type === 'meal') {
+            // Show meal requests, hide food requisitions
+            mealSection.style.display = 'block';
+            foodSection.style.display = 'none';
+            mealBtn.classList.remove('btn-outline-primary');
+            mealBtn.classList.add('btn-primary');
+            foodBtn.classList.remove('btn-primary');
+            foodBtn.classList.add('btn-outline-primary');
+        } else {
+            // Show food requisitions, hide meal requests
+            mealSection.style.display = 'none';
+            foodSection.style.display = 'block';
+            foodBtn.classList.remove('btn-outline-primary');
+            foodBtn.classList.add('btn-primary');
+            mealBtn.classList.remove('btn-primary');
+            mealBtn.classList.add('btn-outline-primary');
+        }
+    }
+    
+    // ==================== APPROVE/REJECT REQUISITIONS ====================
+    
+    // Handle approve button clicks
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.approve-requisition-btn')) {
+            const button = e.target.closest('.approve-requisition-btn');
+            const requisitionId = button.dataset.requisitionId;
+            const requisitionNumber = button.dataset.requisitionNumber;
+            
+            if (confirm(`Are you sure you want to approve requisition ${requisitionNumber}?`)) {
+                approveRequisition(requisitionId, 'hod_approve', button);
+            }
+        }
+        
+        if (e.target.closest('.reject-requisition-btn')) {
+            const button = e.target.closest('.reject-requisition-btn');
+            const requisitionId = button.dataset.requisitionId;
+            const requisitionNumber = button.dataset.requisitionNumber;
+            
+            if (confirm(`Are you sure you want to reject requisition ${requisitionNumber}?`)) {
+                approveRequisition(requisitionId, 'hod_reject', button);
+            }
+        }
+    });
+    
+    function approveRequisition(requisitionId, action, button) {
+        const url = `/nurse/food-stock-requisition/${requisitionId}/approve/`;
+        const formData = new FormData();
+        formData.append('action', action);
+        formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+        
+        // Disable buttons during request
+        button.disabled = true;
+        const row = button.closest('tr');
+        const allButtons = row.querySelectorAll('button');
+        allButtons.forEach(btn => btn.disabled = true);
+        
+        fetch(url, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Show success message
+                alert(data.message);
+                
+                // Update the status badge in the table
+                const statusCell = row.querySelector('td:nth-child(4)');
+                if (statusCell) {
+                    let badgeClass = 'badge-secondary';
+                    if (data.new_status === 'HOD_APPROVED') {
+                        badgeClass = 'badge-info';
+                    } else if (data.new_status === 'REJECTED') {
+                        badgeClass = 'badge-danger';
+                    }
+                    statusCell.innerHTML = `<span class="badge ${badgeClass}">${data.status_display}</span>`;
+                }
+                
+                // Remove action buttons
+                const actionButtons = row.querySelectorAll('.approve-requisition-btn, .reject-requisition-btn');
+                actionButtons.forEach(btn => btn.remove());
+                
+            } else {
+                alert('Error: ' + (data.message || 'Failed to process requisition'));
+                // Re-enable buttons
+                allButtons.forEach(btn => btn.disabled = false);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred. Please try again.');
+            // Re-enable buttons
+            allButtons.forEach(btn => btn.disabled = false);
+        });
+    }
+
+    // Initialize paginators (uses TablePaginator from base.html)
+    new TablePaginator('mealRequestsTable', 'mealRequestsPagination', 'mealRequestsPerPage', 10);
+    new TablePaginator('foodRequisitionsTable', 'foodRequisitionsPagination', 'foodRequisitionsPerPage', 10);
+</script>
+{% endblock %}

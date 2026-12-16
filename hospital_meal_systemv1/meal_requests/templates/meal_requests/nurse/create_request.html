@@ -1,0 +1,789 @@
+{% extends 'meal_requests/base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Create Meal Request{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Compact page form styling (match modal) */
+    .meal-item-form, .snack-item-form, .special-request-form { background: #fbfbfb; border: 1px solid #eef0f2; padding: 0.55rem; border-radius: 0.35rem; }
+    .special-request-form input[type="checkbox"][name$="-DELETE"] { display: none; }
+    .special-request-form .form-label { margin-bottom: 0.15rem; font-size: 0.82rem; }
+    .meal-item-form h6 { font-size: 0.85rem; margin-bottom: 0.35rem; }
+    .form-control, .form-select { font-size: 0.82rem; padding: 0.25rem 0.45rem; }
+    .table td { padding: 0.28rem 0.3rem; }
+    .table input[type="number"] { font-size: 0.74rem; padding: 0.18rem 0.25rem; min-height: 26px; }
+    .btn { font-size: 0.82rem; padding: 0.32rem 0.6rem; }
+    .remove-special-request { padding: 0.25rem 0.4rem; }
+    
+    /* Input group with +/- buttons */
+    .input-group-qty {
+        display: flex;
+        align-items: center;
+    }
+    .input-group-qty .btn-minus,
+    .input-group-qty .btn-plus {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.9rem;
+        border: 1px solid #dee2e6;
+        background: #f8f9fa;
+        cursor: pointer;
+    }
+    .input-group-qty .btn-minus:hover,
+    .input-group-qty .btn-plus:hover {
+        background: #e9ecef;
+    }
+    .input-group-qty .btn-minus {
+        border-radius: 0.25rem 0 0 0.25rem;
+    }
+    .input-group-qty .btn-plus {
+        border-radius: 0 0.25rem 0.25rem 0;
+    }
+    .input-group-qty input[type="number"] {
+        border-left: none;
+        border-right: none;
+        border-radius: 0;
+        text-align: center;
+        min-width: 50px;
+    }
+    .input-group-qty input[type="number"]:focus {
+        box-shadow: none;
+        border-color: #dee2e6;
+    }
+    /* Hide number input spinner arrows */
+    .input-group-qty input[type="number"]::-webkit-outer-spin-button,
+    .input-group-qty input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    .input-group-qty input[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">
+        <i class="bi bi-plus-circle"></i> Create Meal Request
+    </h1>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'nurse_dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item active">Create Request</li>
+        </ol>
+    </nav>
+</div>
+
+<form method="post" id="mealRequestForm">
+    {% csrf_token %}
+    
+    <div class="row g-2">
+        <div class="col-lg-9">
+            <!-- Basic Information -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Basic Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.department.label_tag }}
+                            {{ form.department }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.ward.label_tag }}
+                            {{ form.ward }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.date.label_tag }}
+                            {{ form.date }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            {{ form.nurse_name.label_tag }}
+                            {{ form.nurse_name }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Meal Items -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-grid-3x3-gap"></i> Meal Requirements</h5>
+                </div>
+                <div class="card-body">
+                    {{ item_formset.management_form }}
+                    
+                    <div id="meal-items-container">
+                        {% for item_form in item_formset %}
+                        <div class="meal-item-form border rounded p-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="mb-0">Meal Item #{{ forloop.counter }}</h6>
+                                {% if not item_formset.can_delete %}
+                                <button type="button" class="btn btn-sm btn-danger remove-item">
+                                    <i class="bi bi-trash"></i> Remove
+                                </button>
+                                {% endif %}
+                            </div>
+                            
+                            {{ item_form.id }}
+                            {{ item_form.DELETE }}
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    {{ item_form.meal_type.label_tag }}
+                                    {{ item_form.meal_type }}
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    {{ item_form.meal_period_display.label_tag }}
+                                    {{ item_form.meal_period_display }}
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-3 mb-3">
+                                    {{ item_form.normal_diet_qty.label_tag }}
+                                    {{ item_form.normal_diet_qty }}
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    {{ item_form.low_diet_qty.label_tag }}
+                                    {{ item_form.low_diet_qty }}
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    {{ item_form.high_diet_qty.label_tag }}
+                                    {{ item_form.high_diet_qty }}
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    {{ item_form.liquid_diet_qty.label_tag }}
+                                    {{ item_form.liquid_diet_qty }}
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    {{ item_form.children_4_plus_qty.label_tag }}
+                                    {{ item_form.children_4_plus_qty }}
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    {{ item_form.children_2_4_qty.label_tag }}
+                                    {{ item_form.children_2_4_qty }}
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    {{ item_form.relatives_qty.label_tag }}
+                                    {{ item_form.relatives_qty }}
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-check">
+                                        {{ item_form.patient_breakfast }}
+                                        {{ item_form.patient_breakfast.label_tag }}
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="form-check">
+                                        {{ item_form.dinner_breakfast_combo }}
+                                        {{ item_form.dinner_breakfast_combo.label_tag }}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                {{ item_form.notes.label_tag }}
+                                {{ item_form.notes }}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <button type="button" class="btn btn-outline-primary" id="add-meal-item">
+                        <i class="bi bi-plus"></i> Add Meal Item
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Extra Snacks -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-cup-straw"></i> Extra Snacks</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="form-check">
+                            {{ form.extra_snacks_requested }}
+                            {{ form.extra_snacks_requested.label_tag }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.snack_notes.label_tag }}
+                        {{ form.snack_notes }}
+                    </div>
+                    
+                    {{ snack_formset.management_form }}
+                    
+                    <div id="snack-items-container">
+                        <div class="d-flex gap-2 mb-1 snack-header align-items-center">
+                            <div style="flex:0 0 40%"><label class="form-label small fw-bold mb-0">Snack Type</label></div>
+                            <div style="flex:0 0 15%"><label class="form-label small fw-bold mb-0">Quantity</label></div>
+                            <div style="flex:0 0 25%"><label class="form-label small fw-bold mb-0">Unit</label></div>
+                            <div style="flex:0 0 10%"></div>
+                        </div>
+                        {% for snack_form in snack_formset %}
+                        <div class="snack-item-form">
+                            {{ snack_form.id }}
+                            {{ snack_form.DELETE }}
+                            <div class="d-flex gap-2 align-items-center">
+                                <div style="flex:0 0 40%">
+                                    {{ snack_form.snack_type }}
+                                </div>
+                                <div style="flex:0 0 15%">
+                                    {{ snack_form.quantity }}
+                                </div>
+                                <div style="flex:0 0 25%">
+                                    {{ snack_form.unit }}
+                                </div>
+                                <div style="flex:0 0 10%" class="d-flex justify-content-center">
+                                    <button type="button" class="btn btn-sm btn-outline-danger remove-snack py-0 px-1">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <button type="button" class="btn btn-outline-primary" id="add-snack-item">
+                        <i class="bi bi-plus"></i> Add Snack
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="col-lg-3">
+            <!-- Special Requests -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-star"></i> Special Requests</h5>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="add-special-request">
+                        <i class="bi bi-plus"></i> Add
+                    </button>
+                </div>
+                <div class="card-body">
+                    {{ special_request_formset.management_form }}
+                    <div id="special-requests-container">
+                        {% for special_form in special_request_formset %}
+                        <div class="row g-2 align-items-end special-request-form mb-2">
+                            {{ special_form.id }}
+                            {{ special_form.DELETE }}
+                            <div class="col-4">
+                                {{ special_form.request_type.label_tag }}
+                                {{ special_form.request_type }}
+                            </div>
+                            <div class="col-3">
+                                {{ special_form.consumer_type.label_tag }}
+                                {{ special_form.consumer_type }}
+                            </div>
+                            <div class="col-3">
+                                {{ special_form.quantity.label_tag }}
+                                {{ special_form.quantity }}
+                            </div>
+                            <div class="col-2 d-flex justify-content-end">
+                                <button type="button" class="btn btn-sm btn-danger remove-special-request">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="form-check mt-3">
+                        {{ form.decaffeinated_mothers }}
+                        {{ form.decaffeinated_mothers.label_tag }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Additional Notes -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-sticky"></i> Notes</h5>
+                </div>
+                <div class="card-body">
+                    {{ form.notes }}
+                </div>
+            </div>
+            
+            <!-- Actions -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button type="submit" name="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-send"></i> Submit Request
+                        </button>
+                        <button type="submit" name="save_draft" class="btn btn-secondary">
+                            <i class="bi bi-save"></i> Save as Draft
+                        </button>
+                        <a href="{% url 'nurse_dashboard' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Cancel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Add dynamic formset functionality
+    document.addEventListener('DOMContentLoaded', function() {
+        // Wrap number inputs with +/- buttons
+        function wrapNumberInputs() {
+            const numberInputs = document.querySelectorAll('.meal-item-form input[type="number"], .snack-item-form input[type="number"], .special-request-form input[type="number"]');
+            numberInputs.forEach(input => {
+                if (input.closest('.input-group-qty')) return; // Skip if already wrapped
+                
+                const wrapper = document.createElement('div');
+                wrapper.className = 'input-group-qty';
+                input.parentNode.insertBefore(wrapper, input);
+                
+                const minusBtn = document.createElement('button');
+                minusBtn.type = 'button';
+                minusBtn.className = 'btn-minus';
+                minusBtn.innerHTML = '&minus;';
+                minusBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const currentVal = parseInt(input.value) || 0;
+                    input.value = Math.max(0, currentVal - 1);
+                    input.dispatchEvent(new Event('input'));
+                });
+                
+                const plusBtn = document.createElement('button');
+                plusBtn.type = 'button';
+                plusBtn.className = 'btn-plus';
+                plusBtn.innerHTML = '+';
+                plusBtn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const currentVal = parseInt(input.value) || 0;
+                    input.value = currentVal + 1;
+                    input.dispatchEvent(new Event('input'));
+                });
+                
+                wrapper.appendChild(minusBtn);
+                wrapper.appendChild(input);
+                wrapper.appendChild(plusBtn);
+            });
+        }
+        
+        // Initial wrap
+        wrapNumberInputs();
+        
+        // Meal items formset
+        const mealItemsContainer = document.getElementById('meal-items-container');
+        const addMealItemBtn = document.getElementById('add-meal-item');
+        
+        // Snack items formset
+        const snackItemsContainer = document.getElementById('snack-items-container');
+        const addSnackItemBtn = document.getElementById('add-snack-item');
+        
+        // ---- Save clean templates for cloning ----
+        let mealTemplate = mealItemsContainer ? mealItemsContainer.querySelector('.meal-item-form') : null;
+        let snackTemplate = snackItemsContainer ? snackItemsContainer.querySelector('.snack-item-form') : null;
+        if (mealTemplate) mealTemplate = mealTemplate.cloneNode(true);
+        if (snackTemplate) snackTemplate = snackTemplate.cloneNode(true);
+        
+        // Add meal item functionality
+        if (addMealItemBtn) {
+            addMealItemBtn.addEventListener('click', function() {
+                const container = document.getElementById('meal-items-container');
+                const totalForms = document.querySelector('input[name="items-TOTAL_FORMS"]');
+                const newFormIdx = parseInt(totalForms.value);
+                
+                // Clone from saved template
+                if (mealTemplate) {
+                    const newForm = mealTemplate.cloneNode(true);
+                    newForm.style.display = '';
+                    
+                    // Update form index in all inputs
+                    newForm.querySelectorAll('input, select, textarea').forEach(input => {
+                        if (input.name) {
+                            input.name = input.name.replace(/items-\d+-/, `items-${newFormIdx}-`);
+                            input.id = input.id.replace(/id_items-\d+-/, `id_items-${newFormIdx}-`);
+                            if (input.type !== 'hidden') {
+                                input.value = '';
+                            }
+                        }
+                    });
+                    
+                    // Remove any validation messages from cloned form
+                    const validationMsg = newForm.querySelector('.validation-message');
+                    if (validationMsg) validationMsg.remove();
+                    
+                    // Remove validation classes
+                    newForm.querySelectorAll('input[type="number"]').forEach(input => {
+                        input.classList.remove('is-invalid', 'is-valid');
+                    });
+                    
+                    // Update form number display
+                    const formTitle = newForm.querySelector('h6');
+                    if (formTitle) {
+                        formTitle.textContent = `Meal Item #${newFormIdx + 1}`;
+                    }
+                    
+                    // Ensure remove button is visible for new forms
+                    const removeBtn = newForm.querySelector('.remove-item');
+                    if (removeBtn) {
+                        removeBtn.style.display = 'inline-block';
+                    }
+                    
+                    container.appendChild(newForm);
+                    totalForms.value = newFormIdx + 1;
+                    
+                    // Wrap new number inputs
+                    wrapNumberInputs();
+                    attachRemoveHandlers();
+                    
+                    // Re-attach validation to all forms including the new one
+                    attachValidation();
+                }
+            });
+        }
+        
+        // Add snack item functionality
+        if (addSnackItemBtn) {
+            addSnackItemBtn.addEventListener('click', function() {
+                const container = document.getElementById('snack-items-container');
+                const totalForms = document.querySelector('input[name="snacks-TOTAL_FORMS"]');
+                const newFormIdx = parseInt(totalForms.value);
+                
+                if (snackTemplate) {
+                    const newForm = snackTemplate.cloneNode(true);
+                    newForm.style.display = '';
+                    
+                    newForm.querySelectorAll('input, select, textarea').forEach(input => {
+                        if (input.name) {
+                            input.name = input.name.replace(/snacks-\d+-/, `snacks-${newFormIdx}-`);
+                            input.id = input.id.replace(/id_snacks-\d+-/, `id_snacks-${newFormIdx}-`);
+                            if (input.type !== 'hidden') {
+                                input.value = '';
+                            }
+                        }
+                    });
+                    
+                    container.appendChild(newForm);
+                    totalForms.value = newFormIdx + 1;
+                    
+                    // Wrap new number inputs
+                    wrapNumberInputs();
+                    attachRemoveHandlers();
+                }
+            });
+        }
+
+        // Special requests formset
+        const specialRequestsContainer = document.getElementById('special-requests-container');
+        const addSpecialRequestBtn = document.getElementById('add-special-request');
+        if (addSpecialRequestBtn) {
+            addSpecialRequestBtn.addEventListener('click', function() {
+                const totalForms = document.querySelector('input[name="special_requests-TOTAL_FORMS"]');
+                const newFormIdx = parseInt(totalForms.value);
+                const firstForm = specialRequestsContainer.querySelector('.special-request-form');
+                if (firstForm) {
+                    const newForm = firstForm.cloneNode(true);
+                    newForm.querySelectorAll('input, select, textarea').forEach(input => {
+                        if (input.name) {
+                            input.name = input.name.replace(/special_requests-\d+-/, `special_requests-${newFormIdx}-`);
+                            input.id = input.id.replace(/id_special_requests-\d+-/, `id_special_requests-${newFormIdx}-`);
+                            if (input.type !== 'hidden') {
+                                input.value = '';
+                            }
+                        }
+                    });
+                    newForm.querySelectorAll('label').forEach(label => {
+                        if (label.htmlFor) {
+                            label.htmlFor = label.htmlFor.replace(/special_requests-\d+-/, `special_requests-${newFormIdx}-`);
+                        }
+                    });
+                    const deleteInput = newForm.querySelector('input[name$="-DELETE"]');
+                    if (deleteInput) {
+                        deleteInput.checked = false;
+                    }
+                    specialRequestsContainer.appendChild(newForm);
+                    totalForms.value = newFormIdx + 1;
+                    
+                    // Wrap new number inputs
+                    wrapNumberInputs();
+                    attachRemoveHandlers();
+                }
+            });
+        }
+        
+        // Remove item buttons — direct attachment for reliability
+        function attachRemoveHandlers() {
+            document.querySelectorAll('.remove-item').forEach(btn => {
+                if (btn.dataset.handlerAttached) return;
+                btn.dataset.handlerAttached = 'true';
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const itemForm = this.closest('.meal-item-form');
+                    if (!itemForm) return;
+                    markFormDeleted(itemForm);
+                });
+            });
+            
+            document.querySelectorAll('.remove-snack').forEach(btn => {
+                if (btn.dataset.handlerAttached) return;
+                btn.dataset.handlerAttached = 'true';
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const snackForm = this.closest('.snack-item-form');
+                    if (!snackForm) return;
+                    markFormDeleted(snackForm);
+                });
+            });
+        }
+        
+        function markFormDeleted(formRow) {
+            // Find or create DELETE input
+            let deleteInput = formRow.querySelector('input[name$="-DELETE"]');
+            if (!deleteInput) {
+                // Create a hidden DELETE input so Django knows to skip this form
+                const sampleInput = formRow.querySelector('input[name], select[name]');
+                if (sampleInput) {
+                    const prefix = sampleInput.name.match(/^(.+?)-\d+-/);
+                    if (prefix) {
+                        deleteInput = document.createElement('input');
+                        deleteInput.type = 'checkbox';
+                        deleteInput.name = sampleInput.name.replace(/-\w+$/, '-DELETE');
+                        deleteInput.style.display = 'none';
+                        formRow.appendChild(deleteInput);
+                    }
+                }
+            }
+            if (deleteInput) {
+                deleteInput.checked = true;
+                deleteInput.disabled = false; // ensure DELETE itself is submitted
+            }
+            // Disable all other inputs so their values are NOT submitted
+            formRow.querySelectorAll('input, select, textarea').forEach(el => {
+                if (el !== deleteInput && el.name && !el.name.endsWith('-DELETE')) {
+                    el.disabled = true;
+                }
+            });
+            formRow.style.display = 'none';
+        }
+        
+        attachRemoveHandlers();
+        
+        // Delegated fallback handler for remove buttons
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.remove-item, .remove-snack, .remove-special-request');
+            if (!btn) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const formRow = btn.closest('.meal-item-form, .snack-item-form, .special-request-form');
+            if (!formRow) return;
+            markFormDeleted(formRow);
+        });
+        
+        // Validation: Diet quantities should match children counts
+        function validateMealItem(mealItemForm) {
+            // Get all quantity inputs
+            const normalQty = parseInt(mealItemForm.querySelector('input[name$="-normal_diet_qty"]')?.value || 0);
+            const lowQty = parseInt(mealItemForm.querySelector('input[name$="-low_diet_qty"]')?.value || 0);
+            const highQty = parseInt(mealItemForm.querySelector('input[name$="-high_diet_qty"]')?.value || 0);
+            const liquidQty = parseInt(mealItemForm.querySelector('input[name$="-liquid_diet_qty"]')?.value || 0);
+            const child4Plus = parseInt(mealItemForm.querySelector('input[name$="-children_4_plus_qty"]')?.value || 0);
+            const child24 = parseInt(mealItemForm.querySelector('input[name$="-children_2_4_qty"]')?.value || 0);
+            
+            // Calculate totals
+            const totalDietQty = normalQty + lowQty + highQty + liquidQty;
+            const totalChildrenQty = child4Plus + child24;
+            
+            // Remove any existing validation message
+            const existingMsg = mealItemForm.querySelector('.validation-message');
+            if (existingMsg) existingMsg.remove();
+            
+            // Remove validation styling
+            const allInputs = mealItemForm.querySelectorAll('input[type="number"]');
+            allInputs.forEach(input => {
+                input.classList.remove('is-invalid', 'is-valid');
+            });
+            
+            // Check if validation is needed (at least one field has a value)
+            if (totalDietQty > 0 || totalChildrenQty > 0) {
+                if (totalDietQty !== totalChildrenQty) {
+                    // Show error message
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'alert alert-danger validation-message mt-2';
+                    errorDiv.innerHTML = `<i class="bi bi-exclamation-triangle"></i> <strong>Validation Error:</strong> Total diet quantities (${totalDietQty}) must equal total children (${totalChildrenQty})`;
+                    mealItemForm.appendChild(errorDiv);
+                    
+                    // Add invalid styling
+                    allInputs.forEach(input => {
+                        input.classList.add('is-invalid');
+                    });
+                    
+                    return false;
+                } else if (totalDietQty > 0) {
+                    // Show success styling
+                    allInputs.forEach(input => {
+                        if (input.value > 0) {
+                            input.classList.add('is-valid');
+                        }
+                    });
+                    return true;
+                }
+            }
+            return true;
+        }
+        
+        // Attach validation to all meal items
+        function attachValidation() {
+            const mealForms = document.querySelectorAll('.meal-item-form');
+            mealForms.forEach(mealForm => {
+                if (mealForm.style.display === 'none') return; // Skip hidden forms
+                
+                const inputs = mealForm.querySelectorAll('input[type="number"]');
+                inputs.forEach(input => {
+                    input.addEventListener('input', function() {
+                        validateMealItem(mealForm);
+                    });
+                });
+            });
+        }
+        
+        // Initial attachment
+        attachValidation();
+        
+        // Form submission validation
+        const form = document.getElementById('mealRequestForm');
+        form.addEventListener('submit', function(e) {
+            e.preventDefault(); // Always prevent default first
+            
+            let isValid = true;
+            const mealForms = document.querySelectorAll('.meal-item-form');
+            
+            // Check if there are any visible meal forms
+            const visibleMealForms = Array.from(mealForms).filter(f => f.style.display !== 'none');
+            
+            if (visibleMealForms.length === 0) {
+                alert('Please add at least one meal item before submitting.');
+                return false;
+            }
+            
+            // Check if at least one meal has a meal type selected AND non-zero consumer numbers
+            let hasValidMeal = false;
+            visibleMealForms.forEach((mealForm, index) => {
+                const mealTypeSelect = mealForm.querySelector('select[name$="-meal_type"]');
+                const normalQty = parseInt(mealForm.querySelector('input[name$="-normal_diet_qty"]')?.value || 0);
+                const lowQty = parseInt(mealForm.querySelector('input[name$="-low_diet_qty"]')?.value || 0);
+                const highQty = parseInt(mealForm.querySelector('input[name$="-high_diet_qty"]')?.value || 0);
+                const liquidQty = parseInt(mealForm.querySelector('input[name$="-liquid_diet_qty"]')?.value || 0);
+                const child4Plus = parseInt(mealForm.querySelector('input[name$="-children_4_plus_qty"]')?.value || 0);
+                const child24 = parseInt(mealForm.querySelector('input[name$="-children_2_4_qty"]')?.value || 0);
+                const relativesQty = parseInt(mealForm.querySelector('input[name$="-relatives_qty"]')?.value || 0);
+                
+                // Check total of all consumer numbers
+                const totalConsumers = normalQty + lowQty + highQty + liquidQty + child4Plus + child24 + relativesQty;
+                
+                if (mealTypeSelect && mealTypeSelect.value && mealTypeSelect.value !== '' && totalConsumers > 0) {
+                    hasValidMeal = true;
+                }
+            });
+            
+            if (!hasValidMeal) {
+                alert('Please select a meal type and enter at least one consumer number for at least one meal item before submitting.');
+                return false;
+            }
+            
+            // Validate diet quantities match children counts
+            visibleMealForms.forEach(mealForm => {
+                if (!validateMealItem(mealForm)) {
+                    isValid = false;
+                }
+            });
+            
+            if (!isValid) {
+                alert('Please correct the validation errors before submitting. The total of diet quantities (Normal + Low + High + Liquid) must equal the total number of children (Child 4+ + Child 2-4) for each meal item.');
+                
+                // Scroll to first error
+                const firstError = document.querySelector('.validation-message');
+                if (firstError) {
+                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                return false;
+            }
+            
+            // If all validations pass, clean up empty forms then submit
+            // Mark empty meal items (no meal_type) as deleted
+            document.querySelectorAll('.meal-item-form').forEach(formRow => {
+                if (formRow.style.display === 'none') return;
+                const mealType = formRow.querySelector('select[name$="-meal_type"]');
+                if (!mealType || !mealType.value) {
+                    markFormDeleted(formRow);
+                }
+            });
+            // Mark empty snack items (no snack_type) as deleted
+            document.querySelectorAll('.snack-item-form').forEach(formRow => {
+                if (formRow.style.display === 'none') return;
+                const snackType = formRow.querySelector('select[name$="-snack_type"]');
+                if (!snackType || !snackType.value) {
+                    markFormDeleted(formRow);
+                }
+            });
+            // Mark empty special requests (no request_type) as deleted
+            document.querySelectorAll('.special-request-form').forEach(formRow => {
+                if (formRow.style.display === 'none') return;
+                const reqType = formRow.querySelector('select[name$="-request_type"]');
+                if (!reqType || !reqType.value) {
+                    markFormDeleted(formRow);
+                }
+            });
+            
+            form.submit();
+        });
+        
+        // Auto-populate meal period when meal type is selected
+        function updateMealPeriod(selectElement) {
+            const selectedOption = selectElement.options[selectElement.selectedIndex];
+            const formRow = selectElement.closest('.meal-item-form, [class*="item"]');
+            if (!formRow) return;
+            
+            const periodDisplay = formRow.querySelector('input[name$="meal_period_display"]');
+            if (!periodDisplay) return;
+            
+            if (selectedOption && selectedOption.text) {
+                const text = selectedOption.text;
+                const parts = text.split(' - ');
+                if (parts.length >= 2) {
+                    periodDisplay.value = parts[parts.length - 1];
+                } else {
+                    periodDisplay.value = '';
+                }
+            } else {
+                periodDisplay.value = '';
+            }
+        }
+        
+        // Attach to existing meal type selects
+        document.querySelectorAll('select[name$="meal_type"]').forEach(function(select) {
+            select.addEventListener('change', function() {
+                updateMealPeriod(this);
+            });
+            if (select.value) {
+                updateMealPeriod(select);
+            }
+        });
+    });
+</script>
+{% endblock %}

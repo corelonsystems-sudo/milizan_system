@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Production History - {{ product.name }} - Milizan Investments{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-gear"></i> Production History</h1>
+            <p class="mb-0">{{ product.name }} - {{ product.get_product_type_display }}</p>
+        </div>
+        <div class="btn-group">
+            <a href="{% url 'production:product_detail' product.pk %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Product
+            </a>
+            <a href="{% url 'production:product_production_excel' product.pk %}{% if start_date or end_date %}?start_date={{ start_date }}&end_date={{ end_date }}{% endif %}" class="btn btn-success" id="excelBtn">
+                <i class="bi bi-file-earmark-excel"></i> Excel
+            </a>
+            <a href="{% url 'production:product_production_pdf' product.pk %}{% if start_date or end_date %}?start_date={{ start_date }}&end_date={{ end_date }}{% endif %}" class="btn btn-danger" id="pdfBtn">
+                <i class="bi bi-file-earmark-pdf"></i> PDF
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Date Filter -->
+<div class="card mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">Start Date</label>
+                <input type="date" class="form-control form-control-sm" name="start_date" id="startDate" value="{{ start_date }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted mb-1">End Date</label>
+                <input type="date" class="form-control form-control-sm" name="end_date" id="endDate" value="{{ end_date }}">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-sm btn-primary me-2">
+                    <i class="bi bi-funnel"></i> Filter
+                </button>
+                <a href="{% url 'production:product_production_history' product.pk %}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-x-circle"></i> Clear
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Time-Based & Summary Cards -->
+<div class="row mb-3 g-2">
+    <div class="col-6 col-md-2">
+        <div class="card border-primary h-100">
+            <div class="card-body py-2 px-2">
+                <div class="small text-muted">Today</div>
+                <div class="fw-bold text-primary">{{ today_produced }}</div>
+                <div class="small text-success">{{ today_good }} good</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card border-info h-100">
+            <div class="card-body py-2 px-2">
+                <div class="small text-muted">This Week</div>
+                <div class="fw-bold text-info">{{ weekly_produced }}</div>
+                <div class="small text-success">{{ weekly_good }} good</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card border-success h-100">
+            <div class="card-body py-2 px-2">
+                <div class="small text-muted">This Month</div>
+                <div class="fw-bold text-success">{{ monthly_produced }}</div>
+                <div class="small text-success">{{ monthly_good }} good</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card bg-light h-100">
+            <div class="card-body py-2 px-2">
+                <div class="small text-muted">{% if start_date or end_date %}Filtered{% else %}Total{% endif %}</div>
+                <div class="fw-bold">{{ batches|length }} batches</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card bg-light h-100">
+            <div class="card-body py-2 px-2">
+                <div class="small text-muted">Good Units</div>
+                <div class="fw-bold text-success">{{ total_good }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card bg-light h-100">
+            <div class="card-body py-2 px-2">
+                <div class="small text-muted">Defective</div>
+                <div class="fw-bold text-danger">{{ total_defective }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Production Table -->
+<div class="card">
+    <div class="card-header py-2">
+        <h6 class="mb-0"><i class="bi bi-table me-2"></i>{% if start_date or end_date %}Filtered{% else %}All{% endif %} Production Batches for {{ product.name }}</h6>
+    </div>
+    <div class="card-body p-0">
+        {% if batches %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="productionTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Batch #</th>
+                        <th>Planned</th>
+                        <th>Produced</th>
+                        <th>Defective</th>
+                        <th>Good</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for batch in batches %}
+                    <tr>
+                        <td class="fw-bold">{{ batch.batch_number }}</td>
+                        <td>{{ batch.quantity_planned }}</td>
+                        <td>{{ batch.quantity_produced }}</td>
+                        <td class="text-danger">{{ batch.quantity_defective }}</td>
+                        <td class="text-success fw-bold">{{ batch.quantity_good }}</td>
+                        <td>
+                            {% if batch.status == 'completed' %}
+                                <span class="badge bg-success">{{ batch.get_status_display }}</span>
+                            {% elif batch.status == 'in_progress' %}
+                                <span class="badge bg-primary">{{ batch.get_status_display }}</span>
+                            {% elif batch.status == 'curing' %}
+                                <span class="badge bg-info">{{ batch.get_status_display }}</span>
+                            {% elif batch.status == 'cancelled' %}
+                                <span class="badge bg-danger">{{ batch.get_status_display }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ batch.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ batch.production_date|date:"d M Y" }}</td>
+                        <td>
+                            <a href="{% url 'production:batch_detail' batch.pk %}" class="btn btn-sm btn-outline-primary" title="View Batch">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-gear text-muted" style="font-size: 3rem;"></i>
+            <p class="text-muted mb-0 mt-3">No production history available{% if start_date or end_date %} for the selected date range{% endif %}</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#productionTable').DataTable({
+        order: [[6, 'desc']],
+        pageLength: 25,
+        language: {
+            search: "Search batches:"
+        }
+    });
+    
+    // Update export links when date filters change
+    function updateExportLinks() {
+        var startDate = $('#startDate').val();
+        var endDate = $('#endDate').val();
+        var baseExcelUrl = "{% url 'production:product_production_excel' product.pk %}";
+        var basePdfUrl = "{% url 'production:product_production_pdf' product.pk %}";
+        
+        var params = [];
+        if (startDate) params.push('start_date=' + startDate);
+        if (endDate) params.push('end_date=' + endDate);
+        
+        var queryString = params.length > 0 ? '?' + params.join('&') : '';
+        
+        $('#excelBtn').attr('href', baseExcelUrl + queryString);
+        $('#pdfBtn').attr('href', basePdfUrl + queryString);
+    }
+    
+    $('#startDate, #endDate').on('change', updateExportLinks);
+});
+</script>
+{% endblock %}

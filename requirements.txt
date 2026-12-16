@@ -1,0 +1,42 @@
+# Core Django Framework
+Django==4.2.7
+django-environ==0.11.2
+
+# Database
+# SQLite is built into Python, no additional package needed
+
+# Image Processing
+
+# PDF Generation
+reportlab==4.0.7
+xhtml2pdf==0.2.16
+html5lib==1.1
+PyPDF2==3.0.1
+
+# Excel/Spreadsheet Support
+openpyxl==3.1.2
+xlsxwriter==3.1.9
+
+# Date/Time Utilities
+python-dateutil==2.8.2
+
+# Email and Background Tasks
+celery==5.3.4
+redis==5.0.1
+django-celery-beat==2.5.0
+django-celery-results==2.5.1
+
+# HTTP Requests (if needed)
+requests==2.31.0
+
+# Timezone Support
+pytz==2023.3
+
+# Utilities
+python-decouple==3.8
+python-dotenv==1.0.0
+
+# Development Tools (optional, but useful)
+# Uncomment if needed:
+# django-debug-toolbar==4.2.0
+# ipython==8.18.1

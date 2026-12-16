@@ -1,0 +1,210 @@
+{% extends 'meal_requests/base.html' %}
+
+{% block title %}Food Stock Requisitions - Kitchen{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        background: white;
+        border: 1px solid #e0e0e0;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+    }
+    
+    .stat-value {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #333;
+    }
+    
+    .stat-label {
+        font-size: 0.9rem;
+        color: #666;
+    }
+    
+    .action-icon {
+        color: #666;
+        text-decoration: none;
+        margin: 0 8px;
+        font-size: 1.1rem;
+    }
+    
+    .action-icon:hover {
+        color: #D11E20;
+    }
+    
+    /* Status badge styles */
+    .badge-draft {
+        background-color: #6c757d;
+        color: white;
+    }
+    
+    .badge-submitted {
+        background-color: #0d6efd;
+        color: white;
+    }
+    
+    .badge-hod_approved {
+        background-color: #17a2b8;
+        color: white;
+    }
+    
+    .badge-kitchen_approved {
+        background-color: #28a745;
+        color: white;
+    }
+    
+    .badge-received {
+        background-color: #20c997;
+        color: white;
+    }
+    
+    .badge-rejected {
+        background-color: #dc3545;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="bi bi-box-seam"></i> Food Stock Requisitions</h2>
+            <p class="text-muted mb-0">Review and approve food stock requests from wards</p>
+        </div>
+        <a href="{% url 'kitchen_dashboard' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+    
+    <!-- Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ total_requisitions }}</div>
+                <div class="stat-label">Total Requisitions</div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ pending_approval }}</div>
+                <div class="stat-label">Pending Approval</div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ approved }}</div>
+                <div class="stat-label">Approved</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filter -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <select name="status" class="form-select">
+                        <option value="">All Status</option>
+                        <option value="DRAFT" {% if selected_status == 'DRAFT' %}selected{% endif %}>Draft</option>
+                        <option value="SUBMITTED" {% if selected_status == 'SUBMITTED' %}selected{% endif %}>Submitted</option>
+                        <option value="HOD_APPROVED" {% if selected_status == 'HOD_APPROVED' %}selected{% endif %}>HOD Approved</option>
+                        <option value="KITCHEN_APPROVED" {% if selected_status == 'KITCHEN_APPROVED' %}selected{% endif %}>Kitchen Approved</option>
+                        <option value="RECEIVED" {% if selected_status == 'RECEIVED' %}selected{% endif %}>Received</option>
+                        <option value="REJECTED" {% if selected_status == 'REJECTED' %}selected{% endif %}>Rejected</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-funnel"></i> Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Requisitions Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Requisition List</h5>
+                {% if requisitions %}
+                <div>
+                    <span class="text-muted small">Show </span>
+                    <select id="foodRequisitionsPerPage" class="form-select form-select-sm d-inline-block" style="width: auto;">
+                        <option value="5">5</option>
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="all">All</option>
+                    </select>
+                    <span class="text-muted small"> entries</span>
+                </div>
+                {% endif %}
+            </div>
+            
+            {% if requisitions %}
+            <div class="table-responsive">
+                <table class="table table-hover" id="foodRequisitionsTable">
+                    <thead>
+                        <tr>
+                            <th>Requisition #</th>
+                            <th>Ward</th>
+                            <th>Requestor</th>
+                            <th>Order Date</th>
+                            <th>Items</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for requisition in requisitions %}
+                        <tr>
+                            <td><strong>{{ requisition.requisition_number }}</strong></td>
+                            <td>{{ requisition.ward.name }}</td>
+                            <td>{{ requisition.requestor_name }}</td>
+                            <td>{{ requisition.order_date|date:"M d, Y" }}</td>
+                            <td>{{ requisition.items.count }}</td>
+                            <td>
+                                <span class="badge badge-{{ requisition.status|lower }}">
+                                    {{ requisition.get_status_display }}
+                                </span>
+                            </td>
+                            <td>{{ requisition.created_at|date:"M d, Y H:i" }}</td>
+                            <td class="text-nowrap">
+                                <a href="{% url 'kitchen_view_food_requisition' requisition.id %}" class="action-icon" title="View & Manage">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'print_food_stock_requisition' requisition.id %}" class="action-icon" title="Print" target="_blank">
+                                    <i class="bi bi-printer"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <nav aria-label="Food requisitions pagination">
+                <ul class="pagination pagination-sm justify-content-center" id="foodRequisitionsPagination"></ul>
+            </nav>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+                <p class="text-muted mt-3">No food stock requisitions found.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    new TablePaginator('foodRequisitionsTable', 'foodRequisitionsPagination', 'foodRequisitionsPerPage', 10);
+</script>
+{% endblock %}

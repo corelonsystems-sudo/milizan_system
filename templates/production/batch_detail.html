@@ -1,0 +1,542 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Batch {{ batch.batch_number }} - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/production-detail.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="production-profile">
+    <div class="profile-caption">Production / Batch details</div>
+    <header class="profile-banner">
+        <span class="profile-symbol" aria-hidden="true"><i class="bi bi-gear"></i></span>
+        <div>
+            <h1>{{ batch.batch_number }}</h1>
+            <p class="mb-0">{{ batch.product.name }} &middot; {{ batch.production_date|date:"d M Y" }}</p>
+        </div>
+        <div class="profile-actions">
+            <a href="{% url 'production:export_batch_sales_excel' batch.pk %}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-file-earmark-excel"></i> Export Sales
+            </a>
+            <a href="{% url 'production:batch_list' %}" class="btn btn-sm btn-light">
+                <i class="bi bi-arrow-left"></i> Back
+            </a>
+        </div>
+    </header>
+    <dl class="profile-metrics">
+        <div><dt>Status</dt><dd>{{ batch.get_status_display }}</dd><small>Production stage</small></div>
+        <div><dt>Produced</dt><dd>{{ batch.quantity_produced|default:0 }}</dd><small>Of {{ batch.quantity_planned }} planned units</small></div>
+        <div><dt>Sold</dt><dd>{{ batch.quantity_sold|default:0 }}</dd><small>Units sold from batch</small></div>
+        <div><dt>Remaining</dt><dd>{{ batch.quantity_available }}</dd><small>Units available for sale</small></div>
+    </dl>
+    <div class="profile-tabs nav nav-pills" role="tablist" aria-label="Batch sections">
+        <button type="button" id="overview-tab" class="nav-link active" data-bs-toggle="pill" data-bs-target="#overview" role="tab" aria-controls="overview" aria-selected="true">Overview</button>
+        <button type="button" id="sales-tab" class="nav-link" data-bs-toggle="pill" data-bs-target="#sales-history" role="tab" aria-controls="sales-history" aria-selected="false">Sales history</button>
+        <button type="button" id="materials-tab" class="nav-link" data-bs-toggle="pill" data-bs-target="#materials" role="tab" aria-controls="materials" aria-selected="false">Materials</button>
+        <button type="button" id="timeline-tab" class="nav-link" data-bs-toggle="pill" data-bs-target="#timeline" role="tab" aria-controls="timeline" aria-selected="false">Timeline</button>
+    </div>
+
+<!-- Batch Details -->
+<div class="tab-content">
+<div class="tab-pane active" id="overview" role="tabpanel" aria-labelledby="overview-tab" tabindex="0">
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-2">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Batch Information</h6>
+            </div>
+            <div class="card-body py-3">
+                <div class="row g-2">
+                    <div class="col-12">
+                        <div class="info-rows">
+                            <div class="info-row"><span class="info-label">Batch Number</span><span class="info-value fw-bold">{{ batch.batch_number }}</span></div>
+                            <div class="info-row"><span class="info-label">Product</span><span class="info-value fw-bold"><a href="{% url 'production:product_detail' batch.product.id %}">{{ batch.product.name }}</a></span></div>
+                            <div class="info-row"><span class="info-label">Supervisor</span><span class="info-value">{% if batch.supervisor %}{{ batch.supervisor.get_full_name }}{% else %}N/A{% endif %}</span></div>
+                            <div class="info-row"><span class="info-label">Production Date</span><span class="info-value">{{ batch.production_date|date:"d M Y" }}</span></div>
+                            <div class="info-row"><span class="info-label">Qty Planned</span><span class="info-value fw-bold text-success">{{ batch.quantity_planned }} pcs</span></div>
+                            <div class="info-row"><span class="info-label">Qty Produced</span><span class="info-value text-primary">{{ batch.quantity_produced|default:"0" }} pcs</span></div>
+                            <div class="info-row"><span class="info-label">Qty Good</span><span class="info-value text-info">{{ batch.quantity_good }} pcs</span></div>
+                            <div class="info-row"><span class="info-label">Qty Sold</span><span class="info-value text-danger">{{ batch.quantity_sold|default:"0" }} pcs</span></div>
+                            <div class="info-row"><span class="info-label">Qty Remaining</span><span class="info-value fw-bold text-success">{{ batch.quantity_available }} pcs</span></div>
+                            <div class="info-row"><span class="info-label">Status</span><span class="info-value fw-bold text-success">{{ batch.get_status_display }}</span></div>
+                        </div>
+                    </div>
+                </div>
+                {% if batch.notes %}
+                <div class="mt-3">
+                    <h6 class="text-muted small mb-2">Notes:</h6>
+                    <p class="mb-0">{{ batch.notes }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-5">
+        <!-- Production Metrics & Cost Combined -->
+        <div class="card mb-2">
+            <div class="card-header py-1">
+                <small class="fw-bold mb-0"><i class="bi bi-clipboard-data me-1"></i>Metrics & Cost</small>
+            </div>
+            <div class="card-body py-2">
+                <div class="row text-center mb-2">
+                    <div class="col-4">
+                        <div class="h5 mb-0 text-primary">{{ batch.quantity_planned }}</div>
+                        <small class="text-muted">Planned</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="h5 mb-0 text-success">{{ batch.quantity_good }}</div>
+                        <small class="text-muted">Good</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="h5 mb-0 {% if batch.defect_rate > 5 %}text-danger{% elif batch.defect_rate > 2 %}text-warning{% else %}text-success{% endif %}">{{ batch.defect_rate|floatformat:1 }}%</div>
+                        <small class="text-muted">Defect</small>
+                    </div>
+                </div>
+                <div class="small">
+                    <div class="d-flex justify-content-between py-1 border-top">
+                        <span class="text-muted">Efficiency:</span>
+                        <span class="fw-bold">{% if batch.quantity_planned > 0 %}{% widthratio batch.quantity_produced batch.quantity_planned 100 %}%{% else %}N/A{% endif %}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Yield:</span>
+                        <span class="fw-bold text-success">{% if batch.quantity_produced > 0 %}{% widthratio batch.quantity_good batch.quantity_produced 100 %}%{% else %}N/A{% endif %}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1 border-top">
+                        <span class="text-muted">Est. Cost:</span>
+                        <span class="fw-bold text-info">UGX {{ batch.estimated_cost|floatformat:0|default:"0" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Actual Cost:</span>
+                        <span class="fw-bold text-primary">UGX {{ batch.actual_cost|floatformat:0|default:"0" }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1">
+                        <span class="text-muted">Cost/Unit:</span>
+                        <span class="fw-bold">{% if batch.quantity_produced > 0 %}UGX {{ batch.cost_per_unit|floatformat:0 }}{% else %}N/A{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="card mb-2">
+            <div class="card-body py-2">
+                <div class="d-grid gap-1">
+                    <button class="btn btn-warning btn-sm" data-bs-toggle="modal" data-bs-target="#updateStatusModal">
+                        <i class="bi bi-arrow-repeat me-1"></i> Update Status
+                    </button>
+                    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addMaterialUsageModal">
+                        <i class="bi bi-layers me-1"></i> Add Material
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Sales from this Batch -->
+</div>
+<div class="tab-pane" id="sales-history" role="tabpanel" aria-labelledby="sales-tab" tabindex="0">
+        <div class="card">
+            <div class="card-header py-1 d-flex justify-content-between align-items-center">
+                <small class="fw-bold mb-0"><i class="bi bi-cart-check me-1"></i>Sales History from this Batch</small>
+                <div>
+                    <span class="badge bg-info me-1">{{ batch.quantity_sold|default:0 }} units sold</span>
+                    <span class="badge bg-secondary">{{ batch_sales.count }} sale(s)</span>
+                </div>
+            </div>
+            <div class="card-body p-0" style="font-size: 0.85rem;">
+                {% if batch_sales %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Sale #</th>
+                                <th>Customer</th>
+                                <th class="text-center">Qty</th>
+                                <th class="text-end">Unit Price</th>
+                                <th class="text-end">Total</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in batch_sales %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'sales:sale_detail' item.sale.pk %}" class="fw-bold text-decoration-none">
+                                        {{ item.sale.sale_number }}
+                                    </a>
+                                </td>
+                                <td>{{ item.sale.customer.name }}</td>
+                                <td class="text-center"><span class="badge bg-secondary">{{ item.quantity }}</span></td>
+                                <td class="text-end">UGX {{ item.unit_price|floatformat:0 }}</td>
+                                <td class="text-end fw-bold text-success">UGX {{ item.total_price|floatformat:0 }}</td>
+                                <td>{{ item.sale.sale_date|date:"d M Y" }}</td>
+                                <td>
+                                    {% if item.sale.status == 'delivered' %}
+                                        <span class="badge bg-success">{{ item.sale.get_status_display }}</span>
+                                    {% elif item.sale.status == 'confirmed' %}
+                                        <span class="badge bg-info">{{ item.sale.get_status_display }}</span>
+                                    {% elif item.sale.status == 'cancelled' %}
+                                        <span class="badge bg-danger">{{ item.sale.get_status_display }}</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">{{ item.sale.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <th colspan="2" class="text-end">Total:</th>
+                                <th class="text-center">{{ batch.quantity_sold|default:0 }}</th>
+                                <th></th>
+                                <th class="text-end text-success">UGX {{ batch_sales_revenue|floatformat:0 }}</th>
+                                <th colspan="2"></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-cart text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mb-0 mt-2">No sales recorded from this batch yet</p>
+                    <small class="text-muted">Sales will appear here when products from this batch are sold</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+</div>
+
+    <!-- Material Usage -->
+    <div class="tab-pane" id="materials" role="tabpanel" aria-labelledby="materials-tab" tabindex="0">
+        <div class="card">
+            <div class="card-header py-1">
+                <small class="fw-bold mb-0"><i class="bi bi-layers me-1"></i>Material Usage</small>
+            </div>
+            <div class="card-body p-0" style="font-size: 0.85rem;">
+                {% if batch.material_usage.all %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Material</th>
+                                <th class="text-end">Quantity</th>
+                                <th>Unit</th>
+                                <th class="text-end">Cost</th>
+                                <th>Recorded By</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for usage in batch.material_usage.all %}
+                            <tr>
+                                <td class="fw-bold">{{ usage.material.name }}</td>
+                                <td class="text-end">{{ usage.quantity_used }}</td>
+                                <td>{{ usage.material.unit }}</td>
+                                <td class="text-end fw-bold text-success">UGX {{ usage.cost|floatformat:0 }}</td>
+                                <td>{% if usage.recorded_by %}{{ usage.recorded_by.get_full_name }}{% else %}N/A{% endif %}</td>
+                                <td>{{ usage.recorded_at|date:"d M Y" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <th colspan="3" class="text-end">Total Cost:</th>
+                                <th class="text-end text-primary">UGX {{ batch.actual_cost|floatformat:0 }}</th>
+                                <th colspan="2"></th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <i class="bi bi-layers text-muted" style="font-size: 1.5rem;"></i>
+                    <p class="text-muted mb-1 mt-1 small">No material usage recorded</p>
+                    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addMaterialUsageModal">
+                        <i class="bi bi-plus"></i> Add
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Batch Timeline -->
+    <div class="tab-pane" id="timeline" role="tabpanel" aria-labelledby="timeline-tab" tabindex="0">
+        <div class="card">
+            <div class="card-header py-1">
+                <small class="fw-bold mb-0"><i class="bi bi-clock-history me-1"></i>Timeline</small>
+            </div>
+            <div class="card-body py-2">
+                <div class="timeline">
+                    <div class="timeline-item {% if batch.status == 'planned' or batch.status == 'in_progress' or batch.status == 'curing' or batch.status == 'completed' %}active{% endif %}">
+                        <div class="timeline-marker bg-secondary"></div>
+                        <div class="timeline-content">
+                            <small class="text-muted">Created</small>
+                            <p class="mb-0 small fw-bold">{{ batch.created_at|date:"d M Y H:i" }}</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item {% if batch.status == 'in_progress' or batch.status == 'curing' or batch.status == 'completed' %}active{% endif %}">
+                        <div class="timeline-marker {% if batch.status == 'in_progress' or batch.status == 'curing' or batch.status == 'completed' %}bg-warning{% else %}bg-light border{% endif %}"></div>
+                        <div class="timeline-content">
+                            <small class="text-muted">In Progress</small>
+                            <p class="mb-0 small">{{ batch.production_date|date:"d M Y" }}</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item {% if batch.status == 'curing' or batch.status == 'completed' %}active{% endif %}">
+                        <div class="timeline-marker {% if batch.status == 'curing' or batch.status == 'completed' %}bg-info{% else %}bg-light border{% endif %}"></div>
+                        <div class="timeline-content">
+                            <small class="text-muted">Curing</small>
+                            <p class="mb-0 small">{% if batch.status == 'curing' or batch.status == 'completed' %}In progress{% else %}Pending{% endif %}</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item {% if batch.status == 'completed' %}active{% endif %}">
+                        <div class="timeline-marker {% if batch.status == 'completed' %}bg-success{% else %}bg-light border{% endif %}"></div>
+                        <div class="timeline-content">
+                            <small class="text-muted">Completed</small>
+                            <p class="mb-0 small">{% if batch.completion_date %}{{ batch.completion_date|date:"d M Y" }}{% else %}Pending{% endif %}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Update Status Modal -->
+<div class="modal fade" id="updateStatusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title"><i class="bi bi-arrow-repeat"></i> Update Batch Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="updateStatusForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Current Status</label>
+                        <input type="text" class="form-control" value="{{ batch.get_status_display }}" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">New Status *</label>
+                        <select class="form-select" name="status" id="batch_status" required>
+                            <option value="planned" {% if batch.status == 'planned' %}selected{% endif %}>Planned</option>
+                            <option value="in_progress" {% if batch.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                            <option value="curing" {% if batch.status == 'curing' %}selected{% endif %}>Curing</option>
+                            <option value="completed" {% if batch.status == 'completed' %}selected{% endif %}>Completed</option>
+                            <option value="cancelled" {% if batch.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Quantity Produced <span class="text-danger" id="qty_required_indicator" style="display:none;">*</span>
+                        </label>
+                        <input type="number" class="form-control" name="quantity_produced" id="quantity_produced_input" value="{{ batch.quantity_produced|default:'' }}" min="1">
+                        <small class="form-text text-muted">Required when marking as completed</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Defect Rate (%)</label>
+                        <input type="number" class="form-control" name="defect_rate" step="0.01" value="{{ batch.defect_rate|default:'' }}" min="0" max="100">
+                        <small class="form-text text-muted">Optional - calculates defective quantity automatically</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" onclick="updateStatus()">
+                    <i class="bi bi-save"></i> Update Status
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Material Usage Modal -->
+<div class="modal fade" id="addMaterialUsageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-layers"></i> Record Material Usage</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addMaterialUsageForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="batch_id" value="{{ batch.id }}">
+                    <div class="mb-3">
+                        <label class="form-label">Raw Material *</label>
+                        <select class="form-select" name="material" required>
+                            <option value="">Select Material</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Quantity Used *</label>
+                        <input type="number" class="form-control" name="quantity_used" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="submitMaterialUsage()">
+                    <i class="bi bi-save"></i> Record Usage
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timeline {
+    position: relative;
+    padding-left: 24px;
+}
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #dee2e6;
+}
+.timeline-item {
+    position: relative;
+    padding-bottom: 10px;
+}
+.timeline-item:last-child {
+    padding-bottom: 0;
+}
+.timeline-marker {
+    position: absolute;
+    left: -21px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    top: 3px;
+}
+.timeline-content {
+    padding-left: 3px;
+    font-size: 0.8rem;
+}
+.timeline-content p {
+    margin-bottom: 0;
+}
+</style>
+
+<script>
+function updateStatus() {
+    const form = document.getElementById('updateStatusForm');
+    const formData = new FormData(form);
+    
+    const status = formData.get('status');
+    const quantityProduced = formData.get('quantity_produced');
+    const defectRate = formData.get('defect_rate');
+    
+    if (status === 'completed') {
+        if (!quantityProduced || quantityProduced == '' || parseInt(quantityProduced) <= 0) {
+            alert('⚠️ Error: Cannot complete batch without setting quantity produced.\n\nPlease enter the quantity produced before marking as completed.');
+            document.querySelector('input[name="quantity_produced"]').focus();
+            return;
+        }
+    }
+    
+    const data = {
+        status: status,
+        quantity_produced: quantityProduced,
+        defect_rate: defectRate
+    };
+    
+    const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    
+    fetch("{% url 'production:batch_update_ajax' batch.id %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrftoken
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ ' + data.message);
+            location.reload();
+        } else {
+            alert('❌ Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('❌ Error updating batch: ' + error);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const statusSelect = document.getElementById('batch_status');
+    const quantityInput = document.getElementById('quantity_produced_input');
+    const qtyRequiredIndicator = document.getElementById('qty_required_indicator');
+    
+    if (statusSelect && quantityInput) {
+        function updateStatusUI() {
+            if (statusSelect.value === 'completed') {
+                if (qtyRequiredIndicator) {
+                    qtyRequiredIndicator.style.display = 'inline';
+                }
+                quantityInput.classList.add('border-warning');
+                const currentQty = parseInt(quantityInput.value) || 0;
+                if (currentQty <= 0) {
+                    quantityInput.classList.remove('border-warning');
+                    quantityInput.classList.add('border-danger');
+                }
+            } else {
+                if (qtyRequiredIndicator) {
+                    qtyRequiredIndicator.style.display = 'none';
+                }
+                quantityInput.classList.remove('border-warning', 'border-danger');
+            }
+        }
+        
+        statusSelect.addEventListener('change', function() {
+            updateStatusUI();
+            if (this.value === 'completed') {
+                const currentQty = parseInt(quantityInput.value) || 0;
+                if (currentQty <= 0) {
+                    alert('⚠️ Warning: Quantity produced is required when marking as completed.\n\nThis will add the good quantity (produced - defective) to product stock.');
+                    quantityInput.focus();
+                }
+            }
+        });
+        
+        quantityInput.addEventListener('input', function() {
+            if (statusSelect.value === 'completed') {
+                const currentQty = parseInt(this.value) || 0;
+                if (currentQty > 0) {
+                    this.classList.remove('border-danger');
+                    this.classList.add('border-success');
+                } else {
+                    this.classList.remove('border-success');
+                    this.classList.add('border-danger');
+                }
+            }
+        });
+        
+        updateStatusUI();
+    }
+    
+    // Load materials for dropdown
+    if (typeof loadMaterials === 'function') {
+        loadMaterials();
+    }
+});
+</script>
+{% endblock %}

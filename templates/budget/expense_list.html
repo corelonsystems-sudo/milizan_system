@@ -1,0 +1,372 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Expenses - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-receipt-cutoff"></i> Expenses</h1>
+            <p class="mb-0">Track and manage company expenses</p>
+        </div>
+        <div>
+            <button class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#createExpenseModal">
+                <i class="bi bi-plus-circle"></i> Record Expense
+            </button>
+            <a href="{% url 'budget:export_expenses_excel' %}" class="btn btn-outline-success">
+                <i class="bi bi-file-earmark-excel"></i> Export Excel
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon danger">
+                <i class="bi bi-receipt-cutoff"></i>
+            </div>
+            <div class="stat-value">{{ expenses.count }}</div>
+            <div class="stat-label">Total Expenses</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div class="stat-value">0</div>
+            <div class="stat-label">Pending Approval</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="stat-value">0</div>
+            <div class="stat-label">Paid</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon info">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+            <div class="stat-value">UGX 0</div>
+            <div class="stat-label">Total Amount</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <input type="text" class="form-control" id="searchExpense" placeholder="Search expense...">
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" id="filterType">
+                    <option value="">All Types</option>
+                    <option value="raw_materials">Raw Materials</option>
+                    <option value="utilities">Utilities</option>
+                    <option value="salaries">Salaries</option>
+                    <option value="transport">Transport</option>
+                    <option value="maintenance">Maintenance</option>
+                    <option value="marketing">Marketing</option>
+                    <option value="rent">Rent</option>
+                    <option value="equipment">Equipment</option>
+                    <option value="supplies">Office Supplies</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" id="filterStatus">
+                    <option value="">All Status</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="paid">Paid</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="date" class="form-control" id="filterDateFrom" placeholder="From date">
+            </div>
+            <div class="col-md-2">
+                <input type="date" class="form-control" id="filterDateTo" placeholder="To date">
+            </div>
+            <div class="col-md-1">
+                <button class="btn btn-secondary w-100" onclick="clearFilters()">
+                    <i class="bi bi-x-circle"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Expenses Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> All Expenses
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="expensesTable">
+                <thead>
+                    <tr>
+                        <th>Expense #</th>
+                        <th>Date</th>
+                        <th>Category</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Vendor</th>
+                        <th>Amount</th>
+                        <th>Payment Method</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                    <tr>
+                        <td><strong>{{ expense.expense_number }}</strong></td>
+                        <td>{{ expense.expense_date|date:"d M Y" }}</td>
+                        <td>{{ expense.category.name|default:"-" }}</td>
+                        <td><span class="badge bg-secondary">{{ expense.get_expense_type_display }}</span></td>
+                        <td>{{ expense.description|truncatewords:10 }}</td>
+                        <td>{{ expense.vendor|default:"-" }}</td>
+                        <td><strong class="text-danger">UGX {{ expense.amount|floatformat:0 }}</strong></td>
+                        <td>
+                            {% if expense.payment_method %}
+                            <span class="badge bg-info">{{ expense.get_payment_method_display }}</span>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if expense.status == 'paid' %}
+                            <span class="badge bg-success">Paid</span>
+                            {% elif expense.status == 'approved' %}
+                            <span class="badge bg-primary">Approved</span>
+                            {% elif expense.status == 'pending' %}
+                            <span class="badge bg-warning">Pending</span>
+                            {% elif expense.status == 'rejected' %}
+                            <span class="badge bg-danger">Rejected</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ expense.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'budget:expense_detail' expense.pk %}">Details</a>
+                            {% include 'budget/expense_actions.html' %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create Expense Modal -->
+<div class="modal fade" id="createExpenseModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Record New Expense</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createExpenseForm">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Expense Number *</label>
+                            <input type="text" class="form-control" name="expense_number" value="EXP-{{ expenses.count|add:1|stringformat:'04d' }}" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Expense Date *</label>
+                            <input type="date" class="form-control" name="expense_date" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Amount *</label>
+                            <input type="number" class="form-control" name="amount" step="0.01" min="0" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Category *</label>
+                            <select class="form-select" name="category" required id="categorySelect">
+                                <option value="">Select Category</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Expense Type *</label>
+                            <select class="form-select" name="expense_type" required>
+                                <option value="">Select Type</option>
+                                <option value="raw_materials">Raw Materials</option>
+                                <option value="utilities">Utilities</option>
+                                <option value="salaries">Salaries & Wages</option>
+                                <option value="transport">Transport</option>
+                                <option value="maintenance">Maintenance</option>
+                                <option value="marketing">Marketing</option>
+                                <option value="rent">Rent</option>
+                                <option value="equipment">Equipment</option>
+                                <option value="supplies">Office Supplies</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Budget (Optional)</label>
+                            <select class="form-select" name="budget" id="budgetSelect">
+                                <option value="">Select Budget</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Vendor/Supplier</label>
+                            <input type="text" class="form-control" name="vendor">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Payment Method</label>
+                            <select class="form-select" name="payment_method">
+                                <option value="">Select Method</option>
+                                <option value="cash">Cash</option>
+                                <option value="bank_transfer">Bank Transfer</option>
+                                <option value="mobile_money">Mobile Money</option>
+                                <option value="cheque">Cheque</option>
+                                <option value="card">Card</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Payment Reference</label>
+                            <input type="text" class="form-control" name="payment_reference" placeholder="Transaction ID, Cheque #, etc.">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status *</label>
+                            <select class="form-select" name="status" required>
+                                <option value="pending">Pending Approval</option>
+                                
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description *</label>
+                        <textarea class="form-control" name="description" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Additional Notes</label>
+                        <textarea class="form-control" name="notes" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitCreateExpense()">
+                    <i class="bi bi-save"></i> Record Expense
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize DataTable with proper configuration
+        $('#expensesTable').DataTable({
+            order: [[1, 'desc']],
+            pageLength: 25,
+            columnDefs: [
+                { orderable: false, targets: -1 } // Disable sorting on Actions column
+            ],
+            language: {
+                emptyTable: "No expenses recorded yet. Click 'Record Expense' to add one."
+            }
+        });
+        
+        // Load categories and budgets
+        loadCategories();
+        loadBudgets();
+        
+        // Set today's date as default
+        const dateInput = document.querySelector('input[name="expense_date"]');
+        if (dateInput) {
+            dateInput.valueAsDate = new Date();
+        }
+    });
+    
+    function loadCategories() {
+        fetch('/budget/ajax/categories/')
+            .then(response => response.json())
+            .then(data => {
+                const select = document.getElementById('categorySelect');
+                data.categories.forEach(cat => {
+                    const option = document.createElement('option');
+                    option.value = cat.id;
+                    option.textContent = cat.name;
+                    select.appendChild(option);
+                });
+            });
+    }
+    
+    function loadBudgets() {
+        fetch('/budget/ajax/budgets/')
+            .then(response => response.json())
+            .then(data => {
+                const select = document.getElementById('budgetSelect');
+                data.budgets.forEach(budget => {
+                    const option = document.createElement('option');
+                    option.value = budget.id;
+                    option.textContent = budget.name;
+                    select.appendChild(option);
+                });
+            });
+    }
+    
+    function submitCreateExpense() {
+        const form = document.getElementById('createExpenseForm');
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+        
+        fetch('/budget/ajax/expense/create/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Expense recorded successfully!');
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('Error recording expense: ' + error);
+        });
+    }
+    
+    function clearFilters() {
+        document.getElementById('searchExpense').value = '';
+        document.getElementById('filterType').value = '';
+        document.getElementById('filterStatus').value = '';
+        document.getElementById('filterDateFrom').value = '';
+        document.getElementById('filterDateTo').value = '';
+        $('#expensesTable').DataTable().search('').draw();
+    }
+</script>
+
+{% endblock %}

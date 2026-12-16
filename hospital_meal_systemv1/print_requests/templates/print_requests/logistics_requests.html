@@ -1,0 +1,715 @@
+{% extends "meal_requests/base.html" %}
+
+{% block title %}Print Requests{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+    <h1 class="page-title">
+        <i class="bi bi-printer"></i> Print Requests
+    </h1>
+</div>
+
+<style>
+.pr-stat-card {
+    background: transparent !important;
+    border: none !important;
+    padding: .1rem 1rem;
+}
+.pr-stat-card .stat-label {
+    font-size: 0.875rem;
+    color: #6c757d;
+    margin-bottom: 0.25rem;
+}
+.pr-stat-card .stat-value {
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: #212529;
+}
+/* Gray 1px right border on all but the last card */
+.row .col-lg-3:not(:last-child) .pr-stat-card {
+    border-right: 1px solid #dee2e6 !important;
+}
+.req-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    flex-wrap: wrap;
+}
+.req-section-heading .section-count {
+    font-size: .75rem;
+    font-weight: 600;
+    color: #6c757d;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 999px;
+    padding: .25rem .65rem;
+}
+.req-table th,
+.req-table td {
+    vertical-align: middle;
+}
+.req-table thead th {
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #6c757d;
+    white-space: nowrap;
+}
+.req-table .req-id {
+    font-weight: 600;
+    color: #212529;
+    white-space: nowrap;
+}
+.req-table .req-subtext {
+    display: block;
+    font-size: .78rem;
+    color: #6c757d;
+    margin-top: .1rem;
+}
+.req-table .req-name {
+    font-weight: 500;
+}
+.req-table .cell-center {
+    text-align: center;
+}
+.req-table .badge {
+    min-width: 74px;
+    font-weight: 500;
+}
+.req-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .4rem;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+.req-actions .btn {
+    white-space: nowrap;
+}
+.req-table .cell-icon {
+    color: #6c757d;
+    margin-right: .35rem;
+}
+.req-table .req-dept {
+    color: #495057;
+    white-space: nowrap;
+}
+.req-search {
+    max-width: 240px;
+}
+
+/* Request detail modal */
+.reqd-header {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: 1rem 1.25rem;
+    background: linear-gradient(135deg, var(--primary-dark, #A01518) 0%, var(--primary-color, #D11E20) 60%, var(--primary-light, #E53935) 100%);
+    color: #fff;
+}
+.reqd-header-icon {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    background: rgba(255, 255, 255, .18);
+    border-radius: .6rem;
+    flex-shrink: 0;
+}
+.reqd-header-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin: 0;
+    line-height: 1.2;
+}
+.reqd-header-sub {
+    font-size: .8rem;
+    opacity: .85;
+}
+.reqd-header .btn-close {
+    filter: invert(1) grayscale(1) brightness(2);
+    opacity: .9;
+}
+.reqd-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.1rem 1.5rem;
+    margin-bottom: 1rem;
+}
+.reqd-label {
+    font-size: .68rem;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #6c757d;
+    margin-bottom: .3rem;
+}
+.reqd-value {
+    font-size: .95rem;
+    font-weight: 700;
+    color: #212529;
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+}
+.reqd-value .cell-icon {
+    color: var(--primary-color, #D11E20);
+    font-size: 1rem;
+}
+.reqd-sub {
+    font-size: .82rem;
+    color: #6c757d;
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    margin-top: .15rem;
+}
+.reqd-count-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 .5rem;
+    background: #f1f3f5;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: .85rem;
+}
+.reqd-forms-title {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background: #fbf0f0;
+    border-radius: .5rem;
+    padding: .55rem .85rem;
+    font-weight: 700;
+    font-size: .9rem;
+    color: var(--primary-dark, #A01518);
+    margin-bottom: .25rem;
+}
+.reqd-table {
+    margin-bottom: 0;
+}
+.reqd-table thead th {
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #6c757d;
+    border-bottom: 1px solid #e9ecef;
+    padding: .5rem .5rem .5rem 0;
+}
+.reqd-table td {
+    border: none;
+    border-bottom: 1px solid #f1f3f5;
+    padding: .6rem .5rem .6rem 0;
+    vertical-align: middle;
+}
+.reqd-table .reqd-form-name {
+    font-weight: 500;
+    color: #333;
+}
+.reqd-table .reqd-form-name .cell-icon {
+    color: var(--primary-color, #D11E20);
+    margin-right: .4rem;
+}
+.reqd-qty {
+    display: inline-block;
+    min-width: 34px;
+    text-align: center;
+    background: #e8f5e9;
+    color: #2e7d32;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: .85rem;
+}
+#requestDetailModal .modal-content {
+    overflow: hidden;
+    border: 0;
+    border-radius: .65rem;
+}
+#requestDetailModal .modal-body {
+    padding: 1.25rem;
+}
+#requestDetailModal .modal-footer {
+    border-top: 1px solid #f1f3f5;
+    padding: .75rem 1.25rem;
+    justify-content: flex-end;
+}
+.req-filterbar {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+    padding: .65rem 1rem;
+    border-bottom: 1px solid #e9ecef;
+    background: #fbfbfa;
+}
+.req-filter-btn {
+    border: 1px solid #dfe3e6;
+    background: #fff;
+    color: #495057;
+    font-size: .78rem;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: .3rem .85rem;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+.req-filter-btn:hover {
+    border-color: #adb5bd;
+}
+.req-filter-btn.active {
+    background: #212529;
+    border-color: #212529;
+    color: #fff;
+}
+</style>
+
+<!-- Stats -->
+<div class="row mb-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="pr-stat-card">
+            <div class="stat-label">Awaiting Approval</div>
+            <div class="stat-value">{{ stats.pending }}</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="pr-stat-card">
+            <div class="stat-label">Ready to Print</div>
+            <div class="stat-value">{{ stats.ready }}</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="pr-stat-card">
+            <div class="stat-label">Fulfilled</div>
+            <div class="stat-value">{{ stats.fulfilled }}</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <div class="pr-stat-card">
+            <div class="stat-label">Total Requests</div>
+            <div class="stat-value">{{ stats.total }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- All requests -->
+<div class="card">
+    <div class="card-header">
+        <div class="req-section-heading">
+            <h5 class="mb-0"><i class="bi bi-list-check"></i> All Print Requests</h5>
+            <span class="section-count" id="reqCountChip">{{ requests|length }} request{{ requests|length|pluralize }}</span>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="req-filterbar">
+            <button type="button" class="req-filter-btn active" data-filter="all">All</button>
+            <button type="button" class="req-filter-btn" data-filter="pending">Awaiting Approval</button>
+            <button type="button" class="req-filter-btn" data-filter="ready">Ready to Print</button>
+            <button type="button" class="req-filter-btn" data-filter="fulfilled">Fulfilled</button>
+            <button type="button" class="req-filter-btn" data-filter="rejected">Rejected</button>
+            <input type="search" id="reqSearch" class="form-control form-control-sm req-search ms-auto"
+                   placeholder="Search requester, dept, #id...">
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-sm mb-0 req-table">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 70px;">Request</th>
+                        <th>Requester</th>
+                        <th style="width: 140px;">Department</th>
+                        <th class="cell-center" style="width: 110px;">Approval</th>
+                        <th style="width: 150px;">Submitted</th>
+                        <th class="cell-center" style="width: 110px;">Fulfilled</th>
+                        <th class="cell-center" style="width: 70px;">Items</th>
+                        <th class="text-end" style="width: 230px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in requests %}
+                    <tr data-req-group="{% if r.status == 'PENDING' %}pending{% elif r.status == 'REJECTED' %}rejected{% elif r.fulfilled %}fulfilled{% else %}ready{% endif %}"
+                        data-req-search="#{{ r.id }} {{ r.requester.get_full_name|default:r.requester.username|lower }} {{ r.requester.username|lower }} {{ r.requester_department|lower }}">
+                        <td>
+                            <span class="req-id">#{{ r.id }}</span>
+                        </td>
+                        <td>
+                            <i class="bi bi-person cell-icon"></i><span class="req-name">{{ r.requester.get_full_name|default:r.requester.username }}</span>
+                            <span class="req-subtext">
+                                {% if r.status == 'PENDING' %}Awaiting approval
+                                {% elif r.status == 'REJECTED' %}Rejected
+                                {% elif r.fulfilled %}Completed
+                                {% else %}Ready to print{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="req-dept"><i class="bi bi-building cell-icon"></i>{{ r.requester_department }}</span>
+                        </td>
+                        <td class="cell-center">
+                            {% if r.status == 'APPROVED' %}
+                                <span class="badge bg-success"><i class="bi bi-check-circle"></i> Approved</span>
+                            {% elif r.status == 'REJECTED' %}
+                                <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Rejected</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-clock"></i> Pending</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-nowrap"><i class="bi bi-calendar3 cell-icon"></i>{{ r.created_at|date:'M d, Y H:i' }}</td>
+                        <td class="cell-center">
+                            {% if r.fulfilled %}
+                                <span class="badge bg-success"><i class="bi bi-check-circle-fill"></i> Fulfilled</span>
+                            {% else %}
+                                <span class="badge bg-secondary"><i class="bi bi-x-circle"></i> Not yet</span>
+                            {% endif %}
+                        </td>
+                        <td class="cell-center">
+                            <strong>{{ r.items.all|length }}</strong>
+                        </td>
+                        <td>
+                            <div class="req-actions">
+                                <button type="button" class="btn btn-sm btn-outline-primary view-request-btn" data-bs-toggle="modal" data-bs-target="#requestDetailModal" data-request-id="{{ r.id }}">
+                                    <i class="bi bi-eye"></i> View
+                                </button>
+                                {% if can_moderate %}
+                                    {% if r.status == 'PENDING' %}
+                                    <form method="post" action="{% url 'print_requests:approve_print_request' r.id %}" class="d-inline m-0 confirm-submit-form" data-confirm-message="Approve Print Request #{{ r.id }} and send it to the print queue?">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="bi bi-check-lg"></i> Approve
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    {% if not r.fulfilled and r.status != 'REJECTED' %}
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ r.id }}">
+                                        <i class="bi bi-x-lg"></i> Reject
+                                    </button>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                            <p class="mt-2 mb-0">No print requests found.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    <tr id="reqFilterEmpty" class="d-none">
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                            <p class="mt-2 mb-0">No requests match this filter.</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Reject modals -->
+{% for r in requests %}
+<div class="modal fade" id="rejectModal{{ r.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Reject Print Request #{{ r.id }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'print_requests:reject_print_request' r.id %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <label class="form-label">Rejection Reason <small class="text-muted">(optional)</small></label>
+                    <textarea name="rejection_reason" class="form-control" rows="3" placeholder="Enter reason for rejection..."></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Reject Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Request Detail Modal -->
+<div class="modal fade" id="requestDetailModal" tabindex="-1" aria-labelledby="requestDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="reqd-header">
+                <div class="reqd-header-icon"><i class="bi bi-printer"></i></div>
+                <div class="flex-grow-1">
+                    <h5 class="reqd-header-title" id="requestDetailModalLabel">Request Details</h5>
+                    <span class="reqd-header-sub">Print Request Details</span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="requestDetailContent">
+                    <div class="text-center py-5 text-muted">
+                        Loading details...
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i> Close</button>
+                <span id="requestDetailActions"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const CAN_MODERATE = {% if can_moderate %}true{% else %}false{% endif %};
+    const APPROVE_URL_TEMPLATE = "{% url 'print_requests:approve_print_request' 0 %}";
+    const CSRF_TOKEN = "{{ csrf_token }}";
+
+    document.addEventListener('submit', function(event) {
+        const form = event.target.closest('.confirm-submit-form');
+        if (!form) return;
+        if (!confirm(form.dataset.confirmMessage || 'Are you sure?')) {
+            event.preventDefault();
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Status filter pills + search
+        const filterButtons = document.querySelectorAll('.req-filter-btn');
+        const requestRows = document.querySelectorAll('tr[data-req-group]');
+        const countChip = document.getElementById('reqCountChip');
+        const emptyRow = document.getElementById('reqFilterEmpty');
+        const searchInput = document.getElementById('reqSearch');
+        let activeFilter = 'all';
+
+        function applyRequestFilters() {
+            const query = (searchInput.value || '').trim().toLowerCase();
+            let visible = 0;
+            requestRows.forEach(function(row) {
+                const statusMatch = activeFilter === 'all' || row.dataset.reqGroup === activeFilter;
+                const searchMatch = !query || (row.dataset.reqSearch || '').includes(query);
+                const show = statusMatch && searchMatch;
+                row.classList.toggle('d-none', !show);
+                if (show) visible++;
+            });
+            countChip.textContent = visible + ' request' + (visible === 1 ? '' : 's');
+            if (emptyRow) {
+                emptyRow.classList.toggle('d-none', visible !== 0);
+            }
+        }
+
+        filterButtons.forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                filterButtons.forEach(function(b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                activeFilter = btn.dataset.filter;
+                applyRequestFilters();
+            });
+        });
+
+        if (searchInput) {
+            searchInput.addEventListener('input', applyRequestFilters);
+        }
+
+        const requestsData = {
+            {% for r in requests %}
+            {{ r.id }}: {
+                id: {{ r.id }},
+                requester_name: "{{ r.requester.get_full_name|default:r.requester.username|escapejs }}",
+                department: "{{ r.requester_department|escapejs }}",
+                created_at: "{{ r.created_at|date:'M d, Y H:i'|escapejs }}",
+                fulfilled: {% if r.fulfilled %}true{% else %}false{% endif %},
+                status: "{{ r.status|escapejs }}",
+                approved_by: "{% if r.approved_by %}{{ r.approved_by.get_full_name|default:r.approved_by.username|escapejs }}{% endif %}",
+                approved_at: "{{ r.approved_at|date:'M d, Y H:i'|default:''|escapejs }}",
+                rejection_reason: "{{ r.rejection_reason|escapejs }}",
+                items_count: {{ r.items.all|length }},
+                items: [
+                    {% for it in r.items.all %}
+                    {
+                        title: "{{ it.form.title|escapejs }}",
+                        copies: {{ it.copies }},
+                        pdf: {% if it.form.pdf %}"{{ it.form.pdf.url|escapejs }}"{% else %}""{% endif %}
+                    }{% if not forloop.last %},{% endif %}
+                    {% endfor %}
+                ]
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        };
+
+        const modal = document.getElementById('requestDetailModal');
+        const modalTitle = document.getElementById('requestDetailModalLabel');
+        const modalContent = document.getElementById('requestDetailContent');
+        const modalActions = document.getElementById('requestDetailActions');
+
+        document.querySelectorAll('.view-request-btn').forEach(function(button) {
+            button.addEventListener('click', function() {
+                const requestId = this.dataset.requestId;
+                const requestData = requestsData[requestId];
+
+                modalActions.innerHTML = '';
+                if (!requestData) {
+                    modalContent.innerHTML = '<div class="text-danger">Request details are unavailable.</div>';
+                    return;
+                }
+
+                modalTitle.textContent = 'Request #' + requestData.id;
+                const approvalHtml = requestData.status === 'APPROVED'
+                    ? `<i class="bi bi-shield-check cell-icon" style="color:#2e7d32;"></i><span class="badge bg-success">Approved</span>${requestData.approved_by ? '<span class="reqd-sub">by ' + requestData.approved_by + (requestData.approved_at ? ' on ' + requestData.approved_at : '') + '</span>' : ''}`
+                    : requestData.status === 'REJECTED'
+                        ? `<i class="bi bi-shield-x cell-icon" style="color:#c62828;"></i><span class="badge bg-danger">Rejected</span>${requestData.rejection_reason ? '<span class="reqd-sub">' + requestData.rejection_reason + '</span>' : ''}`
+                        : '<i class="bi bi-shield cell-icon" style="color:#f57f17;"></i><span class="badge bg-warning text-dark">Pending Approval</span>';
+
+                modalContent.innerHTML = `
+                    <div class="reqd-grid">
+                        <div>
+                            <div class="reqd-label">Requester</div>
+                            <div class="reqd-value"><i class="bi bi-person-fill cell-icon"></i>${requestData.requester_name}</div>
+                            <div class="reqd-sub"><i class="bi bi-square-fill" style="font-size:.6rem;"></i>${requestData.department}</div>
+                        </div>
+                        <div>
+                            <div class="reqd-label">Approval</div>
+                            <div class="reqd-value">${approvalHtml}</div>
+                        </div>
+                        <div>
+                            <div class="reqd-label">Date</div>
+                            <div class="reqd-value"><i class="bi bi-calendar3 cell-icon"></i>${requestData.created_at}</div>
+                        </div>
+                        <div>
+                            <div class="reqd-label">Forms</div>
+                            <div class="reqd-value"><i class="bi bi-file-earmark-text cell-icon"></i><span class="reqd-count-chip">${requestData.items_count}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="reqd-forms-title"><i class="bi bi-file-earmark-text-fill"></i> Forms to Print</div>
+                    <div class="table-responsive">
+                        <table class="reqd-table">
+                            <thead>
+                                <tr>
+                                    <th>Form</th>
+                                    <th class="text-center" style="width: 80px;">Qty</th>
+                                    <th class="text-center" style="width: 100px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${requestData.items.map((item, index) => `
+                                    <tr>
+                                        <td><span class="reqd-form-name"><i class="bi bi-file-earmark-medical cell-icon"></i>${item.title}</span></td>
+                                        <td class="text-center"><span class="reqd-qty">${item.copies}</span></td>
+                                        <td class="text-center">
+                                            ${item.pdf ? `<button type="button" class="btn btn-sm btn-primary print-item-btn" data-item-index="${index}" data-item-copies="${item.copies}" data-item-title="${item.title}"><i class="bi bi-printer"></i> Print</button>` : '<span class="text-muted" style="font-size: 0.85rem;">—</span>'}
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>`;
+
+                // Footer actions: Print all + (staff) approve / reject
+                let actionsHtml = '';
+                if (requestData.items.some(item => item.pdf)) {
+                    actionsHtml += `
+                        <button type="button" class="btn btn-primary" id="printAllItemsBtn">
+                            <i class="bi bi-printer"></i> Print
+                        </button>`;
+                }
+                if (CAN_MODERATE) {
+                    if (requestData.status === 'PENDING') {
+                        actionsHtml += `
+                            <form method="post" class="d-inline m-0 confirm-submit-form"
+                                  action="${APPROVE_URL_TEMPLATE.replace('/0/', '/' + requestData.id + '/')}"
+                                  data-confirm-message="Approve Print Request #${requestData.id} and send it to the print queue?">
+                                <input type="hidden" name="csrfmiddlewaretoken" value="${CSRF_TOKEN}">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-check-circle"></i> Approve Request
+                                </button>
+                            </form>`;
+                    }
+                    if (!requestData.fulfilled && requestData.status !== 'REJECTED') {
+                        actionsHtml += `
+                            <button type="button" class="btn btn-outline-danger ms-2"
+                                    onclick="openRejectModal(${requestData.id})">
+                                <i class="bi bi-x-lg"></i> Reject
+                            </button>`;
+                    }
+                }
+                modalActions.innerHTML = actionsHtml;
+
+                function printItemPdf(pdfUrl, copies, title) {
+                    const fileExt = (pdfUrl.split('.').pop() || 'pdf').toLowerCase();
+                    if (fileExt === 'pdf') {
+                        const w = window.open(pdfUrl, '_blank');
+                        if (!w) {
+                            alert('Your browser blocked the popup. Please allow pop-ups for this site and try again.');
+                            return;
+                        }
+                        w.addEventListener('load', function() {
+                            setTimeout(function() { w.print(); }, 300);
+                        });
+                    } else {
+                        const previewBase = '{% url "print_requests:print_preview" %}';
+                        const previewUrl = previewBase + '?pdf_url=' + encodeURIComponent(pdfUrl) +
+                            '&copies=' + encodeURIComponent(copies) +
+                            '&title=' + encodeURIComponent(title) +
+                            '&file_ext=' + encodeURIComponent(fileExt);
+                        const w = window.open(previewUrl, 'PrintPreview', 'width=900,height=700,toolbar=0,menubar=0,location=0,status=0,scrollbars=1,resizable=1');
+                        if (!w) {
+                            alert('Your browser blocked the popup. Please allow pop-ups for this site and try again.');
+                        }
+                    }
+                }
+
+                modalContent.querySelectorAll('.print-item-btn').forEach(function(button) {
+                    button.addEventListener('click', function() {
+                        const item = requestData.items[parseInt(this.dataset.itemIndex, 10)];
+                        if (item && item.pdf) {
+                            printItemPdf(item.pdf, this.dataset.itemCopies, this.dataset.itemTitle);
+                        }
+                    });
+                });
+
+                const printAllBtn = document.getElementById('printAllItemsBtn');
+                if (printAllBtn) {
+                    printAllBtn.addEventListener('click', function() {
+                        let delay = 0;
+                        requestData.items.forEach(function(item) {
+                            if (item.pdf) {
+                                setTimeout(function() { printItemPdf(item.pdf, item.copies, item.title); }, delay);
+                                delay += 400;
+                            }
+                        });
+                    });
+                }
+            });
+        });
+    });
+
+    function openRejectModal(requestId) {
+        const detailEl = document.getElementById('requestDetailModal');
+        const detailModal = bootstrap.Modal.getInstance(detailEl);
+        const rejectEl = document.getElementById('rejectModal' + requestId);
+        if (!rejectEl) {
+            return;
+        }
+        const showReject = function() {
+            bootstrap.Modal.getOrCreateInstance(rejectEl).show();
+        };
+        if (detailModal) {
+            detailEl.addEventListener('hidden.bs.modal', showReject, { once: true });
+            detailModal.hide();
+        } else {
+            showReject();
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,904 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+{{ block.super }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Don't set default date values - let the 'this_month' filter handle it
+    // Date pickers can be used for custom filtering
+    
+    // Initialize DataTable
+    const salesTable = $('#salesTable').DataTable({
+        processing: true,
+        serverSide: true,
+        ajax: {
+            url: '{% url "sales:ajax_sales_list" %}',
+            type: 'GET',
+            data: function(d) {
+                // Use this_month by default to show all current month sales
+                d.date_range = $('#startDate').val() && $('#endDate').val() ? 'custom' : 'this_month';
+                d.start_date = $('#startDate').val();
+                d.end_date = $('#endDate').val();
+                d.status = $('#filterStatus').val();
+                d.search = $('#searchSale').val();
+            }
+        },
+        columns: [
+            { data: 'sale_number' },
+            { data: 'sale_date' },
+            { data: 'customer_name' },
+            { 
+                data: 'total_amount',
+                render: function(data) {
+                    return 'UGX ' + parseFloat(data).toLocaleString();
+                }
+            },
+            { 
+                data: 'status',
+                render: function(data) {
+                    let className = 'secondary';
+                    if (data === 'delivered') className = 'success';
+                    else if (data === 'cancelled') className = 'danger';
+                    else if (data === 'confirmed') className = 'info';
+                    return `<span class="badge bg-${className}">${data.charAt(0).toUpperCase() + data.slice(1)}</span>`;
+                }
+            },
+            {
+                data: 'actions',
+                orderable: false,
+                searchable: false
+            }
+        ],
+        order: [[1, 'desc']],
+        drawCallback: function() {
+            // Update statistics when table is updated
+            updateDashboardStats();
+        }
+    });
+    
+    // Quick filter buttons
+    $('.quick-filter').on('click', function() {
+        $('.quick-filter').removeClass('active');
+        $(this).addClass('active');
+        
+        const range = $(this).data('range');
+        const endDate = new Date();
+        let startDate = new Date();
+        
+        switch(range) {
+            case 'today':
+                startDate = new Date();
+                break;
+            case 'this_week':
+                startDate.setDate(endDate.getDate() - endDate.getDay());
+                break;
+            case 'this_month':
+                startDate = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
+                break;
+            case 'last_month':
+                startDate = new Date(endDate.getFullYear(), endDate.getMonth() - 1, 1);
+                endDate.setTime(new Date(endDate.getFullYear(), endDate.getMonth(), 0).getTime());
+                break;
+            case 'this_year':
+                startDate = new Date(endDate.getFullYear(), 0, 1);
+                break;
+        }
+        
+        $('#startDate').val(startDate.toISOString().split('T')[0]);
+        $('#endDate').val(endDate.toISOString().split('T')[0]);
+        salesTable.ajax.reload();
+    });
+    
+    // Refresh table when filters change
+    $('#salesFilterForm').on('submit', function(e) {
+        e.preventDefault();
+        salesTable.ajax.reload();
+    });
+    
+    // Reset filters
+    $('#resetFilters').on('click', function() {
+        $('#salesFilterForm')[0].reset();
+        $('.quick-filter').removeClass('active');
+        $('.quick-filter[data-range="this_month"]').addClass('active');
+        
+        // Reset to this month
+        const today = new Date();
+        const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+        $('#startDate').val(firstDayOfMonth.toISOString().split('T')[0]);
+        $('#endDate').val(today.toISOString().split('T')[0]);
+        $('#searchSale').val('');
+        $('#filterStatus').val('');
+        
+        salesTable.ajax.reload();
+    });
+    
+    // Search input with debounce
+    let searchTimeout;
+    $('#searchSale').on('keyup', function() {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(function() {
+            salesTable.ajax.reload();
+        }, 500);
+    });
+    
+    // Update dashboard statistics
+    function updateDashboardStats() {
+        $.ajax({
+            url: '{% url "sales:ajax_dashboard_stats" %}',
+            data: {
+                date_range: $('#startDate').val() && $('#endDate').val() ? 'custom' : 'this_month',
+                start_date: $('#startDate').val(),
+                end_date: $('#endDate').val(),
+                status: $('#filterStatus').val()
+            },
+            success: function(response) {
+                $('#monthlySales').text(response.monthly_sales.toLocaleString());
+                $('#completedOrders').text(response.completed_orders);
+                $('#pendingOrders').text(response.pending_orders);
+                $('#avgOrderValue').text(response.avg_order_value.toLocaleString());
+            },
+            error: function() {
+                console.error('Failed to update dashboard stats');
+            }
+        });
+    }
+    
+    // Export to Excel
+    $('#exportExcel').on('click', function(e) {
+        e.preventDefault();
+        const params = new URLSearchParams({
+            date_range: $('#startDate').val() && $('#endDate').val() ? 'custom' : 'this_month',
+            start_date: $('#startDate').val() || '',
+            end_date: $('#endDate').val() || '',
+            status: $('#filterStatus').val(),
+            search: $('#searchSale').val(),
+            export: 'excel'
+        });
+        window.location.href = `{% url 'sales:export_sales' %}?${params.toString()}`;
+    });
+    
+    // Initial load
+    updateDashboardStats();
+});
+
+// Existing functions
+function viewSale(saleId) {
+    // Your existing viewSale implementation
+}
+
+function editSale(saleId) {
+    // Your existing editSale implementation
+}
+
+function clearFilters() {
+    $('#salesFilterForm')[0].reset();
+    $('.quick-filter').removeClass('active');
+    $('.quick-filter[data-range="this_month"]').addClass('active');
+    
+    const today = new Date();
+    const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    $('#startDate').val(firstDayOfMonth.toISOString().split('T')[0]);
+    $('#endDate').val(today.toISOString().split('T')[0]);
+    $('#searchSale').val('');
+    $('#filterStatus').val('');
+    
+    $('#salesTable').DataTable().ajax.reload();
+}
+
+function addSaleToTable(sale) {
+    // Your existing addSaleToTable implementation
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-cart-check"></i> Sales Orders</h1>
+            <p class="mb-0">Manage all sales transactions and view key metrics</p>
+        </div>
+        <div>
+            <button class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#addSaleModal">
+                <i class="bi bi-plus-circle"></i> New Sale
+            </button>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                    <i class="bi bi-download"></i> Export
+                </button>
+                <ul class="dropdown-menu">
+                    <li><a class="dropdown-item" href="{% url 'sales:export_sales_excel' %}"><i class="bi bi-file-earmark-excel"></i> Excel</a></li>
+                    <li><a class="dropdown-item" href="#" id="exportPdf"><i class="bi bi-file-pdf"></i> PDF</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Compact Analytics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon primary">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">UGX <span id="monthlySales">0</span></div>
+                <div class="stat-label">Total Sales</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value" id="completedOrders">0</div>
+                <div class="stat-label">Completed Orders</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-clock-history"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value" id="pendingOrders">0</div>
+                <div class="stat-label">Pending Orders</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon info">
+                <i class="bi bi-graph-up"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">UGX <span id="avgOrderValue">0</span></div>
+                <div class="stat-label">Avg Order Value</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-header">
+        <i class="bi bi-funnel"></i> Filter Sales
+    </div>
+    <div class="card-body">
+        <form id="salesFilterForm">
+            <div class="row g-3">
+                <div class="col-lg-3 col-md-6">
+                    <label class="form-label">Search</label>
+                    <input type="text" class="form-control" id="searchSale" placeholder="Sale number or customer...">
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <label class="form-label">From Date</label>
+                    <input type="date" class="form-control" id="startDate">
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <label class="form-label">To Date</label>
+                    <input type="date" class="form-control" id="endDate">
+                </div>
+                <div class="col-lg-2 col-md-6">
+                    <label class="form-label">Status</label>
+                    <select class="form-select" id="filterStatus">
+                        <option value="">All Statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-6 d-flex align-items-end gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-funnel-fill"></i> Apply
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" id="resetFilters">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </button>
+                </div>
+            </div>
+            
+        </form>
+    </div>
+</div>
+
+<!-- Sales Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> All Sales Orders
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="salesTable">
+                <thead>
+                    <tr>
+                        <th>Sale #</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Total Amount</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="6" class="text-center">Loading sales data...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Sale Modal -->
+<div class="modal fade" id="addSaleModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-cart-plus"></i> New Sale Order</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addSaleForm">
+                    {% csrf_token %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Sale number will be auto-generated
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Customer *</label>
+                            <select class="form-select" name="customer" required>
+                                <option value="">Select Customer</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Sale Date *</label>
+                            <input type="date" class="form-control" name="sale_date" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">Delivery Address</label>
+                            <textarea class="form-control" name="delivery_address" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Status *</label>
+                            <select class="form-select" name="status" required>
+                                <option value="pending">Pending</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="delivered">Delivered</option>
+                            </select>
+                        </div>
+                    </div>
+                    <hr>
+                    <h6>Sale Items</h6>
+                    <div id="saleItemsContainer">
+                        <div class="row sale-item mb-2 align-items-end">
+                            <div class="col-md-3">
+                                <label class="form-label">Product</label>
+                                <select class="form-select product-select" name="product[]" required onchange="loadBatches(this)">
+                                    <option value="">Select Product</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Batch</label>
+                                <select class="form-select batch-select" name="batch[]">
+                                    <option value="">Select Batch</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Quantity</label>
+                                <input type="number" class="form-control" name="quantity[]" placeholder="Qty" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Unit Price</label>
+                                <input type="number" class="form-control" name="unit_price[]" placeholder="Price" step="0.01" required>
+                            </div>
+                            <div class="col-md-1">
+                                <label class="form-label">Disc %</label>
+                                <input type="number" class="form-control" name="discount[]" placeholder="0" step="0.01" value="0">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Action</label>
+                                <button type="button" class="btn btn-danger btn-sm w-100" onclick="removeSaleItem(this)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-success" onclick="addSaleItem()">
+                        <i class="bi bi-plus-circle"></i> Add Another Item
+                    </button>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitSaleForm(this)">
+                    <i class="bi bi-save"></i> Create Sale
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Sale Modal (pending sales only) -->
+<div class="modal fade" id="editSaleModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title"><i class="bi bi-pencil"></i> Edit Sale <span id="edit_sale_number"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editSaleForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="sale_id" id="edit_sale_id">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i> Only pending sales can be edited. Status changes are done from the sale detail page.
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Customer *</label>
+                            <select class="form-select" name="customer" id="edit_customer" required>
+                                <option value="">Select Customer</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Sale Date *</label>
+                            <input type="date" class="form-control" name="sale_date" id="edit_sale_date" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">Delivery Address</label>
+                            <textarea class="form-control" name="delivery_address" id="edit_delivery_address" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Notes</label>
+                            <textarea class="form-control" name="notes" id="edit_notes" rows="2"></textarea>
+                        </div>
+                    </div>
+                    <hr>
+                    <h6>Sale Items</h6>
+                    <div id="editSaleItemsContainer"></div>
+                    <button type="button" class="btn btn-sm btn-success" onclick="addEditSaleItem()">
+                        <i class="bi bi-plus-circle"></i> Add Another Item
+                    </button>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" onclick="submitEditSale()">
+                    <i class="bi bi-save"></i> Update Sale
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Sale Modal -->
+<div class="modal fade" id="viewSaleModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-eye"></i> Sale Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="saleDetailsContent">
+                <!-- Sale details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function viewSale(saleId) {
+    // Load sale details via AJAX
+    fetch(`/sales/ajax/sale/${saleId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('saleDetailsContent').innerHTML = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Sale Number:</strong> ${data.sale.sale_number}</p>
+                            <p><strong>Customer:</strong> ${data.sale.customer_name}</p>
+                            <p><strong>Date:</strong> ${data.sale.sale_date}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Status:</strong> <span class="badge bg-info">${data.sale.status}</span></p>
+                            <p><strong>Total:</strong> UGX ${data.sale.total_amount}</p>
+                        </div>
+                    </div>
+                    <hr>
+                    <h6>Items:</h6>
+                    <table class="table table-sm">
+                        <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
+                        <tbody>
+                            ${data.sale.items.map(item => `
+                                <tr>
+                                    <td>${item.product_name}</td>
+                                    <td>${item.quantity}</td>
+                                    <td>UGX ${item.unit_price}</td>
+                                    <td>UGX ${item.total_price}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+                new bootstrap.Modal(document.getElementById('viewSaleModal')).show();
+            }
+        });
+}
+
+let editSaleProducts = [];
+let editSaleItemCount = 0;
+
+function editSale(saleId) {
+    fetch(`/sales/ajax/sale/${saleId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (!data.success) {
+                alert('Error loading sale: ' + (data.message || 'Unknown error'));
+                return;
+            }
+            const sale = data.sale;
+            if (sale.status !== 'pending') {
+                alert(`Only pending sales can be edited. This sale is ${sale.status_display}.`);
+                return;
+            }
+
+            document.getElementById('edit_sale_id').value = sale.id;
+            document.getElementById('edit_sale_number').textContent = sale.sale_number;
+            document.getElementById('edit_sale_date').value = sale.sale_date;
+            document.getElementById('edit_delivery_address').value = sale.delivery_address || '';
+            document.getElementById('edit_notes').value = sale.notes || '';
+
+            // Load customers then select the sale's customer
+            fetch('/sales/ajax/customers/')
+                .then(r => r.json())
+                .then(cdata => {
+                    const select = document.getElementById('edit_customer');
+                    select.innerHTML = '<option value="">Select Customer</option>';
+                    cdata.customers.forEach(c => {
+                        select.innerHTML += `<option value="${c.id}">${c.name} - ${c.phone || ''}</option>`;
+                    });
+                    select.value = sale.customer_id;
+                });
+
+            // Load products then build item rows
+            fetch('/production/ajax/products/')
+                .then(r => r.json())
+                .then(pdata => {
+                    editSaleProducts = pdata.products || [];
+                    const container = document.getElementById('editSaleItemsContainer');
+                    container.innerHTML = '';
+                    sale.items.forEach(item => addEditSaleItemRow(item));
+                    if (sale.items.length === 0) addEditSaleItemRow(null);
+                    new bootstrap.Modal(document.getElementById('editSaleModal')).show();
+                });
+        })
+        .catch(error => alert('Error loading sale: ' + error));
+}
+
+function addEditSaleItemRow(item) {
+    const container = document.getElementById('editSaleItemsContainer');
+    const row = document.createElement('div');
+    row.className = 'row sale-item mb-2 align-items-end';
+    row.dataset.itemId = item ? item.id : '';
+
+    let productOptions = '<option value="">Select Product</option>';
+    editSaleProducts.forEach(p => {
+        const stock = p.available_stock || 0;
+        productOptions += `<option value="${p.id}" data-price="${p.unit_price}" data-stock="${stock}">${p.name} - UGX ${parseFloat(p.unit_price).toLocaleString()} (Stock: ${stock})</option>`;
+    });
+
+    row.innerHTML = `
+        <div class="col-md-3">
+            <label class="form-label">Product</label>
+            <select class="form-select product-select" name="product[]" required onchange="loadBatches(this)">${productOptions}</select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Batch</label>
+            <select class="form-select batch-select" name="batch[]"><option value="">Select Batch</option></select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Quantity</label>
+            <input type="number" class="form-control" name="quantity[]" placeholder="Qty" required>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Unit Price</label>
+            <input type="number" class="form-control" name="unit_price[]" placeholder="Price" step="0.01" required>
+        </div>
+        <div class="col-md-1">
+            <label class="form-label">Disc %</label>
+            <input type="number" class="form-control" name="discount[]" placeholder="0" step="0.01" value="0">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Action</label>
+            <button type="button" class="btn btn-danger btn-sm w-100" onclick="removeEditSaleItem(this)">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+    `;
+    container.appendChild(row);
+
+    if (item) {
+        const productSelect = row.querySelector('.product-select');
+        productSelect.value = item.product_id;
+        productSelect.dispatchEvent(new Event('change'));
+        row.querySelector('input[name="quantity[]"]').value = item.quantity;
+        row.querySelector('input[name="unit_price[]"]').value = item.unit_price;
+        row.querySelector('input[name="discount[]"]').value = item.discount_percent || 0;
+        if (item.batch_id) {
+            const batchSelect = row.querySelector('.batch-select');
+            let attempts = 0;
+            const trySetBatch = () => {
+                if (batchSelect.value !== undefined && [...batchSelect.options].some(o => o.value == item.batch_id)) {
+                    batchSelect.value = item.batch_id;
+                } else if (++attempts < 20) {
+                    setTimeout(trySetBatch, 150);
+                }
+            };
+            trySetBatch();
+        }
+    }
+}
+
+function addEditSaleItem() {
+    addEditSaleItemRow(null);
+}
+
+function removeEditSaleItem(btn) {
+    const container = document.getElementById('editSaleItemsContainer');
+    if (container.children.length > 1) {
+        btn.closest('.sale-item').remove();
+    } else {
+        alert('At least one item is required');
+    }
+}
+
+function submitEditSale() {
+    const saleId = document.getElementById('edit_sale_id').value;
+    const data = getFormData('editSaleForm');
+    delete data.sale_id;
+    submitAjaxForm(`/sales/ajax/sale/${saleId}/update/`, data, (response) => {
+        bootstrap.Modal.getInstance(document.getElementById('editSaleModal')).hide();
+        setTimeout(() => location.reload(), 800);
+    });
+}
+
+function clearFilters() {
+    document.getElementById('searchSale').value = '';
+    document.getElementById('filterStatus').value = '';
+    document.getElementById('filterDate').value = '';
+}
+
+// Dynamically add new sale to table (avoids slow page reload)
+function addSaleToTable(sale) {
+    const tbody = document.querySelector('table tbody');
+    if (!tbody) {
+        location.reload(); // Fallback if table not found
+        return;
+    }
+    
+    // Format status badge
+    let statusBadge;
+    switch(sale.status) {
+        case 'pending':
+            statusBadge = '<span class="status-badge status-pending">Pending</span>';
+            break;
+        case 'confirmed':
+            statusBadge = '<span class="badge bg-info">Confirmed</span>';
+            break;
+        case 'delivered':
+            statusBadge = '<span class="status-badge status-completed">Delivered</span>';
+            break;
+        default:
+            statusBadge = '<span class="status-badge status-cancelled">Cancelled</span>';
+    }
+    
+    // Format date
+    const dateObj = new Date(sale.sale_date);
+    const formattedDate = dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    
+    // Format amount
+    const formattedAmount = parseFloat(sale.total_amount).toLocaleString('en-US', { minimumFractionDigits: 0 });
+    
+    // Create new row
+    const newRow = `
+        <tr class="table-success">
+            <td><strong>${sale.sale_number}</strong></td>
+            <td>${sale.customer_name}</td>
+            <td>${formattedDate}</td>
+            <td>- items</td>
+            <td><strong>UGX ${formattedAmount}</strong></td>
+            <td>${statusBadge}</td>
+            <td>
+                <button class="btn btn-sm btn-info" onclick="viewSale(${sale.id})">
+                    <i class="bi bi-eye"></i>
+                </button>
+                <button class="btn btn-sm btn-warning" onclick="editSale(${sale.id})">
+                    <i class="bi bi-pencil"></i>
+                </button>
+                <a href="{% url 'billing:invoice_list' %}" class="btn btn-sm btn-success">
+                    <i class="bi bi-receipt"></i>
+                </a>
+            </td>
+        </tr>
+    `;
+    
+    // Add to top of table
+    tbody.insertAdjacentHTML('afterbegin', newRow);
+    
+    // Remove highlight after animation
+    setTimeout(() => {
+        tbody.querySelector('tr').classList.remove('table-success');
+    }, 2000);
+}
+
+// Load batches when product is selected
+function loadBatches(productSelect) {
+    const productId = productSelect.value;
+    const row = productSelect.closest('.sale-item');
+    const batchSelect = row.querySelector('.batch-select');
+    
+    // Reset batch select
+    batchSelect.innerHTML = '<option value="">No Batch</option>';
+    
+    if (!productId) return;
+    
+    // Auto-fill unit price
+    const selectedOption = productSelect.options[productSelect.selectedIndex];
+    const price = selectedOption.dataset.price;
+    if (price) {
+        row.querySelector('input[name="unit_price[]"]').value = price;
+    }
+    
+    // Load batches for this product
+    fetch(`/sales/ajax/product/${productId}/batches/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.batches && data.batches.length > 0) {
+                batchSelect.innerHTML = '<option value="">Select Batch (Optional)</option>';
+                data.batches.forEach(batch => {
+                    batchSelect.innerHTML += `<option value="${batch.id}">${batch.batch_number} - Avail: ${batch.quantity_available} (${batch.production_date})</option>`;
+                });
+            } else {
+                batchSelect.innerHTML = '<option value="">No batches available</option>';
+            }
+        })
+        .catch(error => {
+            console.error('Error loading batches:', error);
+            batchSelect.innerHTML = '<option value="">Error loading batches</option>';
+        });
+}
+
+// Add new sale item row
+function addSaleItem() {
+    const container = document.getElementById('saleItemsContainer');
+    const newRow = document.createElement('div');
+    newRow.className = 'row sale-item mb-2 align-items-end';
+    newRow.innerHTML = `
+        <div class="col-md-3">
+            <label class="form-label">Product</label>
+            <select class="form-select product-select" name="product[]" required onchange="loadBatches(this)">
+                <option value="">Select Product</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Batch</label>
+            <select class="form-select batch-select" name="batch[]">
+                <option value="">Select Batch</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Quantity</label>
+            <input type="number" class="form-control" name="quantity[]" placeholder="Qty" required>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Unit Price</label>
+            <input type="number" class="form-control" name="unit_price[]" placeholder="Price" step="0.01" required>
+        </div>
+        <div class="col-md-1">
+            <label class="form-label">Disc %</label>
+            <input type="number" class="form-control" name="discount[]" placeholder="0" step="0.01" value="0">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Action</label>
+            <button type="button" class="btn btn-danger btn-sm w-100" onclick="removeSaleItem(this)">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+    `;
+    container.appendChild(newRow);
+    
+    // Load products into the new select
+    loadProductsIntoSelect(newRow.querySelector('.product-select'));
+}
+
+// Remove sale item row
+function removeSaleItem(btn) {
+    const row = btn.closest('.sale-item');
+    const container = document.getElementById('saleItemsContainer');
+    if (container.children.length > 1) {
+        row.remove();
+    } else {
+        alert('At least one item is required');
+    }
+}
+
+// Load products into a select element
+function loadProductsIntoSelect(select) {
+    fetch('/production/ajax/products/')
+        .then(response => response.json())
+        .then(data => {
+            select.innerHTML = '<option value="">Select Product</option>';
+            data.products.forEach(product => {
+                const price = parseFloat(product.unit_price).toLocaleString();
+                const stock = product.available_stock || 0;
+                select.innerHTML += `<option value="${product.id}" data-price="${product.unit_price}" data-stock="${stock}">${product.name} - UGX ${price} (Stock: ${stock})</option>`;
+            });
+        })
+        .catch(error => console.error('Error loading products:', error));
+}
+
+// Set today's date as default and load data
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.querySelector('input[name="sale_date"]').value = today;
+    
+    // Load products and customers when modal opens
+    const addSaleModal = document.getElementById('addSaleModal');
+    if (addSaleModal) {
+        addSaleModal.addEventListener('show.bs.modal', function() {
+            console.log('Sale modal opened - loading data');
+            
+            // Load products
+            fetch('/production/ajax/products/')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Products loaded:', data.products.length);
+                    const selects = document.querySelectorAll('#addSaleForm select.product-select');
+                    selects.forEach(select => {
+                        select.innerHTML = '<option value="">Select Product</option>';
+                        data.products.forEach(product => {
+                            const price = parseFloat(product.unit_price).toLocaleString();
+                            const stock = product.available_stock || 0;
+                            select.innerHTML += `<option value="${product.id}" data-price="${product.unit_price}" data-stock="${stock}">${product.name} - UGX ${price} (Stock: ${stock})</option>`;
+                        });
+                    });
+                })
+                .catch(error => console.error('Error loading products:', error));
+            
+            // Load customers
+            fetch('/sales/ajax/customers/')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Customers loaded:', data.customers.length);
+                    const select = document.querySelector('#addSaleForm select[name="customer"]');
+                    if (select) {
+                        select.innerHTML = '<option value="">Select Customer</option>';
+                        data.customers.forEach(customer => {
+                            select.innerHTML += `<option value="${customer.id}">${customer.name} - ${customer.phone}</option>`;
+                        });
+                    }
+                })
+                .catch(error => console.error('Error loading customers:', error));
+        });
+    }
+});
+</script>
+{% endblock %}

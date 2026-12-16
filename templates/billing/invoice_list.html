@@ -1,0 +1,697 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Invoices - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-receipt"></i> Invoices</h1>
+            <p class="mb-0">Manage invoices and track payments</p>
+        </div>
+        <div>
+            <button class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#createInvoiceModal">
+                <i class="bi bi-plus-circle"></i> New Invoice
+            </button>
+            <a href="{% url 'billing:export_invoices_excel' %}" class="btn btn-outline-success">
+                <i class="bi bi-file-earmark-excel"></i> Export Excel
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <input type="text" class="form-control" id="searchInvoice" placeholder="Search invoice number...">
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="filterStatus">
+                    <option value="">All Status</option>
+                    <option value="sent">Sent</option>
+                    <option value="paid">Paid</option>
+                    <option value="partially_paid">Partially Paid</option>
+                    <option value="overdue">Overdue</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="date" class="form-control" id="filterDate" placeholder="Filter by date">
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-secondary w-100" onclick="clearFilters()">
+                    <i class="bi bi-x-circle"></i> Clear Filters
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Invoices Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> All Invoices
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="invoicesTable">
+                <thead>
+                    <tr>
+                        <th>Invoice #</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Due Date</th>
+                        <th>Total Amount</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for invoice in invoices %}
+                    <tr>
+                        <td><strong>{{ invoice.invoice_number }}</strong></td>
+                        <td>{{ invoice.sale.customer.name }}</td>
+                        <td>{{ invoice.invoice_date|date:"d M Y" }}</td>
+                        <td>{{ invoice.due_date|date:"d M Y" }}</td>
+                        <td><strong>UGX {{ invoice.total_amount|floatformat:0 }}</strong></td>
+                        <td>
+                            {% if invoice.status == 'paid' %}
+                            <span class="status-badge status-completed">Paid</span>
+                            {% elif invoice.status == 'partially_paid' %}
+                            <span class="status-badge status-pending">Partial</span>
+                            {% elif invoice.status == 'overdue' %}
+                            <span class="status-badge status-cancelled">Overdue</span>
+                            {% else %}
+                            <span class="badge bg-info">{{ invoice.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'billing:invoice_detail' invoice.id %}" class="btn btn-sm btn-info" title="View Invoice">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{% url 'billing:invoice_detail' invoice.id %}" class="btn btn-sm btn-primary" title="Print Invoice" target="_blank">
+                                <i class="bi bi-printer"></i>
+                            </a>
+                            <button class="btn btn-sm btn-success" onclick="recordPayment({{ invoice.id }}, '{{ invoice.invoice_number }}', {{ invoice.balance_due }})" title="Record Payment">
+                                <i class="bi bi-cash"></i>
+                            </button>
+                            {% if invoice.sale.customer.email %}
+                            <button class="btn btn-sm btn-warning" onclick="sendInvoice({{ invoice.id }})" title="Send Email">
+                                <i class="bi bi-envelope"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">No invoices found. Click "New Invoice" to create one.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create Invoice Modal -->
+<div class="modal fade" id="createInvoiceModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-receipt-cutoff"></i> Create Invoice</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createInvoiceForm">
+                    {% csrf_token %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Invoice number will be auto-generated
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Sale *</label>
+                            <select class="form-select" name="sale" id="saleSelect" required>
+                                <option value="">Select Sale</option>
+                            </select>
+                            <small class="text-muted">Select a sale to automatically populate invoice details</small>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Invoice Date *</label>
+                            <input type="date" class="form-control" name="invoice_date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Due Date *</label>
+                            <input type="date" class="form-control" name="due_date" required>
+                        </div>
+                    </div>
+                    <div id="saleDetails" style="display: none;">
+                        <div class="card bg-light mb-3">
+                            <div class="card-body">
+                                <h6 class="card-title">Sale Summary</h6>
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <strong>Customer:</strong> <span id="saleCustomer">-</span>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <strong>Sale Number:</strong> <span id="saleNumber">-</span>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <strong>Amount:</strong> <span id="saleAmount">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="3" placeholder="Additional notes for this invoice..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitInvoiceForm()">
+                    <i class="bi bi-save"></i> Create Invoice
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Invoice Preview Styles -->
+<style id="invoicePreviewStyles">
+    * { 
+        margin: 0; 
+        padding: 0; 
+        box-sizing: border-box; 
+    }
+    .invoice-preview-content {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+        font-size: 13px; 
+        line-height: 1.5; 
+        color: #333; 
+        padding: 40px; 
+        max-width: 900px; 
+        margin: 0 auto;
+    }
+    .invoice-header { display: flex; justify-content: space-between; margin-bottom: 40px; padding-bottom: 20px; }
+    .company-section { flex: 1; }
+    .company-logo { font-size: 36px; font-weight: 700; color: #4a90e2; text-transform: uppercase; margin-bottom: 15px; letter-spacing: 2px; }
+    .company-details { font-size: 12px; line-height: 1.6; color: #555; }
+    .invoice-meta { text-align: right; flex: 1; }
+    .invoice-title { font-size: 32px; font-weight: 700; color: #333; margin-bottom: 15px; }
+    .meta-row { margin-bottom: 5px; font-size: 13px; }
+    .meta-label { font-weight: 600; color: #666; }
+    .meta-value { color: #333; font-weight: 600; }
+    .status-badge { 
+        display: inline-block; 
+        padding: 4px 12px; 
+        border-radius: 3px; 
+        font-size: 12px; 
+        font-weight: 700; 
+        text-transform: uppercase; 
+        margin-top: 5px; 
+    }
+    .status-paid { background-color: #d1fae5; color: #065f46; }
+    .status-unpaid { background-color: #fee2e2; color: #991b1b; }
+    .status-partial { background-color: #fef3c7; color: #92400e; }
+    .separator-line { border-bottom: 1px solid #e0e0e0; margin: 25px 0; }
+    .billing-section { display: flex; justify-content: space-between; margin-bottom: 40px; }
+    .billed-to, .sale-details { flex: 1; }
+    .section-title { 
+        font-size: 11px; 
+        font-weight: 700; 
+        color: #666; 
+        text-transform: uppercase; 
+        margin-bottom: 10px; 
+        letter-spacing: 0.5px; 
+    }
+    .customer-name { font-size: 15px; font-weight: 700; color: #333; margin-bottom: 5px; }
+    .customer-details { font-size: 12px; color: #555; line-height: 1.6; }
+    .sale-info { font-size: 12px; color: #555; line-height: 1.8; }
+    .items-table { 
+        width: 100%; 
+        border-collapse: collapse; 
+        margin-bottom: 30px; 
+    }
+    .items-table thead { border-bottom: 2px solid #333; }
+    .items-table th { 
+        padding: 12px 8px; 
+        text-align: left; 
+        font-size: 11px; 
+        font-weight: 700; 
+        color: #666; 
+        text-transform: uppercase; 
+        letter-spacing: 0.5px; 
+    }
+    .items-table th.text-right { text-align: right; }
+    .items-table tbody tr { border-bottom: 1px solid #f0f0f0; }
+    .items-table td { padding: 15px 8px; vertical-align: top; }
+    .items-table td.text-right { text-align: right; }
+    .item-description { font-weight: 600; color: #333; margin-bottom: 3px; }
+    .item-details { font-size: 11px; color: #777; }
+    .totals-section { display: flex; justify-content: flex-end; margin-bottom: 30px; }
+    .totals-table { width: 350px; }
+    .total-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; }
+    .total-label { font-weight: 600; color: #666; }
+    .total-value { font-weight: 600; color: #333; text-align: right; }
+    .subtotal-separator { border-top: 1px solid #e0e0e0; margin: 5px 0; }
+    .amount-due-row { 
+        border-top: 2px solid #333; 
+        margin-top: 10px; 
+        padding-top: 12px !important; 
+    }
+    .amount-due-row .total-label { font-size: 16px; font-weight: 700; color: #333; }
+    .amount-due-row .total-value { font-size: 18px; font-weight: 700; color: #333; }
+    .payments-section { margin-bottom: 30px; }
+    .payments-title { 
+        font-size: 11px; 
+        font-weight: 700; 
+        color: #666; 
+        text-transform: uppercase; 
+        margin-bottom: 10px; 
+        letter-spacing: 0.5px; 
+    }
+    .payment-item { font-size: 12px; color: #555; margin-bottom: 5px; }
+    .payment-amount { font-weight: 700; color: #333; }
+    .notes-section { margin-bottom: 30px; }
+    .thank-you-section { text-align: center; margin: 40px 0 30px; }
+    .thank-you-title { font-size: 24px; font-weight: 700; color: #333; margin-bottom: 20px; }
+    .footer-text { font-size: 11px; color: #777; line-height: 1.6; margin-bottom: 5px; }
+    @media print {
+        body { padding: 20px; }
+        .no-print { display: none !important; }
+    }
+    .print-button { 
+        position: fixed; 
+        top: 20px; 
+        right: 20px; 
+        padding: 12px 24px; 
+        background: #4a90e2; 
+        color: white; 
+        border: none; 
+        border-radius: 5px; 
+        font-size: 14px; 
+        font-weight: 600; 
+        cursor: pointer; 
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15); 
+    }
+    .print-button:hover { background: #357abd; }
+</style>
+
+<!-- View Invoice Modal -->
+<div class="modal fade" id="viewInvoiceModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white p-2 border-0">
+                <h5 class="modal-title"><i class="bi bi-receipt"></i></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0" style="background-color: #f5f5f5; overflow-y: auto;">
+                <div id="invoicePreviewContent" class="invoice-preview-content">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2">Loading invoice...</p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="printInvoiceBtn" onclick="printInvoiceModal()">
+                    <i class="bi bi-printer"></i> Print
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Record Payment Modal -->
+<div class="modal fade" id="recordPaymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-cash"></i> Record Payment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="recordPaymentForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="invoice" id="payment_invoice_id">
+                    <div class="mb-3">
+                        <label class="form-label">Invoice Number</label>
+                        <input type="text" class="form-control" id="payment_invoice_number" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Balance Due</label>
+                        <input type="text" class="form-control" id="payment_balance_due" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Number *</label>
+                        <input type="text" class="form-control" name="payment_number" placeholder="PAY-001" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Date *</label>
+                        <input type="date" class="form-control" name="payment_date" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Amount (UGX) *</label>
+                        <input type="number" class="form-control" name="amount" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method *</label>
+                        <select class="form-select" name="payment_method" required>
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="mobile_money">Mobile Money</option>
+                            <option value="cheque">Cheque</option>
+                            <option value="card">Card</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reference Number</label>
+                        <input type="text" class="form-control" name="reference_number">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="submitPaymentForm()">
+                    <i class="bi bi-save"></i> Record Payment
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function viewInvoice(invoiceId) {
+    // Get modal and content elements
+    const modalEl = document.getElementById('viewInvoiceModal');
+    const modal = new bootstrap.Modal(modalEl, { 
+        backdrop: 'static',
+        keyboard: false
+    });
+    const content = document.getElementById('invoicePreviewContent');
+    
+    // Store the current scroll position
+    const scrollPosition = window.scrollY;
+    
+    // Set initial loading state
+    content.innerHTML = `
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Loading invoice...</p>
+        </div>
+    `;
+    
+    // Show the modal
+    modal.show();
+    
+    // Prevent body from scrolling
+    document.body.style.overflow = 'hidden';
+    document.body.style.paddingRight = '0';
+    
+    // Load the invoice content
+    fetch(`/billing/invoices/${invoiceId}/print/`)
+        .then(response => response.text())
+        .then(html => {
+            // Create a temporary div to parse the HTML
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            
+            // Extract only the content we want to display
+            const printContent = doc.querySelector('.print-content') || doc.body;
+            
+            // Create a container for the content
+            const container = document.createElement('div');
+            container.innerHTML = printContent.innerHTML;
+            
+            // Get our existing styles from the page
+            const existingStyles = document.getElementById('invoicePreviewStyles');
+            
+            // Create a style element with our invoice styles
+            const styleElement = document.createElement('style');
+            styleElement.textContent = existingStyles.textContent;
+            
+            // Make sure all images have proper width/height to prevent layout shifts
+            const images = container.getElementsByTagName('img');
+            let imagesToLoad = images.length;
+            
+            // Function to finalize content loading
+            const finalizeContent = () => {
+                // Create a new container to ensure clean HTML
+                const newContainer = document.createElement('div');
+                newContainer.innerHTML = container.innerHTML;
+                
+                // Clear the modal content and add our styled content
+                content.innerHTML = '';
+                content.appendChild(styleElement);
+                content.appendChild(newContainer);
+                
+                // Make content visible with a smooth transition
+                setTimeout(() => {
+                    content.style.opacity = '1';
+                }, 10);
+                
+                // Re-enable body scrolling if needed
+                if (content.scrollHeight <= content.clientHeight) {
+                    document.body.style.overflow = '';
+                }
+            };
+            
+            // If no images, just show the content
+            if (imagesToLoad === 0) {
+                finalizeContent();
+                return;
+            }
+            
+            // Handle image loading
+            const onImageLoad = function() {
+                imagesToLoad--;
+                if (imagesToLoad === 0) {
+                    finalizeContent();
+                }
+            };
+            
+            // Add load/error handlers to all images
+            Array.from(images).forEach(img => {
+                if (img.complete) {
+                    onImageLoad();
+                } else {
+                    img.addEventListener('load', onImageLoad);
+                    img.addEventListener('error', onImageLoad);
+                }
+            });
+        })
+        .catch(error => {
+            console.error('Error loading invoice:', error);
+            content.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle"></i> Error loading invoice. Please try again.
+                </div>
+            `;
+        });
+    
+    // Handle modal hidden event
+    modalEl.addEventListener('hidden.bs.modal', function onModalHidden() {
+        // Clean up
+        modalEl.removeEventListener('hidden.bs.modal', onModalHidden);
+        document.body.style.overflow = '';
+        document.body.style.paddingRight = '';
+        window.scrollTo(0, scrollPosition);
+    }, { once: true });
+}
+
+function printInvoiceModal() {
+    // Get the invoice content and styles
+    const content = document.getElementById('invoicePreviewContent').innerHTML;
+    const styles = document.getElementById('invoicePreviewStyles').outerHTML;
+    
+    // Create hidden iframe for printing
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = 'none';
+    document.body.appendChild(iframe);
+    
+    // Write content to iframe
+    const iframeDoc = iframe.contentWindow.document;
+    iframeDoc.open();
+    iframeDoc.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="UTF-8">
+            <title>Print Invoice</title>
+            ${styles}
+        </head>
+        <body>
+            <div class="print-content">
+                ${content}
+            </div>
+        </body>
+        </html>
+    `);
+    iframeDoc.close();
+    
+    // Wait for content to load, then print
+    iframe.contentWindow.onload = function() {
+        setTimeout(() => {
+            try {
+                iframe.contentWindow.focus();
+                iframe.contentWindow.print();
+                
+                // Clean up after printing
+                setTimeout(() => {
+                    if (iframe && iframe.parentNode) {
+                        document.body.removeChild(iframe);
+                    }
+                }, 1000);
+            } catch (e) {
+                console.error('Print error:', e);
+                if (iframe && iframe.parentNode) {
+                    document.body.removeChild(iframe);
+                }
+            }
+        }, 300);
+    };
+}
+
+function recordPayment(invoiceId, invoiceNumber, balanceDue) {
+    document.getElementById('payment_invoice_id').value = invoiceId;
+    document.getElementById('payment_invoice_number').value = invoiceNumber;
+    document.getElementById('payment_balance_due').value = 'UGX ' + balanceDue.toFixed(0);
+    document.querySelector('#recordPaymentForm input[name="amount"]').value = balanceDue;
+    new bootstrap.Modal(document.getElementById('recordPaymentModal')).show();
+}
+
+function submitInvoiceForm() {
+    const data = getFormData('createInvoiceForm');
+    submitAjaxForm('/billing/ajax/invoice/create/', data, (response) => {
+        bootstrap.Modal.getInstance(document.getElementById('createInvoiceModal')).hide();
+        setTimeout(() => location.reload(), 1000);
+    });
+}
+
+function submitPaymentForm() {
+    const data = getFormData('recordPaymentForm');
+    submitAjaxForm('/billing/ajax/payment/create/', data, (response) => {
+        bootstrap.Modal.getInstance(document.getElementById('recordPaymentModal')).hide();
+        showAlert('Payment recorded successfully! Receipt generated.', 'success');
+        setTimeout(() => location.reload(), 1500);
+    });
+}
+
+function sendInvoice(invoiceId) {
+    if (confirm('Send invoice via email to customer?')) {
+        // Show loading state
+        showAlert('Sending invoice email...', 'info');
+        
+        // Send AJAX request
+        fetch(`/billing/ajax/invoice/${invoiceId}/send-email/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert('✅ ' + data.message, 'success');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showAlert('❌ ' + data.message, 'error');
+            }
+        })
+        .catch(error => {
+            showAlert('❌ Error sending email: ' + error.message, 'error');
+        });
+    }
+}
+
+function clearFilters() {
+    document.getElementById('searchInvoice').value = '';
+    document.getElementById('filterStatus').value = '';
+    document.getElementById('filterDate').value = '';
+}
+
+// Set today's date and load data
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.querySelector('#createInvoiceForm input[name="invoice_date"]').value = today;
+    document.querySelector('#recordPaymentForm input[name="payment_date"]').value = today;
+    
+    // Calculate due date (30 days from today)
+    const dueDate = new Date();
+    dueDate.setDate(dueDate.getDate() + 30);
+    document.querySelector('#createInvoiceForm input[name="due_date"]').value = dueDate.toISOString().split('T')[0];
+    
+    // Load sales when modal opens
+    const createInvoiceModal = document.getElementById('createInvoiceModal');
+    if (createInvoiceModal) {
+        let salesData = [];
+        
+        createInvoiceModal.addEventListener('show.bs.modal', function() {
+            console.log('Invoice modal opened - loading sales');
+            
+            // Load sales
+            fetch('/billing/ajax/sales/')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('Sales loaded:', data.sales.length);
+                    salesData = data.sales;
+                    const select = document.querySelector('#saleSelect');
+                    if (select) {
+                        select.innerHTML = '<option value="">Select Sale</option>';
+                        data.sales.forEach(sale => {
+                            const amount = parseFloat(sale.total_amount).toLocaleString();
+                            select.innerHTML += `<option value="${sale.id}" data-customer="${sale.customer_name}" data-number="${sale.sale_number}" data-amount="${sale.total_amount}">${sale.sale_number} - ${sale.customer_name} (UGX ${amount})</option>`;
+                        });
+                    }
+                })
+                .catch(error => console.error('Error loading sales:', error));
+        });
+        
+        // Show sale details when sale is selected
+        const saleSelect = document.getElementById('saleSelect');
+        if (saleSelect) {
+            saleSelect.addEventListener('change', function() {
+                const selectedOption = this.options[this.selectedIndex];
+                const saleDetails = document.getElementById('saleDetails');
+                
+                if (this.value) {
+                    // Show sale details
+                    document.getElementById('saleCustomer').textContent = selectedOption.dataset.customer || '-';
+                    document.getElementById('saleNumber').textContent = selectedOption.dataset.number || '-';
+                    document.getElementById('saleAmount').textContent = 'UGX ' + parseFloat(selectedOption.dataset.amount || 0).toLocaleString();
+                    saleDetails.style.display = 'block';
+                } else {
+                    saleDetails.style.display = 'none';
+                }
+            });
+        }
+    }
+});
+</script>
+{% endblock %}

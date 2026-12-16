@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            color: #333;
+            line-height: 1.5;
+        }
+        .amount {
+            font-weight: bold;
+        }
+        .footer {
+            margin-top: 20px;
+            font-size: 12px;
+            color: #666;
+        }
+        .details-table {
+            margin-top: 15px;
+            margin-bottom: 15px;
+        }
+        .details-table td {
+            padding: 2px 10px 2px 0;
+        }
+        .label {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    {% load humanize %}
+    <p>Dear Manager,</p>
+
+    <p>This email is to inform you that a New Sale <span class="amount">{{ sale.sale_number }}</span> amounting to <span class="amount">UGX {{ sale.total_amount|floatformat:0|intcomma }}</span> has been created for customer {{ customer.name|upper }}.</p>
+
+    <p><strong>Transaction Details:</strong></p>
+
+    <table class="details-table">
+        <tr>
+            <td class="label">Sale Date:</td>
+            <td>{{ sale.sale_date|date:"Y-m-d" }}</td>
+        </tr>
+        <tr>
+            <td class="label">Customer:</td>
+            <td>{{ customer.name }}</td>
+        </tr>
+        <tr>
+            <td class="label">Items Count:</td>
+            <td>{{ sale.items.count }}</td>
+        </tr>
+        <tr>
+            <td class="label">Subtotal:</td>
+            <td>UGX {{ sale.subtotal|floatformat:0|intcomma }}</td>
+        </tr>
+        <tr>
+            <td class="label">VAT (18%):</td>
+            <td>UGX {{ sale.tax_amount|floatformat:0|intcomma }}</td>
+        </tr>
+        <tr>
+            <td class="label">Total Amount:</td>
+            <td>UGX {{ sale.total_amount|floatformat:0|intcomma }}</td>
+        </tr>
+        <tr>
+            <td class="label">Created By:</td>
+            <td>{{ sale.created_by.get_full_name|default:sale.created_by.username }}</td>
+        </tr>
+    </table>
+
+    <p><strong>Items:</strong></p>
+    <ul>
+    {% for item in sale.items.all %}
+        <li>{{ item.product.name }} - Unit Price: UGX {{ item.unit_price|floatformat:0|intcomma }} x {{ item.quantity }} units = UGX {{ item.total_price|floatformat:0|intcomma }}</li>
+    {% endfor %}
+    </ul>
+
+    <p>
+        Kind Regards,<br>
+        Milizan Investments System
+    </p>
+</body>
+</html>

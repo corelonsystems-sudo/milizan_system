@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Inventory Dashboard - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+<style>
+.chart-container {
+    position: relative;
+    height: 250px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="mb-1">Inventory Dashboard</h1>
+        <p class="text-muted mb-0">Monitor stock levels and inventory status</p>
+    </div>
+    <a href="{% url 'inventory:stock_list' %}" class="btn btn-primary">
+        <i class="bi bi-archive"></i> View All Stock
+    </a>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon primary">
+                <i class="bi bi-archive"></i>
+            </div>
+            <div class="stat-value">{{ total_stock_items }}</div>
+            <div class="stat-label">Total Stock Items</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div class="stat-value">{{ low_stock_items }}</div>
+            <div class="stat-label">Low Stock Items</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon danger">
+                <i class="bi bi-x-circle"></i>
+            </div>
+            <div class="stat-value">{{ out_of_stock }}</div>
+            <div class="stat-label">Out of Stock</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-currency-exchange"></i>
+            </div>
+            <div class="stat-value">UGX {{ total_stock_value|floatformat:0 }}</div>
+            <div class="stat-label">Total Stock Value</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Low Stock Alert -->
+    <div class="col-md-6 mb-4">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <i class="bi bi-exclamation-triangle"></i> Low Stock Items
+            </div>
+            <div class="card-body">
+                {% if low_stock_list %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Current</th>
+                                <th>Min Level</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stock in low_stock_list %}
+                            <tr>
+                                <td><strong>{{ stock.product.name }}</strong></td>
+                                <td>{{ stock.quantity }}</td>
+                                <td>{{ stock.minimum_level }}</td>
+                                <td>
+                                    {% if stock.quantity == 0 %}
+                                    <span class="badge bg-danger">Out of Stock</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">Low</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0">
+                    <i class="bi bi-check-circle text-success"></i> All items are well stocked
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Out of Stock -->
+    <div class="col-md-6 mb-4">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <i class="bi bi-x-circle"></i> Out of Stock Items
+            </div>
+            <div class="card-body">
+                {% if out_of_stock_list %}
+                <div class="list-group list-group-flush">
+                    {% for stock in out_of_stock_list %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ stock.product.name }}</strong><br>
+                            <small class="text-muted">Reorder level: {{ stock.minimum_level }}</small>
+                        </div>
+                        <span class="badge bg-danger">0 units</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center mb-0">
+                    <i class="bi bi-check-circle text-success"></i> No items out of stock
+                </p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Stock Updates -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history"></i> Recent Stock Updates</span>
+                <a href="{% url 'inventory:stock_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_stock %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Min Level</th>
+                                <th>Status</th>
+                                <th>Last Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stock in recent_stock %}
+                            <tr>
+                                <td><strong>{{ stock.product.name }}</strong></td>
+                                <td>{{ stock.quantity }}</td>
+                                <td>{{ stock.minimum_level }}</td>
+                                <td>
+                                    {% if stock.quantity == 0 %}
+                                    <span class="badge bg-danger">Out of Stock</span>
+                                    {% elif stock.quantity <= stock.minimum_level %}
+                                    <span class="badge bg-warning">Low Stock</span>
+                                    {% else %}
+                                    <span class="badge bg-success">In Stock</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ stock.last_updated|date:"M d, Y H:i" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No stock records found</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart"></i> Stock Status Distribution
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="stockStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> Top Products by Stock Value
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="stockValueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Stock Status Chart
+    const statusCtx = document.getElementById('stockStatusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ stock_status_labels_json|safe }},
+            datasets: [{
+                data: {{ stock_status_data_json|safe }},
+                backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+
+    // Stock Value Chart
+    const valueCtx = document.getElementById('stockValueChart').getContext('2d');
+    new Chart(valueCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ top_stock_names_json|safe }},
+            datasets: [{
+                label: 'Stock Value (UGX)',
+                data: {{ top_stock_values_json|safe }},
+                backgroundColor: '#4a90a4'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } }
+        }
+    });
+</script>
+{% endblock %}

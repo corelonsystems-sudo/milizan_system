@@ -1,0 +1,1 @@
+<button type="button" id="{{ key }}-tab" class="nav-link{% if selected %} active{% endif %}" data-bs-toggle="pill" data-bs-target="#{{ key }}" role="tab" aria-controls="{{ key }}" aria-selected="{{ selected|yesno:'true,false,false' }}">{{ label }}</button>

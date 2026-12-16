@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ category.name }} - Budget Categories{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-tags"></i> {{ category.name }}</h1>
+            <p class="mb-0">{{ category.description|default:"Budget category" }}</p>
+        </div>
+        <a href="{% url 'budget:category_list' %}" class="btn btn-light">
+            <i class="bi bi-arrow-left"></i> Back to Categories
+        </a>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="metric-card">
+            <div class="metric-icon primary"><i class="bi bi-pie-chart"></i></div>
+            <div class="stat-value">{{ budgets.count }}</div>
+            <div class="stat-label">Budgets</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="metric-card">
+            <div class="metric-icon warning"><i class="bi bi-receipt"></i></div>
+            <div class="stat-value">{{ expenses.count }}</div>
+            <div class="stat-label">Expenses</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="metric-card">
+            <div class="metric-icon success"><i class="bi bi-check-circle"></i></div>
+            <div class="stat-value">{% if category.is_active %}Active{% else %}Inactive{% endif %}</div>
+            <div class="stat-label">Status</div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><i class="bi bi-bar-chart"></i> Budgets</div>
+    <div class="card-body table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr><th>Name</th><th>Period</th><th>Start</th><th>End</th><th class="text-end">Allocated</th><th class="text-end">Spent</th><th class="text-end">Remaining</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for budget in budgets %}
+                <tr>
+                    <td><strong>{{ budget.name }}</strong></td>
+                    <td>{{ budget.get_period_type_display }}</td>
+                    <td>{{ budget.start_date|date:"d M Y" }}</td>
+                    <td>{{ budget.end_date|date:"d M Y" }}</td>
+                    <td class="text-end">UGX {{ budget.allocated_amount|floatformat:0 }}</td>
+                    <td class="text-end">UGX {{ budget.spent_amount|floatformat:0 }}</td>
+                    <td class="text-end">UGX {{ budget.remaining_amount|floatformat:0 }}</td>
+                    <td><a href="{% url 'budget:budget_detail' budget.id %}" class="btn btn-sm btn-info"><i class="bi bi-eye"></i></a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted">No budgets in this category.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><i class="bi bi-receipt"></i> Recent Expenses</div>
+    <div class="card-body table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr><th>Number</th><th>Description</th><th>Date</th><th>Budget</th><th class="text-end">Amount</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+                {% for expense in expenses %}
+                <tr>
+                    <td>{{ expense.expense_number }}</td>
+                    <td>{{ expense.description|truncatechars:60 }}</td>
+                    <td>{{ expense.expense_date|date:"d M Y" }}</td>
+                    <td>{{ expense.budget.name|default:"-" }}</td>
+                    <td class="text-end">UGX {{ expense.amount|floatformat:0 }}</td>
+                    <td><span class="badge bg-{% if expense.status == 'paid' %}success{% elif expense.status == 'approved' %}info{% elif expense.status == 'rejected' %}danger{% else %}warning{% endif %}">{{ expense.get_status_display }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted">No expenses in this category.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

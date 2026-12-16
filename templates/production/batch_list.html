@@ -1,0 +1,334 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Production Batches - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-layers"></i> Production Batch Management</h1>
+            <p class="mb-0">Track and manage all production batches</p>
+        </div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addBatchModal">
+            <i class="bi bi-plus-circle"></i> New Batch
+        </button>
+    </div>
+</div>
+
+<!-- Compact Analytics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon primary">
+                <i class="bi bi-layers"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">{{ batches.count }}</div>
+                <div class="stat-label">Total Batches</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">0</div>
+                <div class="stat-label">Completed</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">0</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon info">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div class="metric-content">
+                <div class="stat-value">0</div>
+                <div class="stat-label">Total Units</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Batches Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> All Production Batches
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Batch Number</th>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Production Date</th>
+                        <th>Status</th>
+                        <th>Supervisor</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for batch in batches %}
+                    <tr>
+                        <td><strong>{{ batch.batch_number }}</strong></td>
+                        <td>{{ batch.product.name }}</td>
+                        <td>{{ batch.quantity_planned }} pcs</td>
+                        <td>{{ batch.production_date|date:"d M Y" }}</td>
+                        <td>
+                            {% if batch.status == 'planned' %}
+                            <span class="status-badge status-pending">Planned</span>
+                            {% elif batch.status == 'in_progress' %}
+                            <span class="badge bg-warning">In Progress</span>
+                            {% elif batch.status == 'curing' %}
+                            <span class="badge bg-info">Curing</span>
+                            {% elif batch.status == 'completed' %}
+                            <span class="status-badge status-completed">Completed</span>
+                            {% else %}
+                            <span class="status-badge status-cancelled">Cancelled</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ batch.supervisor.get_full_name }}</td>
+                        <td>
+                            <a href="{% url 'production:batch_detail' batch.id %}" class="btn btn-sm btn-primary" title="Edit status">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'production:batch_detail' batch.id %}" class="btn btn-sm btn-info">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addMaterialUsageModal" onclick="setBatchId({{ batch.id }})">
+                                <i class="bi bi-layers"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">No batches found. Click "New Batch" to create one.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Batch Modal -->
+<div class="modal fade" id="addBatchModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> New Production Batch</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addBatchForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Batch Number</label>
+                            <input type="text" class="form-control" name="batch_number" placeholder="Leave blank to auto-generate">
+                            <small class="form-text text-muted">
+                                <i class="bi bi-info-circle"></i> Auto-generated if left blank (e.g., BATCH-2024-0001)
+                            </small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Product *</label>
+                            <select class="form-select" name="product" required>
+                                <option value="">Select Product</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Quantity Planned *</label>
+                            <input type="number" class="form-control" name="quantity_planned" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Production Date *</label>
+                            <input type="date" class="form-control" name="production_date" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status *</label>
+                            <select class="form-select" name="status" id="create_batch_status" required>
+                                <option value="planned" selected>Planned</option>
+                                <option value="in_progress">In Progress</option>
+                                <option value="curing">Curing</option>
+                                <option value="completed">Completed</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Supervisor</label>
+                            <select class="form-select" name="supervisor">
+                                <option value="">Select Supervisor (Optional)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Production Quantities (shown when status is 'completed') -->
+                    <div id="production_quantities_section" style="display: none;">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> <strong>Completing batch:</strong> These fields are required to add stock automatically.
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Quantity Produced *</label>
+                                <input type="number" class="form-control" name="quantity_produced" id="create_quantity_produced" min="1">
+                                <small class="form-text text-muted">Total units produced (including defective)</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Defect Rate (%)</label>
+                                <input type="number" class="form-control" name="defect_rate" step="0.01" min="0" max="100">
+                                <small class="form-text text-muted">Optional - calculates defective quantity</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitBatchForm()">
+                    <i class="bi bi-save"></i> Create Batch
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Material Usage Modal -->
+<div class="modal fade" id="addMaterialUsageModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-layers"></i> Record Material Usage</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addMaterialUsageForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="batch_id" id="material_batch_id">
+                    <div class="mb-3">
+                        <label class="form-label">Raw Material *</label>
+                        <select class="form-select" name="material" required>
+                            <option value="">Select Material</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Quantity Used *</label>
+                        <input type="number" class="form-control" name="quantity_used" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Cost (UGX) *</label>
+                        <input type="number" class="form-control" name="cost" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="submitMaterialUsage()">
+                    <i class="bi bi-save"></i> Record Usage
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Note: submitBatchForm() is defined in ajax-forms.js with validation
+
+function loadBatch(batchId) {
+    window.location.href = '/production/batches/' + batchId + '/';
+}
+
+// Load data when modals open
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    const productionDateInput = document.querySelector('#addBatchForm input[name="production_date"]');
+    if (productionDateInput) {
+        productionDateInput.value = today;
+    }
+    
+    // Show/hide production quantities section based on status
+    const createBatchStatus = document.getElementById('create_batch_status');
+    const productionQuantitiesSection = document.getElementById('production_quantities_section');
+    const createQuantityProduced = document.getElementById('create_quantity_produced');
+    
+    if (createBatchStatus && productionQuantitiesSection) {
+        createBatchStatus.addEventListener('change', function() {
+            if (this.value === 'completed') {
+                productionQuantitiesSection.style.display = 'block';
+                if (createQuantityProduced) {
+                    createQuantityProduced.setAttribute('required', 'required');
+                }
+            } else {
+                productionQuantitiesSection.style.display = 'none';
+                if (createQuantityProduced) {
+                    createQuantityProduced.removeAttribute('required');
+                }
+            }
+        });
+    }
+    
+    // Load products and supervisors when batch modal opens
+    const addBatchModal = document.getElementById('addBatchModal');
+    if (addBatchModal) {
+        addBatchModal.addEventListener('show.bs.modal', function() {
+            if (typeof loadProducts === 'function') {
+                loadProducts();
+            }
+            if (typeof loadUsers === 'function') {
+                loadUsers();
+            }
+        });
+    }
+    
+    // Load materials when material usage modal opens
+    const addMaterialUsageModal = document.getElementById('addMaterialUsageModal');
+    if (addMaterialUsageModal) {
+        addMaterialUsageModal.addEventListener('show.bs.modal', function() {
+            if (typeof loadMaterials === 'function') {
+                loadMaterials();
+            }
+        });
+    }
+});
+
+function viewBatch(batchId) {
+    window.location.href = '/production/batch/' + batchId + '/';
+}
+
+function setBatchId(batchId) {
+    document.getElementById('material_batch_id').value = batchId;
+}
+</script>
+{% endblock %}

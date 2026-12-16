@@ -1,0 +1,207 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payments - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-cash-coin"></i> Payment Management</h1>
+            <p class="mb-0">Track all customer payments and receipts</p>
+        </div>
+        <a href="{% url 'billing:export_payments_excel' %}" class="btn btn-outline-success">
+            <i class="bi bi-file-earmark-excel"></i> Export Excel
+        </a>
+    </div>
+</div>
+
+<!-- Payment Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+            <div class="stat-value">{{ payments.count }}</div>
+            <div class="stat-label">Total Payments</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon primary">
+                <i class="bi bi-currency-exchange"></i>
+            </div>
+            <div class="stat-value">UGX 0</div>
+            <div class="stat-label">Total Received</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon info">
+                <i class="bi bi-calendar-check"></i>
+            </div>
+            <div class="stat-value">0</div>
+            <div class="stat-label">Today's Payments</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-receipt"></i>
+            </div>
+            <div class="stat-value">{{ payments.count }}</div>
+            <div class="stat-label">Receipts Issued</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <input type="text" class="form-control" id="searchPayment" placeholder="Search payment number...">
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="filterMethod">
+                    <option value="">All Methods</option>
+                    <option value="cash">Cash</option>
+                    <option value="bank_transfer">Bank Transfer</option>
+                    <option value="mobile_money">Mobile Money</option>
+                    <option value="cheque">Cheque</option>
+                    <option value="card">Card</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="date" class="form-control" id="filterDate">
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-secondary w-100" onclick="clearFilters()">
+                    <i class="bi bi-x-circle"></i> Clear Filters
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payments Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> All Payments
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Payment #</th>
+                        <th>Invoice #</th>
+                        <th>Customer</th>
+                        <th>Payment Date</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Reference</th>
+                        <th>Received By</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payments %}
+                    <tr>
+                        <td><strong>{{ payment.payment_number }}</strong></td>
+                        <td>{{ payment.invoice.invoice_number }}</td>
+                        <td>{{ payment.invoice.sale.customer.name }}</td>
+                        <td>{{ payment.payment_date|date:"d M Y" }}</td>
+                        <td><strong class="text-success">UGX {{ payment.amount|floatformat:0 }}</strong></td>
+                        <td>
+                            <span class="badge bg-info">{{ payment.get_payment_method_display }}</span>
+                        </td>
+                        <td>{{ payment.reference_number|default:"-" }}</td>
+                        <td>{{ payment.received_by.get_full_name }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="printReceipt({{ payment.id }})" title="Print Receipt">
+                                <i class="bi bi-printer"></i> Receipt
+                            </button>
+                            <button class="btn btn-sm btn-info" onclick="viewPayment({{ payment.id }})">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center text-muted">No payments recorded yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- View Payment Modal -->
+<div class="modal fade" id="viewPaymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-eye"></i> Payment Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="paymentDetailsContent">
+                <!-- Payment details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function viewPayment(paymentId) {
+    fetch(`/billing/ajax/payment/${paymentId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('paymentDetailsContent').innerHTML = `
+                    <div class="mb-3">
+                        <strong>Payment Number:</strong> ${data.payment.payment_number}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Invoice:</strong> ${data.payment.invoice_number}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Customer:</strong> ${data.payment.customer_name}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Amount:</strong> <span class="text-success">UGX ${data.payment.amount}</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Payment Method:</strong> ${data.payment.payment_method}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Reference:</strong> ${data.payment.reference_number || 'N/A'}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Received By:</strong> ${data.payment.received_by}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Notes:</strong> ${data.payment.notes || 'None'}
+                    </div>
+                `;
+                new bootstrap.Modal(document.getElementById('viewPaymentModal')).show();
+            }
+        });
+}
+
+function clearFilters() {
+    document.getElementById('searchPayment').value = '';
+    document.getElementById('filterMethod').value = '';
+    document.getElementById('filterDate').value = '';
+}
+</script>
+{% endblock %}

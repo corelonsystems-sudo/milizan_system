@@ -1,0 +1,55 @@
+{% extends 'meal_requests/base.html' %}
+{% block title %}Add Inventory Item{% endblock %}
+{% block content %}
+<style>
+    .item-form { max-width:1000px; margin:0 auto; }
+    .item-form-head { padding:.8rem 1rem; color:white; border-radius:.55rem .55rem 0 0; background:linear-gradient(110deg,var(--primary-dark,#A01518),var(--primary-color,#D11E20)); }
+    .item-form-card { overflow:hidden; border:1px solid #e4e7eb; border-radius:.55rem; background:#fff; box-shadow:0 4px 14px rgba(0,0,0,.045); }
+    .item-form-card .form-label { margin-bottom:.25rem; font-size:.76rem; font-weight:650; }
+    .item-form-card .form-text { font-size:.67rem; }
+    .item-section { padding-bottom:.7rem; margin-bottom:.8rem; border-bottom:1px solid #edf0f2; }
+</style>
+<div class="container-fluid py-2 item-form">
+    <nav aria-label="breadcrumb" class="mb-2"><ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{% url 'logistics_dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'logistics_inventory_list' %}">Inventory</a></li>
+        <li class="breadcrumb-item active">Add item</li>
+    </ol></nav>
+    <div class="item-form-card">
+        <div class="item-form-head"><h1 class="h5 mb-1"><i class="bi bi-box-seam me-2"></i>Add Inventory Item</h1><div class="small opacity-75">Opening balance is posted to the ledger; use a batch number or expiry date to create an opening lot.</div></div>
+        <form method="post" class="p-3">{% csrf_token %}
+            <h2 class="h6 text-danger item-section">Item identity</h2>
+            <div class="row g-3 item-section">
+                <div class="col-md-6"><label class="form-label">Item name *</label><input class="form-control" name="name" required value="{{ form_data.name|default:'' }}"></div>
+                <div class="col-md-6"><label class="form-label">Brand / manufacturer</label><input class="form-control" name="brand" value="{{ form_data.brand|default:'' }}"></div>
+                <div class="col-md-6"><label class="form-label">Category</label><select name="category" id="itemCategory" class="form-select"><option value="">Uncategorized</option>{% for c in categories %}<option value="{{ c.code }}" {% if form_data.category == c.code %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+                <div class="col-md-6"><label class="form-label">Subcategory</label><select name="subcategory" id="itemSubcategory" class="form-select"><option value="">None</option>{% for s in subcategories %}<option value="{{ s.id }}" data-category="{{ s.category_id }}" {% if form_data.subcategory == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
+            </div>
+
+            <h2 class="h6 text-danger item-section">Units and replenishment</h2>
+            <div class="row g-3 item-section">
+                <div class="col-md-4"><label class="form-label">Primary stock unit *</label><input class="form-control" name="unit" required placeholder="e.g. KG, LITRE, BOX" value="{{ form_data.unit|default:'' }}"></div>
+                <div class="col-md-4"><label class="form-label">Alternative unit</label><input class="form-control" name="unit2" placeholder="e.g. BAG, CARTON" value="{{ form_data.unit2|default:'' }}"></div>
+                <div class="col-md-4"><label class="form-label">Primary units per alternative</label><input class="form-control" type="number" min="0.001" step="0.001" name="unit2_conversion_rate" value="{{ form_data.unit2_conversion_rate|default:'1' }}"><div class="form-text">Example: 1 BAG = 25 KG → enter 25.</div></div>
+                <div class="col-md-4"><label class="form-label">Minimum / safety stock</label><input class="form-control" type="number" min="0" step="0.01" name="minimum_stock" value="{{ form_data.minimum_stock|default:'0' }}"></div>
+                <div class="col-md-4"><label class="form-label">Target stock</label><input class="form-control" type="number" min="0" step="0.01" name="target_stock" value="{{ form_data.target_stock|default:'0' }}"><div class="form-text">Leave at 0 to calculate from use and supplier lead time.</div></div>
+                <div class="col-md-4"><label class="form-label">Opening balance (primary unit)</label><input class="form-control" type="number" min="0" step="0.01" name="current_stock" value="{{ form_data.current_stock|default:'0' }}"></div>
+            </div>
+
+            <h2 class="h6 text-danger item-section">Pricing and opening lot</h2>
+            <div class="row g-3 item-section">
+                <div class="col-md-4"><label class="form-label">Current price per primary unit</label><input class="form-control" type="number" min="0" step="0.0001" name="price" value="{{ form_data.price|default:'0' }}"></div>
+                <div class="col-md-4"><label class="form-label">Price currency</label><select name="price_currency" class="form-select"><option value="UGX">UGX</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option></select></div>
+                <div class="col-md-4"><label class="form-label">Opening batch / lot number</label><input class="form-control" name="batch_number" value="{{ form_data.batch_number|default:'' }}"></div>
+                <div class="col-md-4"><label class="form-label">Opening lot expiry</label><input class="form-control" type="date" name="expiry_date" value="{{ form_data.expiry_date|default:'' }}"></div>
+                <div class="col-md-8"><label class="form-label">Suppliers</label><select name="suppliers" class="form-select" multiple size="3">{% for s in suppliers %}<option value="{{ s.id }}" {% if s.id|stringformat:"s" in form_data.suppliers %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select><div class="form-text">Selected suppliers are linked at the item's initial price. Set individual quote prices and lead times via Supplier Quotes.</div></div>
+                <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" name="visible_in_food_stock" id="visibleFood" {% if not form_data or form_data.visible_in_food_stock %}checked{% endif %}><label class="form-check-label small" for="visibleFood">Show in food stock requisition forms</label></div>
+            </div>
+            <div class="d-flex justify-content-between"><a href="{% url 'logistics_inventory_list' %}" class="btn btn-outline-secondary btn-sm">Cancel</a><button class="btn btn-danger btn-sm"><i class="bi bi-check-lg me-1"></i>Create item</button></div>
+        </form>
+    </div>
+</div>
+<script>
+(function(){const category=document.getElementById('itemCategory'),sub=document.getElementById('itemSubcategory');function filter(){Array.from(sub.options).forEach((o,i)=>{if(i===0)return;o.hidden=!!category.value&&o.dataset.category!==category.value;if(o.selected&&o.hidden)sub.value='';});}category.addEventListener('change',filter);filter();})();
+</script>
+{% endblock %}

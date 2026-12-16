@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Manager Dashboard - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+<style>
+.chart-container {
+    position: relative;
+    height: 250px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="mb-1">Manager Dashboard</h1>
+        <p class="text-muted mb-0">Overview of all department activities</p>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon primary">
+                <i class="bi bi-gear-fill"></i>
+            </div>
+            <div class="stat-value">{{ active_batches }}</div>
+            <div class="stat-label">Active Batches</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-currency-exchange"></i>
+            </div>
+            <div class="stat-value">UGX {{ revenue_this_month|floatformat:0 }}</div>
+            <div class="stat-label">Revenue This Month</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-file-earmark-text"></i>
+            </div>
+            <div class="stat-value">{{ pending_invoices }}</div>
+            <div class="stat-label">Pending Invoices</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="metric-card">
+            <div class="metric-icon danger">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div class="stat-value">{{ low_stock_items }}</div>
+            <div class="stat-label">Low Stock Items</div>
+        </div>
+    </div>
+</div>
+
+<!-- Department Overview -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white">
+                <i class="bi bi-gear"></i> Production
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Active Batches</span>
+                    <strong>{{ active_batches }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Completed This Month</span>
+                    <strong>{{ completed_this_month }}</strong>
+                </div>
+                <a href="{% url 'production:batch_list' %}" class="btn btn-outline-primary btn-sm w-100">
+                    View Production
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-header bg-success text-white">
+                <i class="bi bi-cart-check"></i> Sales
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Total Customers</span>
+                    <strong>{{ total_customers }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Revenue This Month</span>
+                    <strong>UGX {{ revenue_this_month|floatformat:0 }}</strong>
+                </div>
+                <a href="{% url 'sales:sale_list' %}" class="btn btn-outline-success btn-sm w-100">
+                    View Sales
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 mb-3">
+        <div class="card h-100">
+            <div class="card-header bg-warning text-dark">
+                <i class="bi bi-receipt"></i> Billing
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Pending Invoices</span>
+                    <strong>{{ pending_invoices }}</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span>Overdue Invoices</span>
+                    <strong class="text-danger">{{ overdue_invoices }}</strong>
+                </div>
+                <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-warning btn-sm w-100">
+                    View Billing
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activities -->
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-cart-check"></i> Recent Sales
+            </div>
+            <div class="card-body">
+                {% if recent_sales %}
+                <div class="list-group list-group-flush">
+                    {% for sale in recent_sales %}
+                    <a href="{% url 'sales:sale_detail' sale.pk %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ sale.sale_number }}</strong><br>
+                                <small class="text-muted">{{ sale.customer.name }}</small>
+                            </div>
+                            <span class="badge bg-success">UGX {{ sale.total_amount|floatformat:0 }}</span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No recent sales</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-layers"></i> Recent Production
+            </div>
+            <div class="card-body">
+                {% if recent_batches %}
+                <div class="list-group list-group-flush">
+                    {% for batch in recent_batches %}
+                    <a href="{% url 'production:batch_detail' batch.pk %}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ batch.batch_number }}</strong><br>
+                                <small class="text-muted">{{ batch.product.name }}</small>
+                            </div>
+                            <span class="badge bg-{% if batch.status == 'completed' %}success{% elif batch.status == 'in_progress' %}warning{% else %}secondary{% endif %}">
+                                {{ batch.get_status_display }}
+                            </span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">No recent batches</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart"></i> Department Overview
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="deptChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-graph-up"></i> Revenue Trend (Last 6 Months)
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Department Overview Chart
+    const deptCtx = document.getElementById('deptChart').getContext('2d');
+    new Chart(deptCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ dept_labels_json|safe }},
+            datasets: [{
+                label: 'Items',
+                data: {{ dept_data_json|safe }},
+                backgroundColor: ['#17a2b8', '#28a745', '#ffc107', '#dc3545']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // Revenue Chart
+    const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+    new Chart(revenueCtx, {
+        type: 'line',
+        data: {
+            labels: {{ revenue_months_json|safe }},
+            datasets: [{
+                label: 'Revenue (UGX)',
+                data: {{ revenue_amounts_json|safe }},
+                borderColor: '#28a745',
+                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                tension: 0.3,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } }
+        }
+    });
+</script>
+{% endblock %}

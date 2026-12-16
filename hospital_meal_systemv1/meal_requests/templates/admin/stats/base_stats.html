@@ -1,0 +1,133 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block title %}{{ title }} | Admin Statistics{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<style>
+:root {
+    --s-primary: #1B5E96;
+    --s-primary-light: #e8f4fd;
+    --s-success: #10b981;
+    --s-success-light: #d1fae5;
+    --s-warning: #f59e0b;
+    --s-warning-light: #fef3c7;
+    --s-danger: #ef4444;
+    --s-danger-light: #fee2e2;
+    --s-info: #6366f1;
+    --s-info-light: #e0e7ff;
+    --s-gray: #64748b;
+    --s-gray-light: #f1f5f9;
+    --s-bg: #f8fafc;
+    --s-card: #ffffff;
+    --s-border: #e2e8f0;
+    --s-text: #1e293b;
+    --s-text-muted: #64748b;
+    --s-radius: 12px;
+    --s-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --s-shadow-lg: 0 4px 14px rgba(0,0,0,0.08);
+}
+
+.stats-container {
+    padding: 0 20px 40px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.stats-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding: 20px 0 16px;
+    border-bottom: 1px solid var(--s-border);
+}
+.stats-header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--s-text);
+    margin: 0;
+}
+.stats-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.date-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--s-card);
+    border: 1px solid var(--s-border);
+    border-radius: 8px;
+    padding: 6px 12px;
+}
+.date-filter input[type="date"] {
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    color: var(--s-text);
+    padding: 4px;
+    outline: none;
+}
+.date-filter span { color: var(--s-text-muted); font-size: 13px; }
+.date-filter button {
+    background: var(--s-primary);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.date-filter button:hover { background: #164b7a; }
+
+.card {
+    background: var(--s-card);
+    border: 1px solid var(--s-border);
+    border-radius: var(--s-radius);
+    box-shadow: var(--s-shadow);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 14px;
+}
+
+@media (max-width: 1024px) {
+    .grid { grid-template-columns: repeat(6, 1fr); }
+}
+
+@media (max-width: 640px) {
+    .grid { grid-template-columns: repeat(1, 1fr); }
+    .stats-container { padding: 0 12px 28px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="stats-container">
+    <div class="stats-header">
+        <h1>{{ title }}</h1>
+        <div class="stats-header-actions">
+            <form class="date-filter" method="get">
+                <input type="date" name="start_date" value="{{ start_date|date:'Y-m-d' }}">
+                <span>→</span>
+                <input type="date" name="end_date" value="{{ end_date|date:'Y-m-d' }}">
+                <button type="submit">{% trans 'Apply' %}</button>
+            </form>
+        </div>
+    </div>
+
+    {% block stats_content %}{% endblock %}
+</div>
+{% endblock %}

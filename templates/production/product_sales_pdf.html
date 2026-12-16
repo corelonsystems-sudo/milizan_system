@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales History - {{ product.name }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #333;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #4a90e2;
+            padding-bottom: 15px;
+        }
+        .header h1 {
+            font-size: 24px;
+            color: #4a90e2;
+            margin-bottom: 5px;
+        }
+        .header .subtitle {
+            font-size: 14px;
+            color: #666;
+        }
+        .header .generated {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+        }
+        .product-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .product-info h3 {
+            color: #4a90e2;
+            margin-bottom: 10px;
+        }
+        .product-info p {
+            margin: 3px 0;
+        }
+        .summary {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+        .summary-item {
+            text-align: center;
+            padding: 15px 30px;
+            background: #e3f2fd;
+            border-radius: 5px;
+        }
+        .summary-item .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4a90e2;
+        }
+        .summary-item .label {
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th {
+            background: #4a90e2;
+            color: white;
+            padding: 10px 8px;
+            text-align: left;
+            font-weight: 600;
+        }
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
+        }
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        tr:hover {
+            background: #f0f7ff;
+        }
+        .text-right {
+            text-align: right;
+        }
+        .text-success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 10px;
+            color: #999;
+            border-top: 1px solid #ddd;
+            padding-top: 15px;
+        }
+        @media print {
+            body {
+                padding: 0;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+        .print-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .print-btn:hover {
+            background: #357abd;
+        }
+    </style>
+</head>
+<body>
+    <button class="print-btn no-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    
+    <div class="header">
+        <h1>Sales History Report</h1>
+        <div class="subtitle">{{ product.name }}</div>
+        <div class="generated">Generated: {{ generated_at|date:"d M Y H:i" }}</div>
+    </div>
+    
+    <div class="product-info">
+        <h3>Product Information</h3>
+        <p><strong>Product:</strong> {{ product.name }}</p>
+        <p><strong>Type:</strong> {{ product.get_product_type_display }}</p>
+        <p><strong>Dimensions:</strong> {{ product.dimensions }}</p>
+        <p><strong>Unit Price:</strong> UGX {{ product.unit_price }}</p>
+    </div>
+    
+    <div class="summary">
+        <div class="summary-item">
+            <div class="value">{{ sale_items|length }}</div>
+            <div class="label">Total Sales</div>
+        </div>
+        <div class="summary-item">
+            <div class="value">{{ total_quantity }}</div>
+            <div class="label">Units Sold</div>
+        </div>
+        <div class="summary-item">
+            <div class="value">UGX {{ total_revenue|floatformat:0 }}</div>
+            <div class="label">Total Revenue</div>
+        </div>
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Sale #</th>
+                <th>Customer</th>
+                <th class="text-right">Quantity</th>
+                <th class="text-right">Unit Price</th>
+                <th class="text-right">Total</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in sale_items %}
+            <tr>
+                <td>{{ item.sale.sale_number }}</td>
+                <td>{{ item.sale.customer.name }}</td>
+                <td class="text-right">{{ item.quantity }}</td>
+                <td class="text-right">UGX {{ item.unit_price|floatformat:0 }}</td>
+                <td class="text-right text-success">UGX {{ item.total_price|floatformat:0 }}</td>
+                <td>{{ item.sale.sale_date|date:"d M Y" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 20px;">No sales history available</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div class="footer">
+        <p>Milizan Investments - Sales History Report</p>
+        <p>This report was automatically generated on {{ generated_at|date:"d M Y" }} at {{ generated_at|time:"H:i" }}</p>
+    </div>
+</body>
+</html>

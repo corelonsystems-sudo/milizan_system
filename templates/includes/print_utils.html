@@ -1,0 +1,123 @@
+<!-- Universal Print Utility Script -->
+<script>
+/**
+ * Universal print function that loads content in hidden iframe and triggers print dialog
+ * @param {string} url - URL to fetch print content from
+ * @param {function} onError - Optional error callback
+ */
+function printDocument(url, onError) {
+    console.log('Attempting to print from URL:', url);
+    
+    // Create hidden iframe for printing
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = 'none';
+    document.body.appendChild(iframe);
+    
+    // Load print content
+    fetch(url)
+        .then(response => {
+            console.log('Fetch response status:', response.status);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status} - ${response.statusText}`);
+            }
+            return response.text();
+        })
+        .then(html => {
+            console.log('Content loaded successfully, length:', html.length);
+            const iframeDoc = iframe.contentWindow.document;
+            iframeDoc.open();
+            iframeDoc.write(html);
+            iframeDoc.close();
+            
+            // Wait for content to load, then print
+            iframe.contentWindow.onload = function() {
+                setTimeout(() => {
+                    try {
+                        iframe.contentWindow.focus();
+                        iframe.contentWindow.print();
+                        
+                        // Clean up after print dialog closes
+                        // Different browsers handle this differently
+                        const cleanup = () => {
+                            setTimeout(() => {
+                                if (iframe && iframe.parentNode) {
+                                    document.body.removeChild(iframe);
+                                }
+                            }, 100);
+                        };
+                        
+                        // Try to detect when print dialog closes
+                        if (iframe.contentWindow.matchMedia) {
+                            const mediaQueryList = iframe.contentWindow.matchMedia('print');
+                            mediaQueryList.addListener(function(mql) {
+                                if (!mql.matches) {
+                                    cleanup();
+                                }
+                            });
+                        }
+                        
+                        // Fallback cleanup after 2 seconds
+                        setTimeout(cleanup, 2000);
+                        
+                    } catch (e) {
+                        console.error('Print error:', e);
+                        cleanup();
+                    }
+                }, 300);
+            };
+        })
+        .catch(error => {
+            console.error('Error loading print content:', error);
+            console.error('URL attempted:', url);
+            if (iframe && iframe.parentNode) {
+                document.body.removeChild(iframe);
+            }
+            if (onError) {
+                onError(error);
+            } else {
+                alert(`Error loading print content from:\n${url}\n\nError: ${error.message}\n\nPlease check browser console for details.`);
+            }
+        });
+}
+
+/**
+ * Print invoice by ID
+ */
+function printInvoice(invoiceId) {
+    printDocument(`/billing/invoices/${invoiceId}/print/`);
+}
+
+/**
+ * Print quotation by ID
+ */
+function printQuotation(quotationId) {
+    printDocument(`/sales/quotations/${quotationId}/print/`);
+}
+
+/**
+ * Print receipt by ID
+ */
+function printReceipt(paymentId) {
+    printDocument(`/billing/payments/${paymentId}/receipt/`);
+}
+
+/**
+ * Print tax report by ID
+ */
+function printTaxReport(reportId) {
+    printDocument(`/billing/tax-reports/${reportId}/`);
+}
+
+/**
+ * Print current page
+ * Useful for detail pages that are already formatted for printing
+ */
+function printCurrentPage() {
+    window.print();
+}
+</script>

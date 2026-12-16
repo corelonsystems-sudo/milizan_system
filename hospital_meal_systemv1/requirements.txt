@@ -1,0 +1,13 @@
+Django==4.2.7
+channels==4.3.2
+channels_redis==4.3.0
+redis==5.0.1
+msgpack==1.1.2
+asgiref==3.11.0
+daphne
+django-crispy-forms
+crispy-bootstrap5
+django-jet-reboot
+sqlparse==0.5.4
+tzdata
+openpyxl

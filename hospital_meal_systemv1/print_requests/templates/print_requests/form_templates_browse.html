@@ -1,0 +1,234 @@
+{% extends "meal_requests/base.html" %}
+
+{% block title %}Available Form Templates{% endblock %}
+
+{% block content %}
+<div class="page-header mb-4">
+    <h1 class="page-title">
+        <i class="bi bi-file-earmark-text"></i> Available Form Templates
+    </h1>
+    <div>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#requestPrintModal">
+            <i class="bi bi-plus-circle"></i> New Print Request
+        </button>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  {% endif %}
+
+<div class="card mb-4 w-100">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="bi bi-funnel"></i> Filters
+            <button class="btn btn-sm btn-outline-secondary float-end" type="button" data-bs-toggle="collapse" data-bs-target="#filterPanel">
+                <i class="bi bi-chevron-down"></i>
+            </button>
+        </h5>
+    </div>
+    <div class="card-body collapse show" id="filterPanel">
+        <form method="get" id="filterForm" class="mx-auto" style="width: 80%;">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label for="department_filter" class="form-label mb-1">Department</label>
+                    <select class="form-select form-select-sm" id="department_filter" name="department">
+                        <option value="">-- All Departments --</option>
+                        {% for dept in departments %}
+                            <option value="{{ dept.id }}" {% if request.GET.department|add:"0" == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="form_type_filter" class="form-label mb-1">Form Type</label>
+                    <input type="text" class="form-control form-control-sm" id="form_type_filter" name="form_type" placeholder="Search form type..." value="{{ request.GET.form_type }}">
+                </div>
+                <div class="col-md-auto">
+                    <a href="{% url 'print_requests:form_templates_browse' %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-clockwise"></i> Reset
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('department_filter').addEventListener('change', function() {
+            document.getElementById('filterForm').submit();
+        });
+        
+        let formTypeTimeout;
+        document.getElementById('form_type_filter').addEventListener('input', function() {
+            clearTimeout(formTypeTimeout);
+            formTypeTimeout = setTimeout(function() {
+                document.getElementById('filterForm').submit();
+            }, 500);
+        });
+    </script>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Form Type</th>
+                <th>Department</th>
+                <th>Common</th>
+                <th>Max Copies</th>
+                <th>Last Updated</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for form in forms %}
+                <tr>
+                    <td>{{ form.title }}</td>
+                    <td>
+                        {% if form.form_type %}
+                            <span class="badge bg-info">{{ form.form_type }}</span>
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ form.department.name|default:"General" }}</td>
+                    <td>
+                        {% if form.is_common %}
+                            <span class="badge bg-success">
+                                <i class="bi bi-globe"></i> Yes
+                            </span>
+                        {% else %}
+                            <span class="text-muted">No</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ form.max_copies }}</td>
+                    <td>
+                        <small class="text-muted">{{ form.updated_at|date:"M d, Y H:i" }}</small>
+                    </td>
+                    <td>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-primary" onclick="quickRequest({{ form.id }}, '{{ form.title|escapejs }}', {{ form.max_copies }}, '{% if form.pdf %}{{ form.pdf.url|escapejs }}{% endif %}')">
+                                <i class="bi bi-send"></i> Request
+                            </button>
+                            {% if form.pdf and form.printable %}
+                            <button class="btn btn-sm btn-outline-primary" onclick="directPrint('{{ form.pdf.url|escapejs }}', '{{ form.title|escapejs }}', '{{ form.file_extension|default:"pdf" }}')">
+                                <i class="bi bi-printer"></i> Print
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted">No forms available.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Quick Request Modal -->
+<div class="modal fade" id="quickRequestModal" tabindex="-1" aria-labelledby="quickRequestModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="quickRequestModalLabel">
+                    <i class="bi bi-printer text-primary"></i> Quick Print Request
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'print_requests:request_forms' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <input type="hidden" id="quickFormId" name="form_{id}" value="">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Form</label>
+                        <input type="text" class="form-control" id="quickFormTitle" readonly>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Copies (Max: <span id="quickMaxCopies"></span>)</label>
+                        <input type="number" class="form-control" id="quickCopies" name="copies_{id}" value="1" min="1">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Binding</label>
+                        <select class="form-select" id="quickBinding" name="binding_{id}">
+                            <option value="none">No Binding</option>
+                            <option value="spiral">Spiral</option>
+                            <option value="comb">Comb</option>
+                            <option value="staple">Stapled</option>
+                            <option value="glue">Glue</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="quickStapling" name="stapling_{id}">
+                            <label class="form-check-label" for="quickStapling">
+                                Staple copies
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Notes (optional)</label>
+                        <textarea class="form-control" id="quickNotes" name="notes_{id}" rows="2" placeholder="Additional printing instructions..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send"></i> Submit Request
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function quickRequest(formId, formTitle, maxCopies, pdfUrl) {
+    document.getElementById('quickFormId').name = 'form_' + formId;
+    document.getElementById('quickFormId').value = 'on';
+    document.getElementById('quickCopies').name = 'copies_' + formId;
+    document.getElementById('quickBinding').name = 'binding_' + formId;
+    document.getElementById('quickStapling').name = 'stapling_' + formId;
+    document.getElementById('quickNotes').name = 'notes_' + formId;
+    
+    document.getElementById('quickFormTitle').value = formTitle;
+    document.getElementById('quickMaxCopies').textContent = maxCopies;
+    document.getElementById('quickCopies').max = maxCopies;
+    document.getElementById('quickCopies').value = 1;
+    
+    const modal = new bootstrap.Modal(document.getElementById('quickRequestModal'));
+    modal.show();
+}
+
+function directPrint(pdfUrl, title, fileExt) {
+    fileExt = (fileExt || 'pdf').toLowerCase();
+    if (fileExt === 'pdf') {
+        const w = window.open(pdfUrl, '_blank');
+        if (!w) {
+            alert('Your browser blocked the popup. Please allow pop-ups for this site and try again.');
+            return;
+        }
+        w.addEventListener('load', function() {
+            setTimeout(function() { w.print(); }, 300);
+        });
+    } else {
+        const previewUrl = '{% url "print_requests:print_preview" %}?pdf_url=' + encodeURIComponent(pdfUrl) + '&copies=1&title=' + encodeURIComponent(title) + '&file_ext=' + encodeURIComponent(fileExt);
+        const w = window.open(previewUrl, 'PrintPreview', 'width=900,height=700,toolbar=0,menubar=0,location=0,status=0,scrollbars=1,resizable=1');
+        if (!w) {
+            alert('Your browser blocked the popup. Please allow pop-ups for this site and try again.');
+        }
+    }
+}
+</script>
+{% endblock %}

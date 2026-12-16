@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }} - Product Details - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/production-detail.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="production-profile">
+    <div class="profile-caption">Production / Product details</div>
+    <header class="profile-banner">
+        <span class="profile-symbol" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
+        <div>
+            <h1>{{ product.name }}</h1>
+            <p class="mb-0">{{ product.get_product_type_display }}{% if product.dimensions %} &middot; {{ product.dimensions }}{% endif %}</p>
+        </div>
+        <a href="{% url 'production:product_list' %}" class="btn btn-sm btn-light"><i class="bi bi-arrow-left"></i> Back to Products</a>
+    </header>
+    <dl class="profile-metrics">
+        <div><dt>Status</dt><dd>{% if product.is_active %}Active{% else %}Inactive{% endif %}</dd><small>Product listing</small></div>
+        <div><dt>Unit price</dt><dd>Ksh {{ product.unit_price }}</dd><small>Selling price per unit</small></div>
+        <div><dt>Available stock</dt><dd>{{ product.available_stock }}</dd><small>Units not reserved</small></div>
+        <div><dt>Profit margin</dt><dd>{{ product.profit_margin|floatformat:1 }}%</dd><small>At current unit price</small></div>
+    </dl>
+    <div class="profile-tabs nav nav-pills" role="tablist" aria-label="Product sections">
+        <button type="button" id="overview-tab" class="nav-link active" data-bs-toggle="pill" data-bs-target="#overview" role="tab" aria-controls="overview" aria-selected="true">Overview</button>
+        <button type="button" id="sales-tab" class="nav-link" data-bs-toggle="pill" data-bs-target="#sales-history" role="tab" aria-controls="sales-history" aria-selected="false">Sales history</button>
+        <button type="button" id="production-tab" class="nav-link" data-bs-toggle="pill" data-bs-target="#production-history" role="tab" aria-controls="production-history" aria-selected="false">Production history</button>
+    </div>
+
+<!-- Product Details -->
+<div class="tab-content">
+<div class="tab-pane active" id="overview" role="tabpanel" aria-labelledby="overview-tab" tabindex="0">
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Product Information</h6>
+            </div>
+            <div class="card-body py-3">
+                <div class="info-rows">
+                    <div class="info-row">
+                        <span class="info-label">Product Name</span>
+                        <span class="info-value fw-bold">{{ product.name }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Type</span>
+                        <span class="info-value fw-bold">{{ product.get_product_type_display }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Dimensions</span>
+                        <span class="info-value">{{ product.dimensions|default:"-" }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Weight</span>
+                        <span class="info-value">{% if product.weight_kg %}{{ product.weight_kg }} kg{% else %}-{% endif %}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Unit Price</span>
+                        <span class="info-value fw-bold text-success">Ksh {{ product.unit_price }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Production Cost</span>
+                        <span class="info-value fw-bold text-danger">Ksh {{ product.production_cost }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Profit Margin</span>
+                        <span class="info-value fw-bold text-info">{{ product.profit_margin|floatformat:1 }}%</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Status</span>
+                        <span class="info-value">
+                            {% if product.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                {% if product.description %}
+                <div class="info-desc">
+                    <span class="info-label">Description</span>
+                    <p class="mb-0">{{ product.description }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-5">
+        <!-- Stock Information -->
+        <div class="card mb-3">
+            <div class="card-header py-2">
+                <h6 class="mb-0"><i class="bi bi-clipboard-data me-2"></i>Stock Information</h6>
+            </div>
+            <div class="card-body py-3">
+                <div class="stock-hero">
+                    <div>
+                        <div class="hero-value {% if product.is_low_stock %}text-danger{% else %}text-primary{% endif %}">
+                            {{ product.current_stock }}
+                        </div>
+                        <div class="hero-label">Current Stock</div>
+                    </div>
+                    <div>
+                        <div class="hero-value text-warning" id="reservedStock">{{ product.reserved_stock }}</div>
+                        <div class="hero-label">Reserved</div>
+                    </div>
+                    <div>
+                        <div class="hero-value text-success" id="availableStock">{{ product.available_stock }}</div>
+                        <div class="hero-label">Available</div>
+                    </div>
+                </div>
+
+                {% if product.reserved_stock > 0 %}
+                <div class="alert alert-info py-2 mt-1 mb-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-info-circle me-1"></i>
+                            <small><strong>{{ product.reserved_stock }}</strong> units reserved</small>
+                            {% if confirmed_sales %}
+                            <small class="d-block text-muted">by {{ confirmed_sales.count }} confirmed sale(s)</small>
+                            {% else %}
+                            <small class="d-block text-muted">(stale reservation - no confirmed sales)</small>
+                            {% endif %}
+                        </div>
+                        <button class="btn btn-sm btn-outline-danger" onclick="clearReservedStock()" title="Clear reserved stock">
+                            <i class="bi bi-x-circle"></i> Clear
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="stock-levels info-rows">
+                    <div class="info-row">
+                        <span class="info-label">Min Stock Level</span>
+                        <span class="info-value fw-bold">{{ product.minimum_stock_level }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Reorder Level</span>
+                        <span class="info-value fw-bold">{{ product.reorder_level }}</span>
+                    </div>
+                </div>
+                {% if product.needs_reorder %}
+                <div class="alert alert-warning py-2 mt-2 mb-0">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    <small>Stock needs reordering!</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Sale History and Production History -->
+    <!-- Sale History -->
+    <div class="tab-pane" id="sales-history" role="tabpanel" aria-labelledby="sales-tab" tabindex="0">
+        <div class="card">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-cart-check me-2"></i>Sale History (Recent 20)</h6>
+                <div class="btn-group btn-group-sm">
+                    <a href="{% url 'production:product_sales_history' product.pk %}" class="btn btn-outline-primary" title="View All">
+                        <i class="bi bi-eye"></i> View All
+                    </a>
+                    {% if sale_items %}
+                    <a href="{% url 'production:product_sales_excel' product.pk %}" class="btn btn-outline-success" title="Download Excel">
+                        <i class="bi bi-file-earmark-excel"></i>
+                    </a>
+                    <a href="{% url 'production:product_sales_pdf' product.pk %}" class="btn btn-outline-danger" title="Download PDF">
+                        <i class="bi bi-file-earmark-pdf"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if sale_items %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Sale #</th>
+                                <th>Customer</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Total</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in sale_items %}
+                            <tr>
+                                <td class="fw-bold">{{ item.sale.sale_number }}</td>
+                                <td>{{ item.sale.customer.name }}</td>
+                                <td>{{ item.quantity }}</td>
+                                <td>Ksh {{ item.unit_price }}</td>
+                                <td class="fw-bold text-success">Ksh {{ item.total_price }}</td>
+                                <td>{{ item.sale.sale_date|date:"d M Y" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-cart-x text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mb-0 mt-2">No sale history available</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Production History -->
+    <div class="tab-pane" id="production-history" role="tabpanel" aria-labelledby="production-tab" tabindex="0">
+        <div class="card">
+            <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-gear me-2"></i>Production History (Recent 20)</h6>
+                <div class="btn-group btn-group-sm">
+                    <a href="{% url 'production:product_production_history' product.pk %}" class="btn btn-outline-primary" title="View All">
+                        <i class="bi bi-eye"></i> View All
+                    </a>
+                    {% if production_batches %}
+                    <a href="{% url 'production:product_production_excel' product.pk %}" class="btn btn-outline-success" title="Download Excel">
+                        <i class="bi bi-file-earmark-excel"></i>
+                    </a>
+                    <a href="{% url 'production:product_production_pdf' product.pk %}" class="btn btn-outline-danger" title="Download PDF">
+                        <i class="bi bi-file-earmark-pdf"></i>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if production_batches %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Batch #</th>
+                                <th>Planned</th>
+                                <th>Produced</th>
+                                <th>Defective</th>
+                                <th>Good</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for batch in production_batches %}
+                            <tr>
+                                <td class="fw-bold">{{ batch.batch_number }}</td>
+                                <td>{{ batch.quantity_planned }}</td>
+                                <td>{{ batch.quantity_produced }}</td>
+                                <td class="text-danger">{{ batch.quantity_defective }}</td>
+                                <td class="text-success fw-bold">{{ batch.quantity_good }}</td>
+                                <td>
+                                    <span class="badge bg-{% if batch.status == 'planned' %}secondary{% elif batch.status == 'in_progress' %}primary{% elif batch.status == 'curing' %}info{% elif batch.status == 'completed' %}success{% else %}danger{% endif %}">
+                                        {{ batch.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ batch.production_date|date:"d M Y" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-gear text-muted" style="font-size: 2rem;"></i>
+                    <p class="text-muted mb-0 mt-2">No production history available</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function clearReservedStock() {
+    if (!confirm('Are you sure you want to clear all reserved stock for this product?\n\nThis should only be done if the reservations are stale (no confirmed sales holding them).')) {
+        return;
+    }
+    
+    const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+                      document.cookie.split('; ').find(row => row.startsWith('csrftoken='))?.split('=')[1];
+    
+    fetch("{% url 'production:clear_reserved_stock' product.pk %}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrftoken
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ ' + data.message);
+            location.reload();
+        } else {
+            alert('❌ Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('❌ Error clearing reserved stock: ' + error);
+    });
+}
+</script>
+{% endblock %}

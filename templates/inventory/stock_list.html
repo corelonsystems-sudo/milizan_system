@@ -1,0 +1,248 @@
+﻿{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Stock Management - Milizan Investments{% endblock %}
+
+{% block extra_css %}
+{{ block.super }}
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h1><i class="bi bi-box-seam"></i> Stock Management</h1>
+            <p class="mb-0">Monitor and manage inventory levels</p>
+        </div>
+        <div>
+            <a href="{% url 'inventory:stock_history' %}" class="btn btn-info">
+                <i class="bi bi-clock-history"></i> Stock History
+            </a>
+            {% if user_permissions.inventory.create %}<a class="btn btn-warning" href="{% url 'inventory:adjustment_create' %}">Adjust stock</a>{% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Stock Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon primary">
+                <i class="bi bi-boxes"></i>
+            </div>
+            <div class="stat-value">{{ stocks.count }}</div>
+            <div class="stat-label">Total Products</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon danger">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div class="stat-value">0</div>
+            <div class="stat-label">Low Stock Items</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon success">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="stat-value">0</div>
+            <div class="stat-label">In Stock</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-icon warning">
+                <i class="bi bi-currency-exchange"></i>
+            </div>
+            <div class="stat-value">UGX 0</div>
+            <div class="stat-label">Total Value</div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock Table -->
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> Current Stock Levels
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Current Stock</th>
+                        <th>Minimum Level</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Last Updated</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stock in stocks %}
+                    <tr>
+                        <td><strong>{{ stock.product.name }}</strong></td>
+                        <td>{{ stock.quantity }} pcs</td>
+                        <td>{{ stock.minimum_level }} pcs</td>
+                        <td>{{ stock.location|default:"Main Warehouse" }}</td>
+                        <td>
+                            {% if stock.is_low_stock %}
+                            <span class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> Low Stock</span>
+                            {% else %}
+                            <span class="badge bg-success">In Stock</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ stock.last_updated|date:"d M Y H:i" }}</td>
+                        <td>
+                            <a href="{% url 'inventory:stock_detail' stock.id %}" class="btn btn-sm btn-info">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if user_permissions.inventory.create %}<a class="btn btn-sm btn-warning" href="{% url 'inventory:adjustment_create' %}?product={{ stock.product_id }}">Adjust</a>{% endif %}
+                            <button class="btn btn-sm btn-secondary" onclick="viewMovements({{ stock.product.id }})">
+                                <i class="bi bi-arrow-left-right"></i> History
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">No stock records found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- View Movements Modal -->
+<div class="modal fade" id="viewMovementsModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-clock-history"></i> Product History</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="movementsContent" style="max-height: 70vh; overflow-y: auto;">
+                <!-- Movements will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function viewMovements(productId) {
+    // Show loading state
+    document.getElementById('movementsContent').innerHTML = '<div class="text-center"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div><p class="mt-2">Loading history...</p></div>';
+    new bootstrap.Modal(document.getElementById('viewMovementsModal')).show();
+    
+    fetch(`/inventory/ajax/movements/${productId}/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                let html = `
+                    <div class="mb-3">
+                        <h5>${data.product.name}</h5>
+                        <p class="text-muted mb-2">Current Stock: <strong>${data.product.current_stock} units</strong></p>
+                    </div>
+                `;
+                
+                // Movements Section
+                if (data.movements && data.movements.length > 0) {
+                    html += '<h6 class="border-bottom pb-2 mb-3"><i class="bi bi-arrow-left-right"></i> Stock Movements (Last 50)</h6>';
+                    html += '<div class="table-responsive"><table class="table table-sm table-hover">';
+                    html += '<thead class="table-light"><tr><th>Date & Time</th><th>Type</th><th>Quantity</th><th class="text-end">Balance</th><th>Reference</th><th>Recorded By</th><th>Notes</th></tr></thead><tbody>';
+                    
+                    data.movements.forEach(m => {
+                        const qtyClass = m.quantity > 0 ? 'text-success' : 'text-danger';
+                        const qtyIcon = m.quantity > 0 ? '↑' : '↓';
+                        
+                        // Build notes column with batch details if available
+                        let notesContent = m.notes || '-';
+                        if (m.batch) {
+                            notesContent = `
+                                <div class="badge bg-success mb-1">Batch: ${m.batch.batch_number}</div><br>
+                                <small class="text-muted">
+                                    Produced: ${m.batch.quantity_produced} | 
+                                    Defective: ${m.batch.quantity_defective} | 
+                                    Good: ${m.batch.quantity_good}
+                                </small>
+                            `;
+                        }
+                        
+                        html += `
+                            <tr>
+                                <td><small>${m.date}</small></td>
+                                <td><span class="badge bg-secondary">${m.type}</span></td>
+                                <td class="${qtyClass}"><strong>${qtyIcon} ${Math.abs(m.quantity)}</strong></td>
+                                <td class="text-end"><strong class="text-primary">${m.balance.toLocaleString()}</strong></td>
+                                <td><small>${m.reference}</small></td>
+                                <td><small>${m.recorded_by}</small></td>
+                                <td><small>${notesContent}</small></td>
+                            </tr>
+                        `;
+                    });
+                    html += '</tbody></table></div>';
+                } else {
+                    html += '<div class="alert alert-info"><i class="bi bi-info-circle"></i> No stock movements recorded yet.</div>';
+                }
+                
+                // Adjustments Section
+                if (data.adjustments && data.adjustments.length > 0) {
+                    html += '<h6 class="border-bottom pb-2 mb-3 mt-4"><i class="bi bi-sliders"></i> Stock Adjustments</h6>';
+                    html += '<div class="table-responsive"><table class="table table-sm table-hover">';
+                    html += '<thead class="table-light"><tr><th>Date & Time</th><th>Reason</th><th>Before</th><th>After</th><th>Change</th><th>Adjusted By</th><th>Notes</th></tr></thead><tbody>';
+                    
+                    data.adjustments.forEach(a => {
+                        const changeClass = a.quantity_difference > 0 ? 'text-success' : 'text-danger';
+                        const changeIcon = a.quantity_difference > 0 ? '+' : '';
+                        html += `
+                            <tr>
+                                <td><small>${a.date}</small></td>
+                                <td><span class="badge bg-warning text-dark">${a.reason}</span></td>
+                                <td>${a.quantity_before}</td>
+                                <td>${a.quantity_after}</td>
+                                <td class="${changeClass}"><strong>${changeIcon}${a.quantity_difference}</strong></td>
+                                <td><small>${a.adjusted_by}</small></td>
+                                <td><small class="text-muted">${a.notes || '-'}</small></td>
+                            </tr>
+                        `;
+                    });
+                    html += '</tbody></table></div>';
+                }
+                
+                // Link to full history
+                html += `
+                    <div class="mt-3 text-center">
+                        <a href="/inventory/stock/history/?product=${productId}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-clock-history"></i> View Full History
+                        </a>
+                    </div>
+                `;
+                
+                document.getElementById('movementsContent').innerHTML = html;
+            } else {
+                document.getElementById('movementsContent').innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle"></i> Error loading history: ${data.message}
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('movementsContent').innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle"></i> Error loading history. Please try again.
+                </div>
+            `;
+        });
+}
+</script>
+{% endblock %}

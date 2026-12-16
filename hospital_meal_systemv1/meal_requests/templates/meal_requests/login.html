@@ -1,0 +1,195 @@
+{% extends 'meal_requests/base.html' %}
+{% load static %}
+
+
+{% block title %}Login - Hospital Meal Request System{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Login page specific styles */
+    .login-card {
+        box-shadow: none;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 0.5rem;
+    }
+    
+    .login-card .card-body {
+        padding: 2rem;
+    }
+    
+    .login-card .card-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+    
+    .login-card .form-label {
+        font-size: 0.75rem;
+        font-weight: 500;
+        margin-bottom: 0.35rem;
+    }
+    
+    .login-card .form-control {
+        font-size: 0.8rem;
+        padding: 0.5rem 0.75rem;
+    }
+    
+    .login-card .input-group-text {
+        font-size: 0.8rem;
+        background-color: #f8f9fa;
+        border: 1px solid rgba(0, 0, 0, 0.15);
+    }
+    
+    .login-card .btn-lg {
+        font-size: 0.85rem;
+        padding: 0.6rem 1.3rem;
+    }
+    
+    .login-hero h1 {
+        font-size: 1.8rem;
+        font-weight: 600;
+    }
+    
+    .login-hero .lead {
+        font-size: 0.95rem;
+    }
+    
+    .login-hero i.bi-hospital {
+        font-size: 4rem;
+    }
+    
+    .login-hero .feature-item {
+        font-size: 0.85rem;
+    }
+    
+    .demo-credentials {
+        font-size: 0.75rem;
+    }
+    
+    .sideblock {
+        background:url('{% static "001.jpg" %}') center/cover no-repeat !important;
+        min-height: 100vh;
+        position: relative;
+    }
+    
+    .sideblock::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        /* background: linear-gradient(135deg, rgba(39, 37, 36, 0.85) 0%, rgba(184, 57, 8, 0.15) 100%); */
+        z-index: 1;
+    }
+    
+    .sideblock .login-hero {
+        position: relative;
+        z-index: 2;
+    }
+</style>
+{% endblock %}
+
+{% block login_content %}
+<div class="row min-vh-100 align-items-center">
+    <div class="col-md-6 d-none d-md-block sideblock">
+        
+    </div>
+    
+    <div class="col-md-6">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <div class="d-flex flex-column  justify-content-center align-items-center text-white p-3 login-hero">
+                        <img src="{% static 'EMERGENCY-Uganda-Childrens-Surgical-Hospital-900.png' %}" alt="Hospital Logo"
+                            style="margin-bottom: 2rem; max-height: 70px; color: #fff !important;">
+                        <h4 class="" style="color: rgb(206, 18, 18);">Hospital Meals Management System</h4>
+                        <!-- <p class="lead text-center">Streamlined meal management for healthcare facilities</p> -->
+                        <div class="mt-1">
+                            <div class=" feature-item" style="color: rgb(206, 18, 18);">
+                                <i class="bi bi-check-circle me-2"></i> Ward Nurse Interface, Kitchen Staff Management, Logistics & Analytics
+                            </div>
+                            <!-- <div class="mb-3 feature-item">
+                                <i class="bi bi-check-circle me-2"></i> Kitchen Staff Management
+                            </div>
+                            <div class="mb-3 feature-item">
+                                <i class="bi bi-check-circle me-2"></i> Logistics & Analytics
+                            </div> -->
+                        </div>
+                    </div>
+                    <div class="card login-card">
+                        <div class="card-body">
+                            <h2 class="card-title text-center mb-4">
+                                <i class="bi bi-box-arrow-in-right text-primary"></i> Login
+                            </h2>
+                            
+                            <form method="post" action="{% url 'login' %}">
+                                {% csrf_token %}
+                                
+                                <div class="mb-4">
+                                    <label for="username" class="form-label">Username</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">
+                                            <i class="bi bi-person"></i>
+                                        </span>
+                                        <input type="text" class="form-control" id="username" name="username" value="{{ username|default:'' }}" required autofocus>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-4">
+                                    <label for="password" class="form-label">Password</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">
+                                            <i class="bi bi-lock"></i>
+                                        </span>
+                                        <input type="password" class="form-control" id="password" name="password" required>
+                                    </div>
+                                </div>
+                                
+                                {% if auth_error_message %}
+                                <div class="alert alert-danger mb-3" role="alert">
+                                    <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ auth_error_message }}
+                                </div>
+                                {% endif %}
+
+                                <!-- {% if messages %}
+                                <div class="alert alert-danger mb-3" role="alert">
+                                    {% for message in messages %}
+                                        <div><i class="bi bi-exclamation-triangle-fill me-2"></i>{{ message }}</div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %} -->
+                                
+                                <div class="d-grid">
+                                    <button type="submit" class="btn btn-primary btn-lg">
+                                        <i class="bi bi-box-arrow-in-right me-2"></i> Login
+                                    </button>
+                                </div>
+                            </form>
+                            
+                            <!-- <hr class="my-4"> -->
+                            
+                            <!-- <div class="text-center text-muted demo-credentials">
+                                <p class="mb-2">Demo Credentials:</p>
+                                <div class="row">
+                                    <div class="col-4">
+                                        <strong>Nurse:</strong><br>
+                                        nurse1 / nurse123
+                                    </div>
+                                    <div class="col-4">
+                                        <strong>Kitchen:</strong><br>
+                                        kitchen1 / kitchen123
+                                    </div>
+                                    <div class="col-4">
+                                        <strong>Logistics:</strong><br>
+                                        logistics1 / logistics123
+                                    </div>
+                                </div>
+                            </div> -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

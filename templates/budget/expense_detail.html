@@ -1,0 +1,20 @@
+{% extends 'detail_base.html' %}
+{% block title %}Expense {{ expense.expense_number }}{% endblock %}
+{% block caption %}Budget / Expense details{% endblock %}
+{% block icon %}bi-receipt{% endblock %}
+{% block record_name %}{{ expense.expense_number }}{% endblock %}
+{% block subtitle %}{{ expense.category.name }} &middot; {{ expense.expense_date }}{% endblock %}
+{% block actions %}<a class="btn btn-sm btn-light" href="{% url 'budget:expense_list' %}">Back to expenses</a>{% endblock %}
+{% block metrics %}
+<div><dt>Amount</dt><dd>UGX {{ expense.amount }}</dd></div><div><dt>Status</dt><dd>{{ expense.get_status_display }}</dd></div>
+<div><dt>Type</dt><dd>{{ expense.get_expense_type_display }}</dd></div><div><dt>Budget</dt><dd>{{ expense.budget.name|default:"Unassigned" }}</dd></div>
+{% endblock %}
+{% block overview %}
+<div class="row g-3"><section class="col-lg-7"><div class="card card-body"><h2 class="h5">Expense details</h2><p>{{ expense.description }}</p>
+<dl><dt>Vendor</dt><dd>{{ expense.vendor|default:"Not specified" }}</dd><dt>Requested by</dt><dd>{{ expense.requested_by.username }}</dd>
+<dt>Approved by</dt><dd>{{ expense.approved_by.username|default:"Not approved" }}</dd><dt>Paid by</dt><dd>{{ expense.paid_by.username|default:"Not paid" }}</dd>
+<dt>Notes</dt><dd>{{ expense.notes|default:"None" }}</dd></dl></div></section>
+<section class="col-lg-5"><div class="card card-body"><h2 class="h5">Workflow</h2>
+{% if expense.status == 'pending' and user_permissions.budget.edit %}<a href="{% url 'budget:expense_edit' expense.pk %}" class="mb-3">Edit pending expense</a>{% endif %}
+{% include 'budget/expense_actions.html' %}</div></section></div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends 'meal_requests/base.html' %}
+{% block title %}Reorder Planning{% endblock %}
+{% block content %}
+<style>
+    .rp { --red:var(--primary-color,#D11E20); --dark:var(--primary-dark,#A01518); --line:#e7e9ec; color:#30363b; }
+    .rp-hero { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; padding:1rem 1.2rem; color:#fff; border-radius:.65rem; background:linear-gradient(115deg,var(--dark),var(--red)); }
+    .rp-hero h1 { margin:0; font-size:1.3rem; font-weight:750; }
+    .rp-hero p { margin:.2rem 0 0; color:#ffe2e2; font-size:.75rem; }
+    .rp-actions { display:flex; gap:.4rem; flex-wrap:wrap; }
+    .rp-actions .btn { font-size:.7rem; }
+    .rp-note { padding:.6rem .8rem; border-left:3px solid #d79443; background:#fff8ef; color:#73582f; font-size:.75rem; }
+    .rp-panel { overflow:hidden; border:1px solid var(--line); border-radius:.6rem; background:#fff; box-shadow:0 3px 12px rgba(0,0,0,.04); }
+    .rp-table { margin:0; font-size:.75rem; }
+    .rp-table th { background:#f5f6f7; color:#6f7780; font-size:.61rem; text-transform:uppercase; white-space:nowrap; }
+    .rp-table td,.rp-table th { padding:.55rem .65rem; vertical-align:middle; }
+    .rp-priority { background:#fff5f4; }
+    .rp-pill { display:inline-block; border-radius:99px; padding:.2rem .5rem; font-size:.62rem; font-weight:700; }
+    @media(max-width:700px) { .rp-table { min-width:800px; } }
+</style>
+<main class="rp">
+    <header class="rp-hero mb-3">
+        <div><h1><i class="bi bi-calculator me-2"></i>Reorder Planning</h1><p>Demand-based suggestions from the last {{ window_days }} days and supplier lead time.</p></div>
+        <nav class="rp-actions">
+            <a class="btn btn-light" href="{% url 'logistics_purchase_orders' %}"><i class="bi bi-cart-plus me-1"></i>Purchase Orders</a>
+            <a class="btn btn-outline-light" href="{% url 'logistics_inventory_batches' %}"><i class="bi bi-upc-scan me-1"></i>Lots &amp; Expiry</a>
+            <a class="btn btn-outline-light" href="{% url 'logistics_stocktakes' %}"><i class="bi bi-clipboard-check me-1"></i>Stocktakes</a>
+        </nav>
+    </header>
+    <div class="rp-note mb-3"><strong>Planning rule:</strong> target is the configured target stock, or minimum stock + average daily use × (supplier lead time + 14-day buffer). Suggestions are planning aids; confirm demand before ordering.</div>
+    <div class="rp-panel">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center gap-2 flex-wrap">
+            <strong>Suggested replenishment</strong>
+            <form method="get" class="d-flex gap-2">
+                <input class="form-control form-control-sm" name="q" value="{{ search }}" placeholder="Search item or category">
+                <button class="btn btn-sm btn-outline-secondary">Search</button>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover rp-table">
+                <thead><tr><th>Item</th><th>Available</th><th>Minimum</th><th>Target</th><th>Used / {{ window_days }}d</th><th>Avg / day</th><th>Days cover</th><th>Supplier / lead</th><th>Suggested order</th></tr></thead>
+                <tbody>
+                    {% for r in recommendations %}
+                    <tr {% if r.priority %}class="rp-priority"{% endif %}>
+                        <td><a href="{% url 'logistics_item_ledger' r.item.id %}"><strong>{{ r.item.name }}</strong></a><div class="small text-muted">{{ r.item.category.name|default:"Uncategorized" }}</div></td>
+                        <td>{{ r.item.current_stock|floatformat:2 }} {{ r.item.unit }}</td>
+                        <td>{{ r.item.minimum_stock|floatformat:2 }}</td>
+                        <td>{{ r.target|floatformat:2 }}</td>
+                        <td>{{ r.used|floatformat:2 }}</td>
+                        <td>{{ r.daily_use|floatformat:2 }}</td>
+                        <td>{% if r.days_left is not None %}{{ r.days_left|floatformat:0 }} days{% else %}<span class="text-muted">No usage history</span>{% endif %}</td>
+                        <td>{{ r.supplier.name|default:"No preferred supplier" }}{% if r.supplier %}<div class="small text-muted">{{ r.lead_time }} day lead</div>{% endif %}</td>
+                        <td>{% if r.suggested > 0 %}<span class="rp-pill {% if r.priority %}bg-danger text-white{% else %}bg-warning-subtle text-dark{% endif %}">{{ r.suggested|floatformat:2 }} {{ r.item.unit }}</span>{% else %}<span class="text-muted">No order needed</span>{% endif %}</td>
+                    </tr>
+                    {% empty %}<tr><td colspan="9" class="text-center text-muted py-4">No inventory items match the search.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+{% endblock %}

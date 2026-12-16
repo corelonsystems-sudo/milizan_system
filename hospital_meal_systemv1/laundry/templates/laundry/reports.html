@@ -1,0 +1,698 @@
+{% extends 'laundry/base.html' %}
+
+{% block laundry_content %}
+<style>
+    .lr-page { --lr-ink:#263238; --lr-muted:#748094; --lr-line:#e5e9ef; display:grid; gap:1rem; color:var(--lr-ink); font-family:"Segoe UI","Aptos",Arial,sans-serif; }
+    .lr-hero {
+        background:
+            radial-gradient(circle at 88% 12%, rgba(255,255,255,.16), transparent 23%),
+            linear-gradient(115deg, var(--primary-color,#D11E20), var(--primary-dark,#A01518) 72%, #781114);
+        color:#fff; border-left:5px solid rgba(255,255,255,.78); border-radius:.5rem; padding:1.25rem 1.5rem;
+        display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+        box-shadow:0 7px 20px rgba(161,21,24,.17);
+    }
+    .lr-hero h1 { margin:0; font-size:clamp(1.4rem,2vw,1.9rem); font-weight:750; letter-spacing:-.02em; }
+    .lr-hero p { margin:.25rem 0 0; color:rgba(255,255,255,.84); font-size:.85rem; }
+    .lr-kicker { display:block; margin-bottom:.3rem; color:#ffe0e0; font-size:.65rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .lr-hero-actions { display:flex; flex-wrap:wrap; gap:.45rem; }
+    .lr-hero-actions .btn { border-radius:.4rem; font-size:.75rem; padding:.5rem .75rem; }
+    .lr-hero-actions .btn-light { color:var(--primary-dark,#A01518); font-weight:700; }
+
+    .lr-label { display:flex; align-items:center; gap:.55rem; margin:.05rem 0 -.35rem; color:#6d7b76; font-size:.68rem; font-weight:750; letter-spacing:.1em; text-transform:uppercase; }
+    .lr-label::after { content:""; flex:1; height:1px; background:var(--lr-line); }
+
+    .lr-filterbar { overflow:hidden; border:1px solid var(--lr-line); border-radius:.55rem; background:#fff; box-shadow:0 2px 8px rgba(31,41,55,.045); }
+    .lr-filter-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; padding:.55rem 1rem; border-bottom:1px solid var(--lr-line); background:#f8f9fb; }
+    .lr-filter-title { display:flex; align-items:center; gap:.45rem; font-size:.8rem; font-weight:700; color:#34423d; }
+    .lr-filter-title i { color:var(--primary-color,#D11E20); }
+    .lr-quick { display:inline-flex; padding:.18rem; gap:.15rem; border:1px solid var(--lr-line); border-radius:.45rem; background:#fff; }
+    .lr-quick button { border:0; background:transparent; color:#6c7886; font-size:.72rem; font-weight:600; padding:.3rem .75rem; border-radius:.32rem; transition:background .15s, color .15s; }
+    .lr-quick button:hover { color:var(--primary-color,#D11E20); background:#fff4f4; }
+    .lr-quick button.active { background:var(--primary-color,#D11E20); color:#fff; }
+    .lr-filter-body { display:grid; grid-template-columns:minmax(300px,1.6fr) minmax(170px,1fr) minmax(170px,1fr) auto; gap:.85rem; align-items:end; padding:.85rem 1rem; }
+    .lr-field { min-width:0; }
+    .lr-filterbar .form-label { margin-bottom:.3rem; font-size:.64rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--lr-muted); }
+    .lr-filterbar .input-group-text { background:#f6f7f9; color:#8a96a3; border-color:#dfe3e8; font-size:.78rem; }
+    .lr-filterbar .form-control, .lr-filterbar .form-select { font-size:.8rem; border-color:#dfe3e8; }
+    .lr-filterbar .form-control:focus, .lr-filterbar .form-select:focus { border-color:#e4a5a6; box-shadow:0 0 0 .18rem rgba(209,30,32,.12); }
+    .lr-period { display:flex; align-items:center; gap:.45rem; }
+    .lr-period .input-group { flex:1 1 0; min-width:0; }
+    .lr-period-sep { color:#aeb8c1; font-size:.85rem; }
+    .lr-filter-actions { display:flex; gap:.45rem; }
+    .lr-filter-actions .btn { font-size:.76rem; border-radius:.4rem; padding:.36rem .85rem; white-space:nowrap; }
+    @media (max-width: 1100px) { .lr-filter-body { grid-template-columns:1fr 1fr; } .lr-field-period { grid-column:1 / -1; } .lr-filter-actions { grid-column:1 / -1; justify-content:flex-end; } }
+    @media (max-width: 600px) { .lr-filter-body { grid-template-columns:1fr; } .lr-period { flex-direction:column; align-items:stretch; } .lr-period-sep { display:none; } }
+
+    .lr-stats { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.65rem; }
+    .lr-stat { min-width:0; padding:.8rem .85rem; border:1px solid var(--lr-line); border-radius:.55rem; background:#fff; box-shadow:0 2px 8px rgba(31,41,55,.045); display:flex; align-items:center; gap:.65rem; min-height:80px; }
+    .lr-stat > div:last-child { min-width:0; }
+    .lr-stats.lr-stats-3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .lr-stat-icon { display:grid; place-items:center; flex:0 0 36px; height:36px; color:#fff; border-radius:.45rem; font-size:.95rem; }
+    .lr-stat-value { font-size:1.15rem; font-weight:750; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .lr-stat-label { margin-top:.15rem; color:var(--lr-muted); font-size:.62rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .lr-stat-sub { color:#9aa5b1; font-size:.64rem; white-space:nowrap; }
+
+    .lr-tabs { display:flex; gap:1.6rem; margin:0; padding:0; list-style:none; border-bottom:1px solid var(--lr-line); }
+    .lr-page .tab-content > .tab-pane.active { display:grid; gap:1rem; }
+    .lr-tabs .nav-link { border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; color:#7a8591; font-size:.85rem; font-weight:600; padding:.55rem 0; margin-bottom:-1px; }
+    .lr-tabs .nav-link.active { background:transparent; color:var(--primary-color,#D11E20); border-bottom-color:var(--primary-color,#D11E20); }
+    .lr-tabs .nav-link:hover:not(.active) { color:var(--primary-color,#D11E20); }
+
+    .lr-machine-grid { display:grid; grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr); gap:1rem; align-items:start; }
+    .lr-top-list { list-style:none; margin:0; padding:0; }
+    .lr-top-item { display:flex; align-items:center; gap:.7rem; padding:.7rem .95rem; border-bottom:1px solid #f1f3f6; }
+    .lr-top-item:last-child { border-bottom:none; }
+    .lr-top-icon { display:grid; place-items:center; flex:0 0 34px; height:34px; border-radius:.45rem; background:#fff4dc; color:#c88a00; }
+    .lr-top-item .t { color:var(--lr-muted); font-size:.62rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
+    .lr-top-item .n { font-size:.88rem; font-weight:750; }
+    .lr-top-item .s { color:var(--lr-muted); font-size:.68rem; }
+    .lr-top-item .of { margin-left:auto; color:var(--lr-muted); font-size:.66rem; white-space:nowrap; }
+
+    .lr-filter-row { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; padding:.65rem .95rem; border-bottom:1px solid var(--lr-line); background:#fff; }
+    .lr-filter-row .lr-search { position:relative; flex:1 1 260px; max-width:360px; }
+    .lr-filter-row .lr-search i { position:absolute; left:.65rem; top:50%; transform:translateY(-50%); color:#9aa5b1; font-size:.8rem; }
+    .lr-filter-row .lr-search input { padding-left:1.9rem; }
+    .lr-filter-row .form-control, .lr-filter-row .form-select { font-size:.78rem; border-radius:.4rem; }
+    .lr-filter-row .form-select { width:auto; min-width:150px; }
+    .lr-filter-row .btn { font-size:.74rem; border-radius:.4rem; }
+
+    .lr-panel { overflow:hidden; border:1px solid var(--lr-line); border-radius:.55rem; background:#fff; box-shadow:0 3px 9px rgba(31,41,55,.045); }
+    .lr-panel-head { display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap; padding:.65rem .95rem; border-bottom:1px solid var(--lr-line); background:#f8f9fb; font-size:.78rem; font-weight:700; }
+    .lr-panel-head small { color:var(--lr-muted); font-weight:500; font-size:.68rem; }
+    .lr-panel-body { padding:.8rem .95rem; }
+    .lr-panel .table { margin:0; font-size:.78rem; }
+    .lr-panel .table th { padding:.55rem .75rem; background:#f4f6f9; color:#6c7886; font-size:.63rem; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
+    .lr-panel .table td { padding:.55rem .75rem; vertical-align:middle; border-color:#eef1f4; }
+    .lr-panel .table tbody tr:hover { background:#fff7f7; }
+    .lr-panel .table .btn { font-size:.68rem; padding:.28rem .55rem; }
+
+    .lr-scroll { max-height:520px; overflow:auto; }
+    .lr-scroll thead th { position:sticky; top:0; z-index:2; }
+    .lr-matrix td:first-child, .lr-matrix th:first-child { position:sticky; left:0; background:#fff; z-index:1; }
+    .lr-matrix thead th:first-child { background:#f4f6f9; z-index:2; }
+    .lr-matrix .zero { color:#c3cad2; }
+    .lr-row-muted { opacity:.55; }
+
+    .lr-top-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; }
+    .lr-top-card { padding:.85rem .95rem; border:1px solid var(--lr-line); border-radius:.55rem; background:#fff; box-shadow:0 2px 8px rgba(31,41,55,.045); }
+    .lr-top-card .t { color:var(--lr-muted); font-size:.64rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; }
+    .lr-top-card .n { margin-top:.25rem; font-size:.95rem; font-weight:750; }
+    .lr-top-card .s { margin-top:.15rem; color:var(--lr-muted); font-size:.7rem; }
+
+    .lr-toolbar { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; }
+    .lr-toolbar input, .lr-toolbar select { font-size:.78rem; border-radius:.4rem; }
+    .lr-toolbar input[type="search"] { max-width:250px; }
+    .lr-count { margin-left:auto; color:var(--lr-muted); font-size:.7rem; font-weight:600; }
+
+    .lr-bar { height:6px; border-radius:3px; background:#eef1f4; overflow:hidden; min-width:70px; }
+    .lr-bar-fill { height:100%; width:0; border-radius:3px; background:linear-gradient(90deg,var(--primary-color,#D11E20),#e4665f); }
+    .lr-share { display:flex; align-items:center; gap:.5rem; min-width:130px; }
+    .lr-share-txt { font-size:.7rem; font-weight:700; white-space:nowrap; }
+
+    .lr-badge { display:inline-block; padding:.2rem .55rem; border-radius:1rem; font-size:.64rem; font-weight:700; white-space:nowrap; }
+    .lr-badge.ok { background:#e5f6ec; color:#217a46; }
+    .lr-badge.above { background:#fdf3e0; color:#a96a00; }
+    .lr-badge.none { background:#eef1f4; color:#7a8591; }
+    .lr-chip { display:inline-block; padding:.16rem .5rem; border:1px solid var(--lr-line); border-radius:1rem; background:#fff; color:#34423d; font-size:.68rem; margin:0 .2rem .15rem 0; white-space:nowrap; }
+
+    .lr-fabric-bar-row { display:grid; grid-template-columns:150px 1fr 110px; align-items:center; gap:.6rem; padding:.4rem 0; border-bottom:1px solid #f1f3f6; font-size:.76rem; }
+    .lr-fabric-bar-row:last-child { border-bottom:none; }
+    .lr-fabric-bar-row .name { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .lr-fabric-bar-row .val { text-align:right; color:var(--lr-muted); font-size:.7rem; white-space:nowrap; }
+
+    .lr-empty { padding:2.5rem 1rem; color:#89949f; text-align:center; font-size:.85rem; }
+    .lr-empty i { display:block; margin-bottom:.4rem; color:#aeb8c1; font-size:1.8rem; }
+
+    .lr-note { margin:.5rem 0 0; color:#a96a00; font-size:.7rem; }
+
+    @media (max-width: 1200px) { .lr-stats { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (max-width: 1000px) { .lr-machine-grid { grid-template-columns:1fr; } }
+    @media (max-width: 900px) { .lr-top-cards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width: 600px) { .lr-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .lr-top-cards { grid-template-columns:1fr; } }
+    @media (max-width: 575.98px) {
+        .lr-hero { padding:1rem; }
+        .lr-hero-actions, .lr-hero-actions .btn { width:100%; }
+    }
+
+    @media print {
+        .lr-hero-actions, .lr-filterbar, .lr-tabs, .lr-toolbar, .lr-filter-row, .sidebar { display:none !important; }
+        .tab-pane { display:block !important; opacity:1 !important; visibility:visible !important; }
+        .lr-scroll { max-height:none; overflow:visible; }
+    }
+</style>
+
+<div class="lr-page">
+    <section class="lr-hero">
+        <div>
+            <span class="lr-kicker">Laundry Analytics</span>
+            <h1><i class="bi bi-bar-chart-line me-2"></i>Laundry Reports</h1>
+            <p>
+                {{ date_from|date:"M d, Y" }} &ndash; {{ date_to|date:"M d, Y" }}
+                {% for m in machines %}{% if machine_id == m.id|stringformat:"s" %} &middot; {{ m.name }}{% endif %}{% endfor %}
+                {% for t in machine_types %}{% if machine_type_id == t.id|stringformat:"s" %} &middot; {{ t.name }}{% endif %}{% endfor %}
+            </p>
+        </div>
+        <div class="lr-hero-actions">
+            <button type="button" class="btn btn-light" id="lrPrintBtn"><i class="bi bi-printer me-1"></i>Print</button>
+            <a href="{% url 'laundry:usage_history' %}" class="btn btn-outline-light"><i class="bi bi-clock-history me-1"></i>Usage History</a>
+            <a href="{% url 'laundry:dashboard' %}" class="btn btn-outline-light"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
+        </div>
+    </section>
+
+    <form method="get" class="lr-filterbar" id="lrFilterForm">
+        <div class="lr-filter-head">
+            <span class="lr-filter-title"><i class="bi bi-sliders"></i>Report Filters</span>
+            <div class="lr-quick" role="group" aria-label="Quick date ranges">
+                <button type="button" data-lr-range="month">This Month</button>
+                <button type="button" data-lr-range="30">Last 30 Days</button>
+                <button type="button" data-lr-range="year">This Year</button>
+            </div>
+        </div>
+        <div class="lr-filter-body">
+            <div class="lr-field lr-field-period">
+                <label class="form-label" for="lrDateFrom">Period</label>
+                <div class="lr-period">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
+                        <input type="date" class="form-control" name="date_from" id="lrDateFrom" value="{{ date_from }}" aria-label="Date from">
+                    </div>
+                    <i class="bi bi-arrow-right lr-period-sep"></i>
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
+                        <input type="date" class="form-control" name="date_to" id="lrDateTo" value="{{ date_to }}" aria-label="Date to">
+                    </div>
+                </div>
+            </div>
+            <div class="lr-field">
+                <label class="form-label" for="lrMachine">Machine</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-cpu"></i></span>
+                    <select class="form-select" name="machine" id="lrMachine">
+                        <option value="">All Machines</option>
+                        {% for machine in machines %}
+                        <option value="{{ machine.id }}" {% if machine_id == machine.id|stringformat:"s" %}selected{% endif %}>{{ machine.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="lr-field">
+                <label class="form-label" for="lrMachineType">Machine Type</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-tags"></i></span>
+                    <select class="form-select" name="machine_type" id="lrMachineType">
+                        <option value="">All Types</option>
+                        {% for machine_type in machine_types %}
+                        <option value="{{ machine_type.id }}" {% if machine_type_id == machine_type.id|stringformat:"s" %}selected{% endif %}>{{ machine_type.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="lr-filter-actions">
+                <a href="{% url 'laundry:reports' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset</a>
+                <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-funnel me-1"></i>Apply Filters</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="lr-label">Overview</div>
+    <div class="lr-stats">
+        <div class="lr-stat">
+            <div class="lr-stat-icon" style="background:#1f6feb;"><i class="bi bi-play-circle"></i></div>
+            <div><div class="lr-stat-value">{{ total_runs }}</div><div class="lr-stat-label">Runs</div></div>
+        </div>
+        <div class="lr-stat">
+            <div class="lr-stat-icon" style="background:#D11E20;"><i class="bi bi-arrow-repeat"></i></div>
+            <div><div class="lr-stat-value">{{ total_all_cycles }}</div><div class="lr-stat-label">Cycles</div></div>
+        </div>
+        <div class="lr-stat">
+            <div class="lr-stat-icon" style="background:#e08a00;"><i class="bi bi-stopwatch"></i></div>
+            <div><div class="lr-stat-value">{{ total_all_hours }} h</div><div class="lr-stat-label">Run Time</div><div class="lr-stat-sub">{{ total_all_duration }} min</div></div>
+        </div>
+        <div class="lr-stat">
+            <div class="lr-stat-icon" style="background:#2e9e5b;"><i class="bi bi-layers"></i></div>
+            <div><div class="lr-stat-value">{{ total_all_fabric_weight|floatformat:1 }} kg</div><div class="lr-stat-label">Fabric Processed</div></div>
+        </div>
+        <div class="lr-stat">
+            <div class="lr-stat-icon" style="background:#00a3b4;"><i class="bi bi-droplet"></i></div>
+            <div><div class="lr-stat-value">{{ detergent_total_liters|floatformat:2 }} L</div><div class="lr-stat-label">Detergent</div><div class="lr-stat-sub">{{ detergent_total_ml|floatformat:0 }} ml</div></div>
+        </div>
+        <div class="lr-stat">
+            <div class="lr-stat-icon" style="background:#6f42c1;"><i class="bi bi-calendar-check"></i></div>
+            <div><div class="lr-stat-value">{{ active_days }}</div><div class="lr-stat-label">Active Days</div></div>
+        </div>
+    </div>
+
+    <!-- Report tabs -->
+    <ul class="nav lr-tabs" id="reportTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="machines-tab" data-bs-toggle="tab" data-bs-target="#machines" type="button" role="tab" aria-controls="machines" aria-selected="true">
+                <i class="bi bi-cpu me-1"></i>Machines
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="fabric-tab" data-bs-toggle="tab" data-bs-target="#fabric" type="button" role="tab" aria-controls="fabric" aria-selected="false">
+                <i class="bi bi-tags me-1"></i>Fabric
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="detergent-tab" data-bs-toggle="tab" data-bs-target="#detergent" type="button" role="tab" aria-controls="detergent" aria-selected="false">
+                <i class="bi bi-droplet me-1"></i>Detergent
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="reportTabsContent">
+        <!-- Machines tab -->
+        <div class="tab-pane fade show active" id="machines" role="tabpanel" aria-labelledby="machines-tab">
+            <div class="lr-machine-grid">
+            <div class="lr-panel">
+                <div class="lr-panel-head">
+                    <span><i class="bi bi-speedometer2 me-1"></i>Machine Performance</span>
+                    <small>Ranked by cycles</small>
+                </div>
+                {% if machine_stats %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Machine</th>
+                                <th>Type</th>
+                                <th class="text-center">Runs</th>
+                                <th class="text-center">Cycles</th>
+                                <th class="text-center">Run Time (min)</th>
+                                <th class="text-end">Fabric kg</th>
+                                <th class="text-center">Days Used</th>
+                                <th class="text-center">Avg Cycles/Day</th>
+                                <th>Share</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in machine_stats %}
+                            <tr>
+                                <td><a href="{% url 'laundry:view_machine' stat.machine.id %}"><strong>{{ stat.machine.name }}</strong></a></td>
+                                <td>{{ stat.machine.machine_type.name|default:"-" }}</td>
+                                <td class="text-center">{{ stat.runs }}</td>
+                                <td class="text-center">{{ stat.total_cycles }}</td>
+                                <td class="text-center">{{ stat.total_duration }}</td>
+                                <td class="text-end">{{ stat.total_fabric_weight|floatformat:1 }}</td>
+                                <td class="text-center">{{ stat.days_used }}</td>
+                                <td class="text-center">{{ stat.average_cycles_per_day }}</td>
+                                <td>
+                                    <div class="lr-share">
+                                        <div class="lr-bar flex-grow-1"><div class="lr-bar-fill" data-width="{{ stat.cycle_share }}"></div></div>
+                                        <span class="lr-share-txt">{{ stat.cycle_share }}%</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="lr-empty"><i class="bi bi-cpu"></i>No machines in the selected filters</div>
+                {% endif %}
+            </div>
+
+            <div class="lr-panel">
+                <div class="lr-panel-head">
+                    <span><i class="bi bi-trophy me-1"></i>Top Performer by Type</span>
+                </div>
+                {% if top_machines_by_type %}
+                <ul class="lr-top-list">
+                    {% for type_data in top_machines_by_type %}
+                    <li class="lr-top-item">
+                        <div class="lr-top-icon"><i class="bi bi-trophy-fill"></i></div>
+                        <div>
+                            <div class="t">{{ type_data.type.name }}</div>
+                            {% if type_data.top_machine %}
+                            <div class="n">{{ type_data.top_machine.machine.name }}</div>
+                            <div class="s">{{ type_data.top_machine.total_cycles }} cycles &middot; {{ type_data.top_machine.total_fabric_weight|floatformat:1 }} kg fabric</div>
+                            {% else %}
+                            <div class="s">No data available</div>
+                            {% endif %}
+                        </div>
+                        <span class="of">of {{ type_data.total_machines }} machine{{ type_data.total_machines|pluralize }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="lr-empty"><i class="bi bi-trophy"></i>No machine type data available</div>
+                {% endif %}
+            </div>
+            </div>
+
+            <div class="lr-panel">
+                <div class="lr-panel-head">
+                    <span><i class="bi bi-journal-text me-1"></i>Operations Log</span>
+                    <small id="lrOpsCount">{{ detailed_usage|length }} of {{ detailed_usage|length }} operations</small>
+                </div>
+                <div class="lr-filter-row">
+                    <div class="lr-search">
+                        <i class="bi bi-search"></i>
+                        <input type="search" class="form-control form-control-sm" id="lrOpsSearch" placeholder="Search machine, program, operator, fabric...">
+                    </div>
+                    <select class="form-select form-select-sm" id="lrOpsMachine" aria-label="Filter by machine">
+                        <option value="">All machines</option>
+                        {% for stat in machine_stats %}
+                        <option value="{{ stat.machine.id }}">{{ stat.machine.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <select class="form-select form-select-sm" id="lrOpsShift" aria-label="Filter by shift">
+                        <option value="">All shifts</option>
+                        <option value="day">Day</option>
+                        <option value="night">Night</option>
+                    </select>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="lrOpsClear"><i class="bi bi-x-circle me-1"></i>Clear</button>
+                </div>
+                {% if detailed_usage %}
+                <div class="lr-scroll">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Machine</th>
+                                <th>Program</th>
+                                <th class="text-center">Temp</th>
+                                <th>Time</th>
+                                <th class="text-center">Duration</th>
+                                <th class="text-center">Cycles</th>
+                                <th class="text-center">Avg/Std Cycle</th>
+                                <th class="text-center">Load %</th>
+                                <th>Shift</th>
+                                <th>Cycle Status</th>
+                                <th>Fabrics</th>
+                                <th class="text-end">Total kg</th>
+                                <th>Operator</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="lrOpsBody">
+                            {% for item in detailed_usage %}
+                            <tr class="lr-op-row"
+                                data-search="{{ item.machine_name|lower }} {{ item.machine_type|lower }} {{ item.program|lower }} {{ item.operator|lower }}{% for f in item.fabric_breakdown %} {{ f.fabric_name|lower }}{% endfor %}"
+                                data-machine="{{ item.machine_id }}"
+                                data-shift="{{ item.shift|lower }}">
+                                <td class="text-nowrap">{{ item.date|date:"M d, Y" }}</td>
+                                <td><strong>{{ item.machine_name }}</strong><br><small class="text-muted">{{ item.machine_type }}</small></td>
+                                <td>{{ item.program|default:"-" }}</td>
+                                <td class="text-center">{{ item.temperature_c|default:"-" }}</td>
+                                <td class="text-nowrap">{{ item.start_time|time:"H:i" }} &ndash; {{ item.end_time|time:"H:i" }}</td>
+                                <td class="text-center">{{ item.duration_minutes }} min</td>
+                                <td class="text-center">{{ item.cycles }}</td>
+                                <td class="text-center text-nowrap">{{ item.average_cycle_minutes|floatformat:1 }} / {{ item.standard_cycle_minutes|default:"-" }} min</td>
+                                <td class="text-center">{{ item.fill_percentage|default:"-" }}</td>
+                                <td>{{ item.shift|default:"-" }}</td>
+                                <td><span class="lr-badge {{ item.cycle_flag }}">{{ item.cycle_time_status }}</span></td>
+                                <td>
+                                    {% for fabric in item.fabric_breakdown %}
+                                    <span class="lr-chip">{{ fabric.fabric_name }} {{ fabric.weight_kg|floatformat:1 }} kg</span>
+                                    {% empty %}-{% endfor %}
+                                </td>
+                                <td class="text-end">{{ item.total_weight_kg|floatformat:1 }}</td>
+                                <td>{{ item.operator }}</td>
+                                <td><button type="button" class="btn btn-outline-primary" data-usage-id="{{ item.usage.id }}"><i class="bi bi-eye"></i> View</button></td>
+                            </tr>
+                            {% endfor %}
+                            <tr id="lrOpsNoMatch" class="d-none">
+                                <td colspan="15" class="text-center text-muted py-3">No operations match your filters</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="lr-empty"><i class="bi bi-inbox"></i>No usage records found for the selected period</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Fabric tab -->
+        <div class="tab-pane fade" id="fabric" role="tabpanel" aria-labelledby="fabric-tab">
+            <div class="lr-panel">
+                <div class="lr-panel-head"><span><i class="bi bi-tags me-1"></i>Fabric Usage by Month &mdash; {{ report_year }}</span></div>
+                {% if fabric_matrix %}
+                <div class="table-responsive">
+                    <table class="table table-hover lr-matrix">
+                        <thead>
+                            <tr>
+                                <th>Fabric Type</th>
+                                {% for month_name in month_names %}
+                                <th class="text-center">{{ month_name|slice:":3" }}</th>
+                                {% endfor %}
+                                <th class="text-end">Total (kg)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in fabric_matrix %}
+                            <tr{% if not row.has_data %} class="lr-row-muted"{% endif %}>
+                                <td><strong>{{ row.fabric.name }}</strong></td>
+                                {% for month_data in row.months %}
+                                <td class="text-center{% if month_data.weight == 0 %} zero{% endif %}">{% if month_data.weight == 0 %}&ndash;{% else %}{{ month_data.weight|floatformat:1 }}{% endif %}</td>
+                                {% endfor %}
+                                <td class="text-end"><strong>{{ row.total_weight|floatformat:1 }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                            <tr class="table-secondary fw-bold">
+                                <td>Monthly Totals</td>
+                                {% for total in fabric_month_totals %}
+                                <td class="text-center{% if total == 0 %} zero{% endif %}">{% if total == 0 %}&ndash;{% else %}{{ total|floatformat:1 }}{% endif %}</td>
+                                {% endfor %}
+                                <td class="text-end">{{ fabric_grand_total|floatformat:1 }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                {% if spans_years %}
+                <div class="lr-panel-body pt-0"><div class="lr-note"><i class="bi bi-info-circle me-1"></i>Selected period spans multiple years; this matrix covers {{ report_year }} only.</div></div>
+                {% endif %}
+                {% else %}
+                <div class="lr-empty"><i class="bi bi-tags"></i>No fabric data available</div>
+                {% endif %}
+            </div>
+
+            <div class="lr-panel">
+                <div class="lr-panel-head"><span><i class="bi bi-pie-chart me-1"></i>Fabric Share</span><small>{{ fabric_grand_total|floatformat:1 }} kg total</small></div>
+                <div class="lr-panel-body">
+                {% if fabric_grand_total %}
+                    {% for row in fabric_matrix %}
+                    <div class="lr-fabric-bar-row{% if not row.has_data %} lr-row-muted{% endif %}">
+                        <span class="name">{{ row.fabric.name }}</span>
+                        <div class="lr-bar"><div class="lr-bar-fill" data-width="{{ row.share }}"></div></div>
+                        <span class="val">{{ row.total_weight|floatformat:1 }} kg &middot; {{ row.share }}%</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="lr-empty"><i class="bi bi-pie-chart"></i>No fabric usage in the selected period</div>
+                {% endif %}
+            </div></div>
+        </div>
+
+        <!-- Detergent tab -->
+        <div class="tab-pane fade" id="detergent" role="tabpanel" aria-labelledby="detergent-tab">
+            <div class="lr-stats lr-stats-3">
+                <div class="lr-stat">
+                    <div class="lr-stat-icon" style="background:#00a3b4;"><i class="bi bi-droplet"></i></div>
+                    <div><div class="lr-stat-value">{{ detergent_total_liters|floatformat:2 }} L</div><div class="lr-stat-label">Detergent Used</div><div class="lr-stat-sub">{{ detergent_total_ml|floatformat:0 }} ml</div></div>
+                </div>
+                <div class="lr-stat">
+                    <div class="lr-stat-icon" style="background:#1f6feb;"><i class="bi bi-journal-text"></i></div>
+                    <div><div class="lr-stat-value">{{ detergent_record_count }}</div><div class="lr-stat-label">Usage Entries</div></div>
+                </div>
+                <div class="lr-stat">
+                    <div class="lr-stat-icon" style="background:#e08a00;"><i class="bi bi-boxes"></i></div>
+                    <div><div class="lr-stat-value">{{ detergent_product_count }}</div><div class="lr-stat-label">Products Used</div></div>
+                </div>
+            </div>
+
+            <div class="lr-panel">
+                <div class="lr-panel-head"><span><i class="bi bi-droplet me-1"></i>Detergent Usage by Month &mdash; {{ report_year }}</span><small>Quantities in ml</small></div>
+                {% if detergent_matrix %}
+                <div class="table-responsive">
+                    <table class="table table-hover lr-matrix">
+                        <thead>
+                            <tr>
+                                <th>Detergent</th>
+                                {% for month_name in month_names %}
+                                <th class="text-center">{{ month_name|slice:":3" }}</th>
+                                {% endfor %}
+                                <th class="text-end">Total (ml)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in detergent_matrix %}
+                            <tr{% if not row.has_data %} class="lr-row-muted"{% endif %}>
+                                <td><strong>{{ row.detergent.name }}</strong></td>
+                                {% for month_data in row.months %}
+                                <td class="text-center{% if month_data.ml == 0 %} zero{% endif %}">{% if month_data.ml == 0 %}&ndash;{% else %}{{ month_data.ml|floatformat:0 }}{% endif %}</td>
+                                {% endfor %}
+                                <td class="text-end"><strong>{{ row.total_ml|floatformat:0 }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                            <tr class="table-secondary fw-bold">
+                                <td>Monthly Totals</td>
+                                {% for total in detergent_month_totals %}
+                                <td class="text-center{% if total == 0 %} zero{% endif %}">{% if total == 0 %}&ndash;{% else %}{{ total|floatformat:0 }}{% endif %}</td>
+                                {% endfor %}
+                                <td class="text-end">{{ detergent_grand_total|floatformat:0 }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                {% if spans_years %}
+                <div class="lr-panel-body pt-0"><div class="lr-note"><i class="bi bi-info-circle me-1"></i>Selected period spans multiple years; this matrix covers {{ report_year }} only.</div></div>
+                {% endif %}
+                {% else %}
+                <div class="lr-empty"><i class="bi bi-droplet"></i>No detergent data available</div>
+                {% endif %}
+            </div>
+
+            <div class="lr-panel">
+                <div class="lr-panel-head"><span><i class="bi bi-pie-chart me-1"></i>Detergent Share</span><small>{{ detergent_grand_total|floatformat:0 }} ml total</small></div>
+                <div class="lr-panel-body">
+                {% if detergent_grand_total %}
+                    {% for row in detergent_matrix %}
+                    <div class="lr-fabric-bar-row{% if not row.has_data %} lr-row-muted{% endif %}">
+                        <span class="name">{{ row.detergent.name }}</span>
+                        <div class="lr-bar"><div class="lr-bar-fill" data-width="{{ row.share }}"></div></div>
+                        <span class="val">{{ row.total_ml|floatformat:0 }} ml &middot; {{ row.share }}%</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                <div class="lr-empty"><i class="bi bi-pie-chart"></i>No detergent usage in the selected period</div>
+                {% endif %}
+            </div></div>
+
+            <div class="lr-panel">
+                <div class="lr-panel-head">
+                    <span><i class="bi bi-journal-text me-1"></i>Detergent Usage Details <small>(detergent is logged separately in the app)</small></span>
+                    <input type="search" class="form-control form-control-sm" id="detergentReportSearch" placeholder="Search detergent or machine..." style="max-width: 260px;">
+                </div>
+                {% if detergent_usage_records %}
+                <div class="table-responsive">
+                    <table class="table table-hover" id="detergentUsageTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th><th>Machine</th><th>Equipment Type</th><th>Start</th><th>End</th>
+                                <th class="text-center">Cycles</th><th>Detergent</th><th class="text-end">Amount (ml)</th><th class="text-end">Amount (L)</th><th>Operator</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in detergent_usage_records %}
+                            <tr>
+                                <td>{{ record.usage.date|date:"d M Y" }}</td>
+                                <td>{{ record.usage.machine.name }}</td>
+                                <td>{{ record.usage.machine.machine_type.name|default:"-" }}</td>
+                                <td>{{ record.usage.start_time|time:"H:i" }}</td>
+                                <td>{{ record.usage.end_time|time:"H:i" }}</td>
+                                <td class="text-center">{{ record.usage.cycles }}</td>
+                                <td>{{ record.detergent.name|default:"-" }}</td>
+                                <td class="text-end">{{ record.quantity_ml|floatformat:0 }}</td>
+                                <td class="text-end">{{ record.quantity_liters|default_if_none:"-" }}</td>
+                                <td>{{ record.usage.operator.username|default:"-" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="lr-empty"><i class="bi bi-droplet"></i>No detergent usage was recorded for the selected filters.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Print
+    const printBtn = document.getElementById('lrPrintBtn');
+    if (printBtn) {
+        printBtn.addEventListener('click', function() { window.print(); });
+    }
+
+    // Progress bars driven by data-width (0-100 clamped)
+    document.querySelectorAll('.lr-bar-fill[data-width]').forEach(function (el) {
+        const w = parseFloat(el.dataset.width);
+        el.style.width = (isNaN(w) ? 0 : Math.min(100, Math.max(0, w))) + '%';
+    });
+
+    // Quick date ranges
+    function iso(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function rangeStart(kind, today) {
+        if (kind === 'month') return new Date(today.getFullYear(), today.getMonth(), 1);
+        if (kind === 'year') return new Date(today.getFullYear(), 0, 1);
+        return new Date(today.getFullYear(), today.getMonth(), today.getDate() - 30);
+    }
+    const lrFrom = document.getElementById('lrDateFrom');
+    const lrTo = document.getElementById('lrDateTo');
+    const lrToday = new Date();
+    document.querySelectorAll('[data-lr-range]').forEach(function (btn) {
+        const kind = btn.dataset.lrRange;
+        if (lrFrom.value === iso(rangeStart(kind, lrToday)) && lrTo.value === iso(lrToday)) {
+            btn.classList.add('active');
+        }
+        btn.addEventListener('click', function () {
+            lrFrom.value = iso(rangeStart(kind, lrToday));
+            lrTo.value = iso(lrToday);
+            document.getElementById('lrFilterForm').submit();
+        });
+    });
+
+    // Operations log filters
+    const opsSearch = document.getElementById('lrOpsSearch');
+    const opsMachine = document.getElementById('lrOpsMachine');
+    const opsShift = document.getElementById('lrOpsShift');
+    const opsCount = document.getElementById('lrOpsCount');
+    const opsNoMatch = document.getElementById('lrOpsNoMatch');
+    const opRows = document.querySelectorAll('.lr-op-row');
+    if (opRows.length) {
+        function applyOpsFilter() {
+            const term = (opsSearch.value || '').trim().toLowerCase();
+            const machine = opsMachine.value;
+            const shift = opsShift.value;
+            let visible = 0;
+            opRows.forEach(function (row) {
+                const match = (!term || row.dataset.search.includes(term))
+                    && (!machine || row.dataset.machine === machine)
+                    && (!shift || row.dataset.shift === shift);
+                row.classList.toggle('d-none', !match);
+                if (match) visible++;
+            });
+            opsCount.textContent = visible + ' of ' + opRows.length + ' operations';
+            if (opsNoMatch) opsNoMatch.classList.toggle('d-none', visible > 0);
+        }
+        opsSearch.addEventListener('input', applyOpsFilter);
+        opsMachine.addEventListener('change', applyOpsFilter);
+        opsShift.addEventListener('change', applyOpsFilter);
+        document.getElementById('lrOpsClear').addEventListener('click', function () {
+            opsSearch.value = '';
+            opsMachine.value = '';
+            opsShift.value = '';
+            applyOpsFilter();
+        });
+    }
+
+    // Detergent details search
+    const detergentSearch = document.getElementById('detergentReportSearch');
+    if (detergentSearch) {
+        detergentSearch.addEventListener('input', function() {
+            const query = this.value.toLowerCase();
+            document.querySelectorAll('#detergentUsageTable tbody tr').forEach(function(row) {
+                row.hidden = !row.textContent.toLowerCase().includes(query);
+            });
+        });
+    }
+
+    // Initialize main report tabs
+    var reportTabList = [].slice.call(document.querySelectorAll('#reportTabs button'));
+    reportTabList.forEach(function (triggerEl) {
+        var tabTrigger = new bootstrap.Tab(triggerEl);
+        triggerEl.addEventListener('click', function (event) {
+            event.preventDefault();
+            tabTrigger.show();
+        });
+    });
+});
+</script>
+{% endblock %}

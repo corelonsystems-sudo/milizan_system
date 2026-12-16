@@ -1,0 +1,228 @@
+{% extends "meal_requests/base.html" %}
+
+{% block content %}
+<style>
+    .log-terminal {
+        background: #1a1a2e;
+        border-radius: 8px;
+        border: 1px solid #303050;
+        font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        font-size: 0.85rem;
+        color: #c5c6c7;
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+    .log-terminal::-webkit-scrollbar { width: 8px; }
+    .log-terminal::-webkit-scrollbar-track { background: #1a1a2e; }
+    .log-terminal::-webkit-scrollbar-thumb { background: #303050; border-radius: 4px; }
+    .log-entry {
+        padding: 8px 16px;
+        border-bottom: 1px solid rgba(48, 48, 80, 0.5);
+        display: grid;
+        grid-template-columns: 155px 90px 120px minmax(260px, 1fr) 100px;
+        align-items: start;
+        gap: 12px;
+        transition: background 0.15s;
+    }
+    .log-entry:hover { background: rgba(48, 48, 80, 0.3); }
+    .log-entry:last-child { border-bottom: none; }
+    .log-columns {
+        padding: 10px 16px;
+        border-bottom: 1px solid rgba(48, 48, 80, 0.8);
+        display: grid;
+        grid-template-columns: 155px 90px 120px minmax(260px, 1fr) 100px;
+        gap: 12px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #8ea6c9;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        background: rgba(22, 33, 62, 0.85);
+        position: sticky;
+        top: 46px;
+        z-index: 9;
+    }
+    .log-time { color: #6c757d; white-space: nowrap; min-width: 155px; }
+    .log-action-badge {
+        font-size: 0.7rem;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-weight: 600;
+        white-space: nowrap;
+        min-width: 70px;
+        text-align: center;
+    }
+    .log-user { color: #61afef; white-space: nowrap; min-width: 120px; font-weight: 600; }
+    .log-desc { color: #c5c6c7; flex: 1; word-break: break-word; }
+    .log-ip { color: #6c757d; white-space: nowrap; font-size: 0.75rem; }
+    .log-url { color: #98c379; font-size: 0.75rem; }
+    .log-header {
+        background: #16213e;
+        padding: 10px 16px;
+        border-bottom: 2px solid #303050;
+        font-weight: 700;
+        font-size: 0.8rem;
+        color: #61afef;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-radius: 8px 8px 0 0;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    .log-empty {
+        padding: 40px 16px;
+        text-align: center;
+        color: #6c757d;
+    }
+    .filter-bar {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 16px;
+    }
+    .filter-bar .form-control:focus,
+    .filter-bar .form-select:focus {
+        box-shadow: 0 0 0 0.15rem rgba(13, 110, 253, 0.15);
+    }
+    .btn-log-clear {
+        font-size: 0.75rem;
+    }
+    .log-count {
+        font-size: 0.75rem;
+        color: #6c757d;
+        font-weight: 400;
+        text-transform: none;
+        letter-spacing: 0;
+    }
+    @media (max-width: 991.98px) {
+        .log-entry,
+        .log-columns {
+            grid-template-columns: 1fr;
+        }
+        .log-columns {
+            display: none;
+        }
+    }
+</style>
+
+<div class="page-header mb-3">
+    <h4 class="mb-1">
+        <i class="bi bi-terminal-fill"></i> System Activity Logs
+    </h4>
+    <small class="text-muted">Real-time audit trail of user actions, login & logout events</small>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+    <form method="get" id="filterForm">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label mb-1 text-muted small">User</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input type="text" class="form-control" id="user_filter" name="user" placeholder="Search username..." value="{{ user_filter }}">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label mb-1 text-muted small">Action</label>
+                <select class="form-select form-select-sm" id="action_filter" name="action">
+                    <option value="">All Actions</option>
+                    {% for value, label in action_choices %}
+                        <option value="{{ value }}" {% if action_filter == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label mb-1 text-muted small">From Date</label>
+                <input type="date" class="form-control form-control-sm" id="date_from" name="date_from" value="{{ date_from }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label mb-1 text-muted small">To Date</label>
+                <input type="date" class="form-control form-control-sm" id="date_to" name="date_to" value="{{ date_to }}">
+            </div>
+            <div class="col-md-auto">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-funnel-fill"></i> Apply
+                </button>
+                <a href="{% url 'activity_logs' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-clockwise"></i> Reset
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Log Terminal -->
+<div class="log-terminal">
+    <div class="log-header">
+        <span><i class="bi bi-list-ul"></i> Log Stream</span>
+        <span class="log-count">{{ logs|length }} entries</span>
+    </div>
+    <div class="log-columns">
+        <span>Time</span>
+        <span>Action</span>
+        <span>User</span>
+        <span>What Was Done</span>
+        <span>IP</span>
+    </div>
+    {% for log in logs %}
+        <div class="log-entry">
+            <span class="log-time">{{ log.timestamp|date:"Y-m-d H:i:s" }}</span>
+            <span class="log-action-badge bg-{% if log.action == 'create' %}success{% elif log.action == 'update' %}warning text-dark{% elif log.action == 'delete' %}danger{% elif log.action == 'login' %}primary{% elif log.action == 'logout' %}secondary{% elif log.action == 'download' %}info{% elif log.action == 'print' %}dark{% else %}secondary{% endif %}">
+                {{ log.get_action_display|default:log.action|upper }}
+            </span>
+            <span class="log-user">
+                {{ log.user.username }}
+            </span>
+            <span class="log-desc">
+                {{ log.description }}
+            </span>
+            <span class="log-ip">{{ log.ip_address|default:"-" }}</span>
+        </div>
+    {% empty %}
+        <div class="log-empty">
+            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+            <p class="mt-2 mb-0">No log entries found matching the current filters.</p>
+        </div>
+    {% endfor %}
+</div>
+
+<div class="mt-2 d-flex justify-content-between align-items-center">
+    <small class="text-muted">
+        <i class="bi bi-info-circle"></i> Showing latest {{ logs|length }} entries
+    </small>
+    <small class="text-muted">
+        <i class="bi bi-clock"></i> Times in {{ TIME_ZONE|default:"Africa/Nairobi" }}
+    </small>
+</div>
+
+<script>
+    // Auto-submit on filter change
+    document.getElementById('action_filter').addEventListener('change', function() {
+        document.getElementById('filterForm').submit();
+    });
+    document.getElementById('date_from').addEventListener('change', function() {
+        document.getElementById('filterForm').submit();
+    });
+    document.getElementById('date_to').addEventListener('change', function() {
+        document.getElementById('filterForm').submit();
+    });
+
+    // Debounced search for user field
+    let userTimeout;
+    document.getElementById('user_filter').addEventListener('input', function() {
+        clearTimeout(userTimeout);
+        userTimeout = setTimeout(function() {
+            document.getElementById('filterForm').submit();
+        }, 500);
+    });
+
+    // Auto-scroll log terminal to top (newest entries)
+    document.querySelector('.log-terminal').scrollTop = 0;
+</script>
+{% endblock %}
