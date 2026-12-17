@@ -109,7 +109,7 @@
                                     </span>
                                 </td>
                             </tr>
-                            {% endfor %}
+                            {% empty %}<tr><td colspan="5" class="text-center text-muted py-3"><em>No invoices yet</em></td></tr>{% endfor %}
                         </tbody>
                     </table>
                 </div>
@@ -147,7 +147,7 @@
                                 <td><span class="text-success">UGX {{ payment.amount|floatformat:0 }}</span></td>
                                 <td>{{ payment.payment_date|date:"M d" }}</td>
                             </tr>
-                            {% endfor %}
+                            {% empty %}<tr><td colspan="5" class="text-center text-muted py-3"><em>No payments yet</em></td></tr>{% endfor %}
                         </tbody>
                     </table>
                 </div>
@@ -194,7 +194,7 @@
                                     </a>
                                 </td>
                             </tr>
-                            {% endfor %}
+                            {% empty %}<tr><td colspan="7" class="text-center text-muted py-3"><em>No invoices yet</em></td></tr>{% endfor %}
                         </tbody>
                     </table>
                 </div>

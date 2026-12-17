@@ -352,10 +352,10 @@
         <div class="company-section">
             <div class="company-logo">MILIZAN</div>
             <div class="company-details">
-                Milizan Investments<br>
-                Kampala, Uganda<br>
-                +256 700 123456<br>
-                info@milizan.com
+                {{ company.company_name|default:"Milizan Investments" }}<br>
+                {{ company.address|default:"Kampala, Uganda" }}<br>
+                {% if company.phone %}{{ company.phone }}<br>{% endif %}
+                {{ company.email }}
             </div>
         </div>
         
@@ -507,7 +507,7 @@
             Quality Building Materials & Professional Construction Services
         </div>
         <div class="footer-text">
-            For inquiries: info@milizan.com | +256 700 123456
+            For inquiries: {{ company.email }}{% if company.phone %} | {{ company.phone }}{% endif %}
         </div>
     </div>
     

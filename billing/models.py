@@ -71,6 +71,12 @@ class Invoice(models.Model):
     @property
     def is_fully_paid(self):
         return self.amount_paid >= self.total_amount
+
+    @property
+    def is_overdue(self):
+        """Invoice is unpaid/partially paid and past its due date"""
+        from django.utils import timezone
+        return self.balance_due > 0 and self.due_date < timezone.now().date()
     
     def update_payment_status(self):
         """Update invoice status based on payments"""
@@ -271,3 +277,33 @@ class TaxReport(models.Model):
     @property
     def tax_collected(self):
         return self.total_tax
+
+class CompanyProfile(models.Model):
+    """Singleton-ish company details used on printed documents and tax settings"""
+
+    company_name = models.CharField(max_length=200, default='Milizan Investments')
+    tagline = models.CharField(max_length=200, blank=True, default='Bricks & Pavers Production')
+    address = models.CharField(max_length=300, blank=True, default='Kampala, Uganda')
+    phone = models.CharField(max_length=50, blank=True, default='')
+    email = models.EmailField(blank=True, default='info@milizan.com')
+    tin = models.CharField(max_length=50, blank=True, verbose_name='Tax ID (TIN)')
+    vat_number = models.CharField(max_length=50, blank=True, verbose_name='VAT Registration Number')
+    vat_rate = models.DecimalField(max_digits=5, decimal_places=2, default=18)
+    withholding_rate = models.DecimalField(max_digits=5, decimal_places=2, default=6)
+    excise_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = 'Company profile'
+
+    def __str__(self):
+        return self.company_name
+
+    @classmethod
+    def get(cls):
+        """Get the (single) company profile, creating it with defaults if missing"""
+        obj = cls.objects.first()
+        if obj is None:
+            obj = cls.objects.create()
+        return obj
+

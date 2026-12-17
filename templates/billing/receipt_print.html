@@ -278,11 +278,11 @@
         <div class="company-section">
             <div class="company-logo">MILIZAN INVESTMENTS</div>
             <div class="company-details">
-                <strong>Bricks & Pavers Production</strong><br>
-                Kampala, Uganda<br>
-                Phone: +256 XXX XXX XXX<br>
-                Email: info@milizan.com<br>
-                TIN: XXXXXXXXXX
+                {% if company.tagline %}<strong>{{ company.tagline }}</strong><br>{% endif %}
+                {{ company.address|default:"Kampala, Uganda" }}<br>
+                {% if company.phone %}Phone: {{ company.phone }}<br>{% endif %}
+                Email: {{ company.email }}<br>
+                {% if company.tin %}TIN: {{ company.tin }}{% endif %}
             </div>
         </div>
         
@@ -396,7 +396,7 @@
         <strong>Thank you for your payment!</strong>
         <div class="footer-note">
             This is a computer-generated receipt and is valid without signature.<br>
-            For any queries, please contact us at info@milizan.com
+            For any queries, please contact us at {{ company.email }}{% if company.phone %} or {{ company.phone }}{% endif %}
         </div>
     </div>
     

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        body { font-family: Arial, sans-serif; color: #333; line-height: 1.5; }
+        .container { max-width: 640px; margin: 0 auto; padding: 20px; }
+        .header { background: #33415c; color: #fff; padding: 20px; border-radius: 6px 6px 0 0; }
+        .header h1 { margin: 0; font-size: 20px; }
+        .content { border: 1px solid #dee2e6; border-top: none; padding: 20px; border-radius: 0 0 6px 6px; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { padding: 8px 10px; border-bottom: 1px solid #dee2e6; text-align: left; font-size: 14px; }
+        th { background: #f8f9fa; }
+        .totals td { border: none; }
+        .total-row { font-weight: bold; font-size: 16px; }
+        .meta { color: #6c757d; font-size: 13px; }
+        .footer { margin-top: 20px; padding-top: 15px; border-top: 1px solid #dee2e6; font-size: 12px; color: #6c757d; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Quotation {{ quotation.quotation_number }}</h1>
+    </div>
+    <div class="content">
+        <p>Dear {{ customer.name }},</p>
+        <p>Thank you for your interest. Please find your quotation below.</p>
+
+        <p class="meta">
+            Quotation date: {{ quotation.quotation_date|date:"d M Y" }}<br>
+            Valid until: <strong>{{ quotation.valid_until|date:"d M Y" }}</strong><br>
+            Payment terms: {{ quotation.get_payment_terms_display }}
+        </p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th style="text-align:center">Qty</th>
+                    <th style="text-align:right">Unit Price</th>
+                    <th style="text-align:right">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>{{ item.product.name }}</td>
+                    <td style="text-align:center">{{ item.quantity }}</td>
+                    <td style="text-align:right">UGX {{ item.unit_price|floatformat:0 }}</td>
+                    <td style="text-align:right">UGX {{ item.total_price|floatformat:0 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <table class="totals">
+            <tr><td style="text-align:right">Subtotal:</td><td style="text-align:right;width:140px">UGX {{ quotation.subtotal|floatformat:0 }}</td></tr>
+            <tr><td style="text-align:right">VAT (18%):</td><td style="text-align:right">UGX {{ quotation.tax_amount|floatformat:0 }}</td></tr>
+            <tr class="total-row"><td style="text-align:right">Total:</td><td style="text-align:right">UGX {{ quotation.total_amount|floatformat:0 }}</td></tr>
+        </table>
+
+        {% if quotation.notes %}
+        <p><strong>Notes:</strong> {{ quotation.notes }}</p>
+        {% endif %}
+        {% if quotation.terms_conditions %}
+        <p class="meta"><strong>Terms &amp; Conditions:</strong><br>{{ quotation.terms_conditions|linebreaksbr }}</p>
+        {% endif %}
+
+        <p>To accept this quotation or if you have any questions, simply reply to this email.</p>
+        <p>Best regards,<br>{{ site_name }}</p>
+
+        <div class="footer">
+            This quotation is valid until {{ quotation.valid_until|date:"d M Y" }}. Prices are in Uganda Shillings (UGX) and include VAT where indicated.
+        </div>
+    </div>
+</div>
+</body>
+</html>

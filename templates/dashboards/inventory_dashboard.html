@@ -96,7 +96,7 @@
                                     {% endif %}
                                 </td>
                             </tr>
-                            {% endfor %}
+                            {% empty %}<tr><td colspan="5" class="text-center text-muted py-3"><em>No stock records yet</em></td></tr>{% endfor %}
                         </tbody>
                     </table>
                 </div>
@@ -176,7 +176,7 @@
                                 </td>
                                 <td>{{ stock.last_updated|date:"M d, Y H:i" }}</td>
                             </tr>
-                            {% endfor %}
+                            {% empty %}<tr><td colspan="6" class="text-center text-muted py-3"><em>No stock records yet</em></td></tr>{% endfor %}
                         </tbody>
                     </table>
                 </div>

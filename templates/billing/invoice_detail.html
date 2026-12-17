@@ -103,7 +103,7 @@
                         <td class="text-center small">{% if item.discount_percent > 0 %}<span class="badge bg-success">{{ item.discount_percent }}%</span>{% else %}-{% endif %}</td>
                         <td class="text-end fw-bold">{{ item.total_price|intcomma }}</td>
                     </tr>
-                    {% endfor %}
+                    {% empty %}<tr><td colspan="6" class="text-center text-muted py-3"><em>No items yet</em></td></tr>{% endfor %}
                 </tbody>
                 <tfoot class="table-light">
                     <tr>
@@ -224,7 +224,7 @@
                             </a>
                         </td>
                     </tr>
-                    {% endfor %}
+                    {% empty %}<tr><td colspan="7" class="text-center text-muted py-3"><em>No payments yet</em></td></tr>{% endfor %}
                 </tbody>
             </table>
         </div>

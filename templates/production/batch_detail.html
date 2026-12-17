@@ -188,7 +188,7 @@
                                     {% endif %}
                                 </td>
                             </tr>
-                            {% endfor %}
+                            {% empty %}<tr><td colspan="8" class="text-center text-muted py-3"><em>No items yet</em></td></tr>{% endfor %}
                         </tbody>
                         <tfoot class="table-light">
                             <tr>
@@ -242,7 +242,7 @@
                                 <td>{% if usage.recorded_by %}{{ usage.recorded_by.get_full_name }}{% else %}N/A{% endif %}</td>
                                 <td>{{ usage.recorded_at|date:"d M Y" }}</td>
                             </tr>
-                            {% endfor %}
+                            {% empty %}<tr><td colspan="7" class="text-center text-muted py-3"><em>No material usage records yet</em></td></tr>{% endfor %}
                         </tbody>
                         <tfoot class="table-light">
                             <tr>

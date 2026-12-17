@@ -24,3 +24,13 @@ def user_permissions(request):
                 context['user_permissions'][module][action] = request.user.has_module_permission(module, action)
     
     return context
+
+
+def company_info(request):
+    """Make company profile available in all templates"""
+    try:
+        from billing.models import CompanyProfile
+        return {'company': CompanyProfile.get()}
+    except Exception:
+        # Table may not exist yet (e.g. during migrations)
+        return {'company': None}

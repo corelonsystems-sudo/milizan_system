@@ -11,3 +11,12 @@
 - Historical invoice tax totals and expense/tax estimates are not reconciled against an accounting ledger by this application.
 - `python manage.py reconcile_stock` prints a read-only discrepancy report (stock rows vs product balances, reservations vs confirmed sales, delivered items missing movements, unpriced material usage, low materials). It never modifies data; review its output before any manual repair.
 - CRUD endpoints: product/material get+update+adjust under `/production/ajax/`, pending-sale edit under `/sales/ajax/sale/<id>/update/`, budget/category get+update+delete under `/budget/` and `/budget/ajax/`.
+
+## Company profile / printed documents
+- `billing.models.CompanyProfile` is a singleton-ish row (use `CompanyProfile.get()`) holding company name, address, phone, email, TIN, VAT number and tax rates.
+- Available in every template as `{{ company }}` via `accounts.context_processors.company_info` — use it instead of hardcoding company details in print/email templates.
+- TIN/VAT/rates are editable from the Tax Settings modal on the tax reports page (POSTs to `billing:tax_settings_update`).
+
+## List pages
+- Server-rendered tables tagged `datatable-auto` get pagination/search/sorting automatically via `static/js/datatables-auto.js` (loaded in `base.html`). Do not hand-roll pagination for those lists.
+- Sale/customer creation URLs (`sales:sale_create`, `sales:customer_create`) redirect to the list pages with `?new=1`, which auto-opens the creation modal. Payments are recorded per-invoice, so `billing:payment_create` redirects to the invoice list.

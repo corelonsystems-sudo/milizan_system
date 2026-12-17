@@ -6,6 +6,7 @@ from io import BytesIO
 # Set up logging at module level
 logger = logging.getLogger(__name__)
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import JsonResponse, HttpResponse
@@ -43,32 +44,22 @@ def customer_list(request):
 @login_required
 @module_permission_required('sales', 'create')
 def customer_create(request):
-    """Create customer"""
-    messages.info(request, 'Customer creation - Use admin panel for now')
-    return redirect('sales:customer_list')
+    """Create customer - redirect to customer list and auto-open the creation modal"""
+    return redirect(reverse('sales:customer_list') + '?new=1')
 
 
 @login_required
 @module_permission_required('sales', 'view')
 def sale_list(request):
     """List sales with datatables"""
-    # Debug: Check if sales exist
-    all_sales = Sale.objects.all()
-    logger.info(f"Total sales in database: {all_sales.count()}")
-    
-    # Log first few sales for debugging
-    for sale in all_sales[:3]:
-        logger.info(f"Sale: {sale.sale_number}, Customer: {sale.customer}, Status: {sale.status}, Created: {sale.created_at}")
-    
     return render(request, 'sales/sale_list.html')
 
 
 @login_required
 @module_permission_required('sales', 'create')
 def sale_create(request):
-    """Create sale"""
-    messages.info(request, 'Sale creation - Use admin panel for now')
-    return redirect('sales:sale_list')
+    """Create sale - redirect to sales list and auto-open the creation modal"""
+    return redirect(reverse('sales:sale_list') + '?new=1')
 
 
 @login_required
@@ -1083,6 +1074,24 @@ def get_quotation_ajax(request, pk):
         return JsonResponse({'success': False, 'message': 'Quotation not found'}, status=404)
     except Exception as e:
         return JsonResponse({'success': False, 'message': str(e)}, status=400)
+
+
+@login_required
+@module_permission_required('sales', 'view')
+@require_http_methods(["POST"])
+def quotation_send_email(request, pk):
+    """Send quotation to customer via email"""
+    from .emails import send_quotation_email
+    quotation = get_object_or_404(Quotation, pk=pk)
+    recipient = request.POST.get('recipient_email') or quotation.customer.email
+    if not recipient:
+        return JsonResponse({'success': False, 'message': 'Customer has no email address.'}, status=400)
+    if send_quotation_email(quotation, recipient):
+        if quotation.status == 'draft':
+            quotation.status = 'sent'
+            quotation.save(update_fields=['status'])
+        return JsonResponse({'success': True, 'message': f'Quotation sent to {recipient}'})
+    return JsonResponse({'success': False, 'message': 'Failed to send email. Check email configuration.'}, status=500)
 
 
 @login_required

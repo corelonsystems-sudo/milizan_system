@@ -30,7 +30,7 @@ if DEBUG and not SECRET_KEY:
     SECRET_KEY = 'django-insecure-local-development-only'
 if not DEBUG and (len(SECRET_KEY) < 50 or SECRET_KEY.startswith('django-insecure-') or len(set(SECRET_KEY)) < 5):
     raise ImproperlyConfigured('Set a strong SECRET_KEY before starting production.')
-_dev_hosts = 'localhost,127.0.0.1,192.168.100.179,172.16.61.28,172.16.61.154,172.16.61.104'
+_dev_hosts = 'localhost,127.0.0.1,192.168.100.179,172.16.61.139,172.16.61.154,172.16.61.104'
 ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', _dev_hosts if DEBUG else '').split(',') if h.strip()]
 if not DEBUG and not ALLOWED_HOSTS:
     raise ImproperlyConfigured('Set ALLOWED_HOSTS to the deployment hostnames.')
@@ -88,6 +88,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'accounts.context_processors.user_permissions',
+                'accounts.context_processors.company_info',
             ],
         },
     },

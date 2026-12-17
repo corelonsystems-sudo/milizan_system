@@ -16,7 +16,9 @@ urlpatterns = [
     path('tax-reports/', views.tax_report_list, name='tax_report_list'),
     path('tax-reports/<int:pk>/', views.tax_report_detail, name='tax_report_detail'),
     path('tax-reports/<int:pk>/export/', views.tax_report_export_excel, name='tax_report_export_excel'),
+    path('tax-reports/<int:pk>/submit-ura/', views.tax_report_submit_ura, name='tax_report_submit_ura'),
     path('tax-reports/generate/', views.generate_tax_report, name='generate_tax_report'),
+    path('tax-settings/update/', views.tax_settings_update, name='tax_settings_update'),
     
     # AJAX endpoints
     path('ajax/payment/create/', views.payment_create_ajax, name='payment_create_ajax'),

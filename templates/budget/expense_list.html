@@ -168,7 +168,7 @@
                             {% include 'budget/expense_actions.html' %}
                         </td>
                     </tr>
-                    {% endfor %}
+                    {% empty %}<tr><td colspan="11" class="text-center text-muted py-3"><em>No expenses yet</em></td></tr>{% endfor %}
                 </tbody>
             </table>
         </div>

@@ -8,6 +8,11 @@
 {% block extra_js %}
 <script>
 $(document).ready(function() {
+    // Auto-open the create modal when redirected here with ?new=1
+    if (new URLSearchParams(window.location.search).get('new') === '1') {
+        new bootstrap.Modal(document.getElementById('addSaleModal')).show();
+    }
+
     // Don't set default date values - let the 'this_month' filter handle it
     // Date pickers can be used for custom filtering
     

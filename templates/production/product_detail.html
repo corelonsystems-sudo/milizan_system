@@ -200,7 +200,7 @@
                                 <td class="fw-bold text-success">Ksh {{ item.total_price }}</td>
                                 <td>{{ item.sale.sale_date|date:"d M Y" }}</td>
                             </tr>
-                            {% endfor %}
+                            {% empty %}<tr><td colspan="7" class="text-center text-muted py-3"><em>No items yet</em></td></tr>{% endfor %}
                         </tbody>
                     </table>
                 </div>
@@ -263,7 +263,7 @@
                                 </td>
                                 <td>{{ batch.production_date|date:"d M Y" }}</td>
                             </tr>
-                            {% endfor %}
+                            {% empty %}<tr><td colspan="8" class="text-center text-muted py-3"><em>No batches yet</em></td></tr>{% endfor %}
                         </tbody>
                     </table>
                 </div>

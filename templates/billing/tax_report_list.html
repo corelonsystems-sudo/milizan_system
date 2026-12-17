@@ -76,7 +76,7 @@
                 <strong>VAT Rate:</strong> 18%
             </div>
             <div class="col-md-3">
-                <strong>Tax ID:</strong> XXXXXXXXXX
+                <strong>Tax ID:</strong> {{ company.tin|default:"Not set — use the settings button" }}
             </div>
             <div class="col-md-3">
                 <strong>Reporting Period:</strong> Monthly
@@ -219,11 +219,11 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Company Tax ID (TIN) *</label>
-                            <input type="text" class="form-control" name="tax_id" placeholder="1000XXXXXX" required>
+                            <input type="text" class="form-control" name="tax_id" placeholder="1000XXXXXX" value="{{ company.tin }}" required>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">VAT Registration Number</label>
-                            <input type="text" class="form-control" name="vat_number" placeholder="VAT-XXXXXX">
+                            <input type="text" class="form-control" name="vat_number" placeholder="VAT-XXXXXX" value="{{ company.vat_number }}">
                         </div>
                     </div>
                     
@@ -232,17 +232,17 @@
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label class="form-label">VAT Rate (%) *</label>
-                            <input type="number" class="form-control" name="vat_rate" value="18" step="0.01" required>
+                            <input type="number" class="form-control" name="vat_rate" value="{{ company.vat_rate|default:18 }}" step="0.01" required>
                             <small class="text-muted">Uganda standard VAT rate</small>
                         </div>
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Withholding Tax Rate (%)</label>
-                            <input type="number" class="form-control" name="withholding_rate" value="6" step="0.01">
+                            <input type="number" class="form-control" name="withholding_rate" value="{{ company.withholding_rate|default:6 }}" step="0.01">
                             <small class="text-muted">For applicable transactions</small>
                         </div>
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Excise Duty Rate (%)</label>
-                            <input type="number" class="form-control" name="excise_rate" value="0" step="0.01">
+                            <input type="number" class="form-control" name="excise_rate" value="{{ company.excise_rate|default:0 }}" step="0.01">
                             <small class="text-muted">If applicable</small>
                         </div>
                     </div>
@@ -407,9 +407,11 @@ function submitGenerateReport() {
 
 function submitTaxSettings() {
     const data = getFormData('taxSettingsForm');
-    // This endpoint doesn't exist yet - placeholder for future implementation
-    showAlert('Tax settings updated successfully!', 'success');
-    bootstrap.Modal.getInstance(document.getElementById('taxSettingsModal')).hide();
+    submitAjaxForm('{% url "billing:tax_settings_update" %}', data, (response) => {
+        showAlert('Tax settings saved successfully!', 'success');
+        bootstrap.Modal.getInstance(document.getElementById('taxSettingsModal')).hide();
+        setTimeout(() => location.reload(), 1000);
+    });
 }
 
 function viewReport(reportId) {
@@ -447,8 +449,23 @@ function printReport(reportId) {
 }
 
 function submitReport(reportId) {
-    if (confirm('Submit this tax report to URA?')) {
-        showAlert('URA submission functionality coming soon!', 'info');
+    if (confirm('Mark this tax report as submitted to URA?\n\nNote: the actual filing is done on the URA portal — this records the filing in the system.')) {
+        fetch(`/billing/tax-reports/${reportId}/submit-ura/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showAlert(data.message, 'success');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                showAlert(data.message || 'Could not update report', 'error');
+            }
+        })
+        .catch(() => showAlert('Failed to submit report. Please try again.', 'error'));
     }
 }
 </script>

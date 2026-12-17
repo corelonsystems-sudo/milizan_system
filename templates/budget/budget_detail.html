@@ -146,7 +146,7 @@
                             <span class="badge bg-secondary">{{ pct }}%</span>
                         </td>
                     </tr>
-                    {% endfor %}
+                    {% empty %}<tr><td colspan="5" class="text-center text-muted py-3"><em>No items yet</em></td></tr>{% endfor %}
                 </tbody>
             </table>
         </div>
@@ -204,7 +204,7 @@
                             <a class="btn btn-sm btn-info" href="{% url 'budget:expense_detail' expense.pk %}">Details</a>
                         </td>
                     </tr>
-                    {% endfor %}
+                    {% empty %}<tr><td colspan="9" class="text-center text-muted py-3"><em>No expenses yet</em></td></tr>{% endfor %}
                 </tbody>
             </table>
         </div>

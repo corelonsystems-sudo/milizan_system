@@ -8,7 +8,7 @@ from django.utils import timezone
 from decimal import Decimal
 import json
 from io import BytesIO
-from .models import Invoice, Payment, Receipt, TaxReport
+from .models import Invoice, Payment, Receipt, TaxReport, CompanyProfile
 from .emails import send_invoice_email, send_receipt_email
 from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, Border, Side, PatternFill
@@ -20,7 +20,19 @@ from accounts.decorators import module_permission_required
 @module_permission_required('billing', 'view')
 def billing_dashboard(request):
     """Billing dashboard"""
-    return render(request, 'billing/dashboard.html')
+    from django.db.models import Sum
+    invoices = Invoice.objects.all()
+    payments = Payment.objects.select_related('invoice__sale__customer').order_by('-payment_date')[:8]
+    outstanding = [inv for inv in invoices if inv.balance_due > 0]
+    context = {
+        'total_invoices': invoices.count(),
+        'total_outstanding': sum(inv.balance_due for inv in outstanding),
+        'overdue_count': sum(1 for inv in invoices if inv.is_overdue),
+        'total_collected': payments.model.objects.aggregate(t=Sum('amount'))['t'] or 0,
+        'recent_invoices': invoices.select_related('sale__customer').order_by('-created_at')[:8],
+        'recent_payments': payments,
+    }
+    return render(request, 'billing/dashboard.html', context)
 
 
 @login_required
@@ -109,9 +121,9 @@ def payment_list(request):
 @login_required
 @module_permission_required('billing', 'create')
 def payment_create(request):
-    """Create payment"""
-    messages.info(request, 'Payment creation - Use admin panel for now')
-    return redirect('billing:payment_list')
+    """Create payment - payments are recorded against an invoice"""
+    messages.info(request, 'Payments are recorded against an invoice. Choose an invoice below, then use Record Payment.')
+    return redirect('billing:invoice_list')
 
 
 @login_required
@@ -590,7 +602,7 @@ def tax_report_export_excel(request, pk):
         
         # Row 4-5: Company Address (merged)
         worksheet_summary.merge_range('A4:C4', 'Kampala, Uganda', label_format)
-        worksheet_summary.merge_range('A5:C5', 'Phone: +256 XXX XXX XXX', label_format)
+        worksheet_summary.merge_range('A5:C5', f'Phone: {CompanyProfile.get().phone or "not set"}', label_format)
         
         # Row 7: Report For section
         worksheet_summary.merge_range('A7:C7', 'Report For:', section_header_format)
@@ -862,6 +874,43 @@ def tax_report_export_excel(request, pk):
     )
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
     return response
+
+
+@login_required
+@module_permission_required('billing', 'edit')
+@require_http_methods(["POST"])
+def tax_report_submit_ura(request, pk):
+    """Mark a tax report as submitted to URA.
+
+    The actual filing happens on the URA portal; this records the filing
+    in the system so the report lifecycle (draft -> submitted -> approved)
+    is tracked.
+    """
+    report = get_object_or_404(TaxReport, pk=pk)
+    if report.status == 'draft':
+        report.status = 'submitted'
+        report.save(update_fields=['status'])
+        return JsonResponse({'success': True, 'message': f'Report {report.report_number} marked as submitted to URA.'})
+    return JsonResponse({'success': False, 'message': f'Report is already {report.get_status_display().lower()}.'}, status=400)
+
+
+@login_required
+@module_permission_required('billing', 'edit')
+@require_http_methods(["POST"])
+def tax_settings_update(request):
+    """Save company tax settings (TIN, VAT number, rates) on the company profile"""
+    profile = CompanyProfile.get()
+    profile.tin = request.POST.get('tax_id', '').strip()
+    profile.vat_number = request.POST.get('vat_number', '').strip()
+    for field in ('vat_rate', 'withholding_rate', 'excise_rate'):
+        value = request.POST.get(field)
+        if value not in (None, ''):
+            try:
+                setattr(profile, field, Decimal(value))
+            except Exception:
+                pass
+    profile.save()
+    return JsonResponse({'success': True, 'message': 'Tax settings saved'})
 
 
 @login_required
